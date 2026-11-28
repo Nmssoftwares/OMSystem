@@ -78,39 +78,43 @@ class PettyCashController extends Controller
     }
 
     /**
-     * Store New Petty Cash Transaction via AJAX
+     * Store Multiple Petty Cash Transactions via AJAX
      */
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'user_id'          => 'required|integer|exists:users,id',
-            'amount'           => 'required|numeric|min:1',
-            'transaction_type' => 'required|in:1,2,3',
-            'transaction_date' => 'required|date',
-            'notes'            => 'nullable|string|max:500',
+            'common_transaction_date' => 'required|date',
+            'entries'                 => 'required|array|min:1',
+            'entries.*.user_id'       => 'required|integer|exists:users,id',
+            'entries.*.amount'        => 'required|numeric|min:1',
+            'entries.*.transaction_type' => 'required|in:1,2,3',
+            'entries.*.notes'         => 'nullable|string|max:500',
         ]);
 
         $companyId = auth()->user()->company_id;
+        $commonDate = $request->common_transaction_date;
 
         try {
-            PettyCashTransaction::create([
-                'company_id'       => $companyId,
-                'user_id'          => $request->user_id,
-                'amount'           => (int) $request->amount,
-                'transaction_type' => $request->transaction_type,
-                'notes'            => $request->notes,
-                'given_by'         => auth()->id(),
-                'transaction_date' => $request->transaction_date,
-            ]);
+            foreach ($request->entries as $entry) {
+                PettyCashTransaction::create([
+                    'company_id'       => $companyId,
+                    'user_id'          => $entry['user_id'],
+                    'amount'           => (int) $entry['amount'],
+                    'transaction_type' => $entry['transaction_type'],
+                    'notes'            => $entry['notes'] ?? null,
+                    'given_by'         => auth()->id(),
+                    'transaction_date' => $commonDate,
+                ]);
+            }
 
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Petty cash transaction recorded successfully.',
+                'message' => 'All petty cash transactions recorded successfully.',
             ]);
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to record transaction: ' . $e->getMessage()
+                'message' => 'Failed to record transactions: ' . $e->getMessage()
             ], 500);
         }
     }
