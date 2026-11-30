@@ -49,6 +49,18 @@ class ModuleSeeder extends Seeder
                 'created_at'    => now(),
                 'updated_at'    => now(),
             ],
+            [
+                'name'          => 'Bank Accounts',
+                'short_name'    => 'BA',
+                'group_name'    => 'Finance & Accounts',
+                'group_order'   => 4,
+                'description'   => 'Configure and manage multiple company bank accounts, IFSC details, and account balances.',
+                'icon'          => 'bi bi-bank',
+                'dashboard_url' => 'ba/dashboard',
+                'status'        => 1,
+                'created_at'    => now(),
+                'updated_at'    => now(),
+            ],
         ]);
     }
 }
