@@ -6,5 +6,11 @@
                 <span>Dashboard</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ba.accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.accounts.index') }}">
+                <i class="bi bi-bank"></i>
+                <span>Bank Accounts</span>
+            </a>
+        </li>
     </ul>
 </aside>

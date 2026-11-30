@@ -1,0 +1,376 @@
+@extends('ba.layouts.app')
+
+@section('content')
+<section class="section">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100" id="bankAccountsTable">
+                        <thead>
+                            <tr>
+                                <th>Bank & Branch</th>
+                                <th>Account Details</th>
+                                <th>Opening Balance</th>
+                                <th>Current Balance</th>
+                                <th>Status</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Add / Edit Bank Account Modal -->
+<div class="modal fade" id="bankAccountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <form id="bankAccountForm" novalidate>
+                @csrf
+                <input type="hidden" id="account_id" name="account_id">
+                <input type="hidden" id="form_method" value="POST">
+
+                <div class="modal-header border-bottom px-4 py-3">
+                    <h5 class="modal-title fw-bold text-dark" id="bankAccountModalTitle">Add Bank Account</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Bank Name*</label>
+                            <input type="text" class="form-control" id="bank_name" name="bank_name" placeholder="e.g. HDFC Bank, SBI" required>
+                            <small class="text-danger error" id="bank_name_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Account Holder Name*</label>
+                            <input type="text" class="form-control" id="account_holder_name" name="account_holder_name" placeholder="Company or holder name" required>
+                            <small class="text-danger error" id="account_holder_name_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Account Number*</label>
+                            <input type="text" class="form-control" id="account_number" name="account_number" placeholder="Enter account number" required>
+                            <small class="text-danger error" id="account_number_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">IFSC Code</label>
+                            <input type="text" class="form-control" id="ifsc_code" name="ifsc_code" placeholder="e.g. HDFC0001234">
+                            <small class="text-danger error" id="ifsc_code_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Branch Name</label>
+                            <input type="text" class="form-control" id="branch_name" name="branch_name" placeholder="Branch location">
+                            <small class="text-danger error" id="branch_name_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Account Type</label>
+                            <select class="form-select" id="account_type" name="account_type">
+                                <option value="">Select type...</option>
+                                <option value="Current">Current</option>
+                                <option value="Savings">Savings</option>
+                                <option value="OD">Overdraft (OD)</option>
+                            </select>
+                            <small class="text-danger error" id="account_type_error"></small>
+                        </div>
+
+                        <div class="col-md-6" id="openingBalanceWrap">
+                            <label class="form-label fw-semibold small">Opening Balance (₹)</label>
+                            <input type="number" step="0.01" min="0" class="form-control" id="opening_balance" name="opening_balance" value="0.00">
+                            <small class="text-danger error" id="opening_balance_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Status*</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                            <small class="text-danger error" id="status_error"></small>
+                        </div>
+
+                        <div class="col-md-12">
+                            <div class="form-check mt-1">
+                                <input class="form-check-input" type="checkbox" id="is_default" name="is_default" value="1">
+                                <label class="form-check-label fw-semibold small" for="is_default">
+                                    Set as Default Bank Account for this company
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small">Notes / Remarks</label>
+                            <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
+                            <small class="text-danger error" id="notes_error"></small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer border-top px-4 py-3">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-sm px-4" id="saveAccountBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600;">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-body text-center p-4">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-circle fs-1"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
+                <p class="text-muted small mb-3">This bank account will be deleted permanently.</p>
+                <input type="hidden" id="delete_account_id">
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteAccountBtn">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<button type="button" class="floating-action-btn border-0" id="openAddAccountModalBtn" title="Add New Bank Account">
+    <i class="bi bi-plus-lg"></i>
+</button>
+@endsection
+
+@section('scripts')
+<script>
+    let bankAccountsTable;
+
+    $(document).ready(function() {
+        bankAccountsTable = $('#bankAccountsTable').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: "{{ route('ba.accounts.datatable') }}"
+            },
+            dom: 'Bfrtip',
+            buttons: [{
+                    extend: 'excel',
+                    text: 'Excel',
+                    className: 'buttons-excel dt-button',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4],
+                        format: {
+                            body: function(data, row, column, node) {
+                                return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
+                            }
+                        }
+                    }
+                },
+                {
+                    text: 'PDF',
+                    className: 'buttons-pdf dt-button',
+                    action: function(e, dt, node, config) {
+                        window.location.href = "{{ route('ba.accounts.export.pdf') }}";
+                    }
+                }
+            ],
+            columns: [{
+                    data: 'bank_details',
+                    name: 'bank_name'
+                },
+                {
+                    data: 'account_info',
+                    name: 'account_number'
+                },
+                {
+                    data: 'opening_bal_formatted',
+                    name: 'opening_balance'
+                },
+                {
+                    data: 'current_bal_formatted',
+                    name: 'current_balance'
+                },
+                {
+                    data: 'status_badge',
+                    name: 'status'
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-center'
+                }
+            ]
+        });
+
+        function clearAccountForm() {
+            $('.error').html('');
+            $('.form-control, .form-select').removeClass('is-invalid');
+            $('#bankAccountForm')[0].reset();
+            $('#account_id').val('');
+            $('#form_method').val('POST');
+            $('#status').val('1');
+            $('#is_default').prop('checked', false);
+        }
+
+        // Open Add Modal
+        $('#openAddAccountModalBtn').on('click', function() {
+            clearAccountForm();
+            $('#bankAccountModalTitle').text('Add Bank Account');
+            $('#saveAccountBtn').text('Save Account');
+            $('#openingBalanceWrap').show();
+            $('#bankAccountModal').modal('show');
+        });
+
+        // Open Edit Modal
+        $(document).on('click', '.editAccountBtn', function() {
+            clearAccountForm();
+            let btn = $(this);
+
+            $('#bankAccountModalTitle').text('Edit Bank Account');
+            $('#saveAccountBtn').text('Update Account');
+            $('#form_method').val('PUT');
+            $('#account_id').val(btn.data('id'));
+            $('#bank_name').val(btn.data('bank_name'));
+            $('#account_holder_name').val(btn.data('account_holder_name'));
+            $('#account_number').val(btn.data('account_number'));
+            $('#ifsc_code').val(btn.data('ifsc_code'));
+            $('#branch_name').val(btn.data('branch_name'));
+            $('#account_type').val(btn.data('account_type'));
+            $('#status').val(btn.data('status'));
+            $('#notes').val(btn.data('notes'));
+            $('#is_default').prop('checked', Number(btn.data('is_default')) === 1);
+
+            $('#openingBalanceWrap').hide();
+            $('#bankAccountModal').modal('show');
+        });
+
+        // Submit Add / Edit Form
+        $('#bankAccountForm').on('submit', function(e) {
+            e.preventDefault();
+            $('.error').html('');
+            $('.form-control, .form-select').removeClass('is-invalid');
+
+            let method = $('#form_method').val();
+            let accountId = $('#account_id').val();
+            let url = method === 'PUT' ?
+                "{{ url('ba/accounts/update') }}/" + accountId :
+                "{{ route('ba.accounts.store') }}";
+
+            let formData = {
+                _token: $('meta[name="csrf-token"]').attr('content'),
+                bank_name: $('#bank_name').val(),
+                account_holder_name: $('#account_holder_name').val(),
+                account_number: $('#account_number').val(),
+                ifsc_code: $('#ifsc_code').val(),
+                branch_name: $('#branch_name').val(),
+                account_type: $('#account_type').val(),
+                status: $('#status').val(),
+                is_default: $('#is_default').is(':checked') ? 1 : 0,
+                notes: $('#notes').val()
+            };
+
+            if (method === 'POST') {
+                formData.opening_balance = $('#opening_balance').val() || 0;
+            } else {
+                formData._method = 'PUT';
+            }
+
+            let btn = $('#saveAccountBtn');
+            btn.prop('disabled', true).text(method === 'PUT' ? 'Updating...' : 'Saving...');
+            $('#nms-loader-overlay').addClass('active');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: formData,
+                success: function(response) {
+                    btn.prop('disabled', false).text(method === 'PUT' ? 'Update Account' : 'Save Account');
+                    $('#nms-loader-overlay').removeClass('active');
+
+                    if (response.status === 'success') {
+                        $('#bankAccountModal').modal('hide');
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                        bankAccountsTable.ajax.reload(null, false);
+                    } else {
+                        if (typeof showAlert === 'function') {
+                            showAlert('danger', response.message || 'Something went wrong.');
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text(method === 'PUT' ? 'Update Account' : 'Save Account');
+                    $('#nms-loader-overlay').removeClass('active');
+
+                    if (xhr.status === 422 && xhr.responseJSON?.errors) {
+                        $.each(xhr.responseJSON.errors, function(key, val) {
+                            $('#' + key + '_error').html(val[0]);
+                            $('#' + key).addClass('is-invalid');
+                        });
+                    } else {
+                        alert(xhr.responseJSON?.message || 'Error saving bank account.');
+                    }
+                }
+            });
+        });
+
+        // Open Delete Modal
+        $(document).on('click', '.deleteAccountBtn', function() {
+            $('#delete_account_id').val($(this).data('id'));
+            $('#deleteAccountModal').modal('show');
+        });
+
+        // Confirm Delete
+        $('#confirmDeleteAccountBtn').on('click', function() {
+            let id = $('#delete_account_id').val();
+            let btn = $(this);
+            btn.prop('disabled', true).text('Deleting...');
+            $('#nms-loader-overlay').addClass('active');
+
+            $.ajax({
+                url: "{{ url('ba/accounts/delete') }}/" + id,
+                type: 'POST',
+                data: {
+                    _method: 'DELETE',
+                    _token: $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    $('#nms-loader-overlay').removeClass('active');
+                    $('#deleteAccountModal').modal('hide');
+
+                    if (response.status === 'success') {
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                        bankAccountsTable.ajax.reload(null, false);
+                    } else {
+                        if (typeof showAlert === 'function') {
+                            showAlert('danger', response.message);
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    $('#nms-loader-overlay').removeClass('active');
+                    $('#deleteAccountModal').modal('hide');
+                    alert(xhr.responseJSON?.message || 'Error deleting bank account.');
+                }
+            });
+        });
+    });
+</script>
+@endsection
