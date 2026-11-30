@@ -27,7 +27,7 @@
                     </div>
 
                     <div id="transactionRowsContainer">
-                        <!-- Initial Row (Without inner background card, direct fields) -->
+                        <!-- Initial Row -->
                         <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
                             <!-- Select Worker / Labour -->
                             <div class="col-md-4">
@@ -109,7 +109,39 @@
     workerOptions += `<option value="{{ $worker->id }}">{{ $worker->first_name }} {{ $worker->last_name }} ({{ $worker->phone }})</option>`;
     @endforeach
 
+    // Sync Dropdowns: Hide already selected workers in other rows
+    function syncWorkerDropdowns() {
+        let selectedIds = [];
+        $('.worker-select').each(function() {
+            let val = $(this).val();
+            if (val) {
+                selectedIds.push(val);
+            }
+        });
+
+        $('.worker-select').each(function() {
+            let currentSelect = $(this);
+            let currentVal = currentSelect.val();
+
+            currentSelect.find('option').each(function() {
+                let optVal = $(this).val();
+                if (!optVal) return;
+
+                if (selectedIds.includes(optVal) && optVal !== currentVal) {
+                    $(this).prop('disabled', true).hide();
+                } else {
+                    $(this).prop('disabled', false).show();
+                }
+            });
+        });
+    }
+
     $(document).ready(function() {
+        $(document).on('change', '.worker-select', function() {
+            $(this).removeClass('is-invalid');
+            syncWorkerDropdowns();
+        });
+
         $('#addRowBtn').on('click', function() {
             rowIndex++;
             let newRow = `
@@ -151,11 +183,13 @@
 
             $('#transactionRowsContainer').append(newRow);
             toggleRemoveButtons();
+            syncWorkerDropdowns();
         });
 
         $(document).on('click', '.removeRowBtn', function() {
             $(this).closest('.transaction-row').remove();
             toggleRemoveButtons();
+            syncWorkerDropdowns();
         });
 
         function toggleRemoveButtons() {
@@ -253,6 +287,7 @@
             $('#addTransactionForm')[0].reset();
             $('.transaction-row:not(:first)').remove();
             toggleRemoveButtons();
+            syncWorkerDropdowns();
         });
     });
 </script>
