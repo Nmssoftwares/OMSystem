@@ -13,7 +13,7 @@ return new class extends Migration
             $table->unsignedInteger('company_id')->index();
             $table->unsignedBigInteger('user_id')->index();
             $table->decimal('amount', 10, 2);
-            $table->tinyInteger('transaction_type')->default(1)->comment('1=Advance, 2=Daily Kharcha, 3=Other');
+            $table->unsignedBigInteger('transaction_type')->nullable()->index()->comment('References petty_cash_transaction_types.id');
             $table->text('notes')->nullable();
             $table->unsignedBigInteger('given_by')->nullable();
             $table->date('transaction_date')->nullable();
@@ -21,6 +21,7 @@ return new class extends Migration
 
             // Foreign key constraints
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('transaction_type')->references('id')->on('petty_cash_transaction_types')->nullOnDelete();
         });
     }
 

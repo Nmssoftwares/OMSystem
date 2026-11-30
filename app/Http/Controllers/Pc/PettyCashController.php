@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
 use App\Models\PettyCashTransaction;
+use App\Models\PettyCashTransactionType;
 use App\Models\User;
 use App\Models\Company;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,7 @@ class PettyCashController extends Controller
     public function datatable(Request $request): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $transactions = PettyCashTransaction::with(['user', 'admin'])
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType'])
             ->where('company_id', $companyId);
 
         return DataTables::of($transactions)
@@ -40,10 +41,9 @@ class PettyCashController extends Controller
                 return '<span class="fw-bold text-success">₹ ' . number_format($row->amount ?? 0, 0) . '</span>';
             })
             ->addColumn('type_badge', function ($row) {
-                if ($row->transaction_type == 1) {
-                    return '<span class="badge bg-primary">Advance</span>';
-                } elseif ($row->transaction_type == 2) {
-                    return '<span class="badge bg-warning text-dark">Daily Kharcha</span>';
+                if ($row->transactionType) {
+                    $badgeClass = $row->transactionType->is_deduct_from_salary ? 'bg-danger' : 'bg-primary';
+                    return '<span class="badge ' . $badgeClass . '">' . e($row->transactionType->type_name) . '</span>';
                 }
                 return '<span class="badge bg-secondary">Other</span>';
             })
@@ -68,10 +68,15 @@ class PettyCashController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $data['title'] = 'Record Petty Cash / Advance';
-        // Role 3 generally workers/labour ke liye hota hai aapke system me
+
         $data['workers'] = User::where('company_id', $companyId)
             ->where('role', 3)
             ->where('status', 1)
+            ->get();
+
+        $data['transactionTypes'] = PettyCashTransactionType::where('company_id', $companyId)
+            ->where('status', 1)
+            ->orderBy('type_name')
             ->get();
 
         return view('pc.add_transaction', $data);
@@ -83,16 +88,37 @@ class PettyCashController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'common_transaction_date' => 'required|date',
-            'entries'                 => 'required|array|min:1',
-            'entries.*.user_id'       => 'required|integer|exists:users,id',
-            'entries.*.amount'        => 'required|numeric|min:1',
-            'entries.*.transaction_type' => 'required|in:1,2,3',
-            'entries.*.notes'         => 'nullable|string|max:500',
+            'common_transaction_date'    => 'required|date',
+            'entries'                    => 'required|array|min:1',
+            'entries.*.user_id'          => 'required|integer|distinct|exists:users,id',
+            'entries.*.amount'           => 'required|numeric|min:1',
+            'entries.*.transaction_type' => 'required|integer|exists:petty_cash_transaction_types,id',
+            'entries.*.notes'            => 'nullable|string|max:500',
+        ], [
+            'entries.*.user_id.distinct' => 'Duplicate worker selected in the form. Please select each worker only once.',
         ]);
 
-        $companyId = auth()->user()->company_id;
+        $companyId  = auth()->user()->company_id;
         $commonDate = $request->common_transaction_date;
+
+        // Check if any selected worker already has an entry on this date in DB
+        $userIds = collect($request->entries)->pluck('user_id')->toArray();
+        $existingEntry = PettyCashTransaction::with('user')
+            ->where('company_id', $companyId)
+            ->where('transaction_date', $commonDate)
+            ->whereIn('user_id', $userIds)
+            ->first();
+
+        if ($existingEntry) {
+            $workerName = $existingEntry->user
+                ? trim($existingEntry->user->first_name . ' ' . ($existingEntry->user->last_name ?? ''))
+                : 'Selected worker';
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => "{$workerName} already has a cash entry recorded for " . date('d-M-Y', strtotime($commonDate)) . "."
+            ], 422);
+        }
 
         try {
             foreach ($request->entries as $entry) {
@@ -130,9 +156,18 @@ class PettyCashController extends Controller
 
         $data['title'] = 'Edit Petty Cash / Advance';
         $data['transaction'] = $transaction;
+
         $data['workers'] = User::where('company_id', $companyId)
             ->where('role', 3)
             ->where('status', 1)
+            ->get();
+
+        $data['transactionTypes'] = PettyCashTransactionType::where('company_id', $companyId)
+            ->where(function ($q) use ($transaction) {
+                $q->where('status', 1)
+                  ->orWhere('id', $transaction->transaction_type);
+            })
+            ->orderBy('type_name')
             ->get();
 
         return view('pc.edit_transaction', $data);
@@ -146,7 +181,7 @@ class PettyCashController extends Controller
         $request->validate([
             'user_id'          => 'required|integer|exists:users,id',
             'amount'           => 'required|numeric|min:1',
-            'transaction_type' => 'required|in:1,2,3',
+            'transaction_type' => 'required|integer|exists:petty_cash_transaction_types,id',
             'transaction_date' => 'required|date',
             'notes'            => 'nullable|string|max:500',
         ]);
@@ -204,7 +239,7 @@ class PettyCashController extends Controller
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $transactions = PettyCashTransaction::with(['user', 'admin'])
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType'])
             ->where('company_id', $companyId)
             ->latest()
             ->get();

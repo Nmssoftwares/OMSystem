@@ -37,4 +37,10 @@ class PettyCashTransaction extends Model
     {
         return $this->belongsTo(Company::class, 'company_id');
     }
+
+    // Relationship with Transaction Type
+    public function transactionType()
+    {
+        return $this->belongsTo(PettyCashTransactionType::class, 'transaction_type');
+    }
 }

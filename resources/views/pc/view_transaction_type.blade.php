@@ -94,6 +94,26 @@
     </div>
 </div>
 
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteTypeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-body text-center p-4">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-circle fs-1"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
+                <p class="text-muted small mb-3">This transaction type will be deleted permanently.</p>
+                <input type="hidden" id="delete_type_id">
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteTypeBtn">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
 <a href="javascript:void(0)" id="openAddModalBtn" title="Add Transaction Type" class="floating-action-btn">
     <i class="bi bi-plus-lg"></i>
 </a>
@@ -112,10 +132,10 @@
                     text: 'Excel',
                     className: 'buttons-excel dt-button',
                     exportOptions: {
-                        columns: [0, 1, 2, 3],
+                        columns: [0, 1, 2],
                         format: {
                             body: function(data, row, column, node) {
-                                if (column === 2 || column === 3) {
+                                if (column === 1 || column === 2) {
                                     let isChecked = $(node).find('input[type="checkbox"]').is(':checked');
                                     return isChecked ? 'Yes' : 'No';
                                 }
@@ -132,8 +152,7 @@
                     }
                 }
             ],
-            columns: [
-                {
+            columns: [{
                     data: 'type_name_col',
                     name: 'type_name'
                 },
@@ -161,6 +180,7 @@
 
         const addModal = new bootstrap.Modal(document.getElementById('addTypeModal'));
         const editModal = new bootstrap.Modal(document.getElementById('editTypeModal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('deleteTypeModal'));
 
         // Open Add Modal via Floating Button
         $('#openAddModalBtn').on('click', function() {
@@ -318,12 +338,23 @@
             });
         });
 
-        // Delete Type
+        // 1. Open Delete Modal on Delete Button Click
         $(document).on('click', '.deleteTypeBtn', function() {
-            if (!confirm('Are you sure you want to delete this transaction type?')) return;
-
             let id = $(this).data('id');
+            $('#delete_type_id').val(id);
+            deleteModal.show();
+        });
+
+        // 2. Confirm Delete AJAX Request
+        $('#confirmDeleteTypeBtn').on('click', function() {
+            let id = $('#delete_type_id').val();
+            let btn = $(this);
             let deleteUrl = "{{ route('pc.transaction_types.destroy', ':id') }}".replace(':id', id);
+
+            btn.prop('disabled', true).text('Deleting...');
+            if (typeof $('#nms-loader-overlay').addClass === 'function') {
+                $('#nms-loader-overlay').addClass('active');
+            }
 
             $.ajax({
                 url: deleteUrl,
@@ -333,13 +364,31 @@
                     _method: 'DELETE'
                 },
                 success: function(res) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
+                        $('#nms-loader-overlay').removeClass('active');
+                    }
+                    deleteModal.hide();
+
                     if (res.status === 'success') {
                         table.ajax.reload(null, false);
                         if (typeof showAlert === 'function') showAlert('success', res.message);
+                    } else {
+                        if (typeof showAlert === 'function') showAlert('danger', res.message);
                     }
                 },
-                error: function() {
-                    if (typeof showAlert === 'function') showAlert('danger', 'Failed to delete transaction type.');
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
+                        $('#nms-loader-overlay').removeClass('active');
+                    }
+                    deleteModal.hide();
+                    let msg = xhr.responseJSON?.message || 'Failed to delete transaction type.';
+                    if (typeof showAlert === 'function') {
+                        showAlert('danger', msg);
+                    } else {
+                        alert(msg);
+                    }
                 }
             });
         });
