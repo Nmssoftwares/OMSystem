@@ -46,7 +46,7 @@
 </div>
 
 <a href="{{ route('pc.transactions.create') }}" title="Add New Transaction" class="floating-action-btn">
-   <i class="bi bi-plus-lg"></i>
+    <i class="bi bi-plus-lg"></i>
 </a>
 @endsection
 
