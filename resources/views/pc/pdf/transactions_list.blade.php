@@ -8,7 +8,6 @@
 <table class="report-table">
     <thead>
         <tr>
-            <th width="5%">#</th>
             <th width="25%">Worker Name</th>
             <th width="15%">Amount</th>
             <th width="15%">Type</th>
@@ -20,7 +19,6 @@
     <tbody>
         @forelse($transactions as $index => $tx)
         <tr>
-            <td>{{ $index + 1 }}</td>
             <td>
                 <strong>{{ $tx->user ? $tx->user->first_name . ' ' . ($tx->user->last_name ?? '') : 'General Expense' }}</strong>
                 @if($tx->user && $tx->user->phone)

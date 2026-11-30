@@ -9,7 +9,6 @@
                     <table class="table table-hover align-middle w-100" id="transactionTypesTable">
                         <thead>
                             <tr>
-                                <th width="8%">#</th>
                                 <th width="37%">Type Name</th>
                                 <th width="20%" class="text-center">Deduct From Salary</th>
                                 <th width="15%" class="text-center">Status</th>
@@ -133,12 +132,7 @@
                     }
                 }
             ],
-            columns: [{
-                    data: 'DT_RowIndex',
-                    name: 'id',
-                    orderable: false,
-                    searchable: false
-                },
+            columns: [
                 {
                     data: 'type_name_col',
                     name: 'type_name'
