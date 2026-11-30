@@ -25,6 +25,7 @@ Route::middleware(['auth'])->prefix('superadmin')->name('superadmin.')->group(ba
 Route::middleware(['auth'])->prefix('um')->name('um.')->group(base_path('routes/modules/um.php'));
 Route::middleware(['auth'])->prefix('ps')->name('ps.')->group(base_path('routes/modules/ps.php'));
 Route::middleware(['auth'])->prefix('pc')->name('pc.')->group(base_path('routes/modules/pc.php'));
+Route::middleware(['auth'])->prefix('ba')->name('ba.')->group(base_path('routes/modules/ba.php'));
 
 Route::get('/language/{lang}', function ($lang) {
    if (in_array($lang, ['en', 'hi', 'gu'])) {

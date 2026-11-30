@@ -14,7 +14,7 @@
 
     <!-- Center: Page / Portal Title -->
     <div class="header-page-title d-none d-lg-block text-white-50 small fw-semibold text-uppercase" style="letter-spacing: 0.5px;">
-        Project Setup
+        Bank Accounts
     </div>
 
     <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->

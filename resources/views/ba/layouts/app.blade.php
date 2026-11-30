@@ -41,10 +41,10 @@
 <body>
 
    <!-- Header -->
-   @include('ps.layouts.header')
+   @include('ba.layouts.header')
 
    <!-- Sidebar -->
-   @include('ps.layouts.sidebar')
+   @include('ba.layouts.sidebar')
 
    <!-- Main Content -->
    <main id="main" class="main">
