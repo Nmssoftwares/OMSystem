@@ -12,5 +12,11 @@
                 <span>Bank Accounts</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ba.transactions.*') ? '' : 'collapsed' }}" href="{{ route('ba.transactions.index') }}">
+                <i class="bi bi-arrow-left-right"></i>
+                <span>Bank Ledger</span>
+            </a>
+        </li>
     </ul>
 </aside>

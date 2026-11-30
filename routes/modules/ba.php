@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Ba\DashboardController;
 use App\Http\Controllers\Ba\BankAccountController;
+use App\Http\Controllers\Ba\BankTransactionController;
 
 // 1. Dashboard Route
 Route::controller(DashboardController::class)->group(function () {
@@ -15,6 +16,15 @@ Route::controller(BankAccountController::class)->prefix('accounts')->name('accou
    Route::get('/datatable', 'datatable')->name('datatable');
    Route::post('/store', 'store')->name('store');
    Route::put('/update/{id}', 'update')->name('update');
+   Route::delete('/delete/{id}', 'destroy')->name('destroy');
+   Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
+});
+
+// 3. Bank Transactions / Ledger Routes
+Route::controller(BankTransactionController::class)->prefix('transactions')->name('transactions.')->group(function () {
+   Route::get('/', 'index')->name('index');
+   Route::get('/datatable', 'datatable')->name('datatable');
+   Route::post('/store', 'store')->name('store');
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });
