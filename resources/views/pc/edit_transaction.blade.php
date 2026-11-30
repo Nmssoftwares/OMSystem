@@ -25,13 +25,16 @@
                             <small class="text-danger error mt-1 d-block" id="user_id_error"></small>
                         </div>
 
-                        <!-- Transaction Type -->
+                        <!-- Transaction Type (From DB) -->
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="transaction_type" id="transaction_type" class="form-select" required>
-                                    <option value="1" {{ $transaction->transaction_type == 1 ? 'selected' : '' }}>Advance Payment</option>
-                                    <option value="2" {{ $transaction->transaction_type == 2 ? 'selected' : '' }}>Daily Kharcha / Expense</option>
-                                    <option value="3" {{ $transaction->transaction_type == 3 ? 'selected' : '' }}>Other</option>
+                                    <option value="">Select type...</option>
+                                    @foreach($transactionTypes as $type)
+                                    <option value="{{ $type->id }}" {{ (int) $transaction->transaction_type === (int) $type->id ? 'selected' : '' }}>
+                                        {{ $type->type_name }}
+                                    </option>
+                                    @endforeach
                                 </select>
                                 <label class="form-label-joint">Transaction Type*</label>
                             </div>
@@ -98,6 +101,12 @@
             if (!$('#user_id').val()) {
                 $('#user_id_error').text('Please select a worker.');
                 $('#user_id').addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!$('#transaction_type').val()) {
+                $('#transaction_type_error').text('Please select a transaction type.');
+                $('#transaction_type').addClass('is-invalid');
                 isValid = false;
             }
 

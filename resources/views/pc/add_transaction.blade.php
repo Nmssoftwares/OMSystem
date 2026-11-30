@@ -42,13 +42,14 @@
                                 </div>
                             </div>
 
-                            <!-- Transaction Type -->
+                            <!-- Transaction Type (From DB) -->
                             <div class="col-md-3">
                                 <div class="input-floating-wrap">
-                                    <select name="entries[0][transaction_type]" class="form-select" required>
-                                        <option value="1">Advance Payment</option>
-                                        <option value="2">Daily Kharcha</option>
-                                        <option value="3">Other</option>
+                                    <select name="entries[0][transaction_type]" class="form-select type-select" required>
+                                        <option value="">Select type...</option>
+                                        @foreach($transactionTypes as $type)
+                                        <option value="{{ $type->id }}">{{ $type->type_name }}</option>
+                                        @endforeach
                                     </select>
                                     <label class="form-label-joint">Type*</label>
                                 </div>
@@ -109,6 +110,11 @@
     workerOptions += `<option value="{{ $worker->id }}">{{ $worker->first_name }} {{ $worker->last_name }} ({{ $worker->phone }})</option>`;
     @endforeach
 
+    let typeOptions = `<option value="">Select type...</option>`;
+    @foreach($transactionTypes as $type)
+    typeOptions += `<option value="{{ $type->id }}">{{ $type->type_name }}</option>`;
+    @endforeach
+
     // Sync Dropdowns: Hide already selected workers in other rows
     function syncWorkerDropdowns() {
         let selectedIds = [];
@@ -142,6 +148,10 @@
             syncWorkerDropdowns();
         });
 
+        $(document).on('change input', '.type-select, input[name*="[amount]"]', function() {
+            $(this).removeClass('is-invalid');
+        });
+
         $('#addRowBtn').on('click', function() {
             rowIndex++;
             let newRow = `
@@ -156,10 +166,8 @@
                     </div>
                     <div class="col-md-3">
                         <div class="input-floating-wrap">
-                            <select name="entries[${rowIndex}][transaction_type]" class="form-select" required>
-                                <option value="1">Advance Payment</option>
-                                <option value="2">Daily Kharcha</option>
-                                <option value="3">Other</option>
+                            <select name="entries[${rowIndex}][transaction_type]" class="form-select type-select" required>
+                                ${typeOptions}
                             </select>
                             <label class="form-label-joint">Type*</label>
                         </div>
@@ -215,10 +223,15 @@
 
             $('.transaction-row').each(function() {
                 let worker = $(this).find('.worker-select').val();
+                let type = $(this).find('.type-select').val();
                 let amount = $(this).find('input[name*="[amount]"]').val();
 
                 if (!worker) {
                     $(this).find('.worker-select').addClass('is-invalid');
+                    isValid = false;
+                }
+                if (!type) {
+                    $(this).find('.type-select').addClass('is-invalid');
                     isValid = false;
                 }
                 if (!amount || amount <= 0) {

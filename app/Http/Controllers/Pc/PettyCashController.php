@@ -20,7 +20,7 @@ class PettyCashController extends Controller
     public function index(Request $request)
     {
         $data['title'] = 'Petty Cash - Labour Advances & Kharcha';
-        return view('pc.view_petty_cash', $data);
+        return view('pc.view_transaction', $data);
     }
 
     /**
@@ -101,7 +101,6 @@ class PettyCashController extends Controller
         $companyId  = auth()->user()->company_id;
         $commonDate = $request->common_transaction_date;
 
-        // Check if any selected worker already has an entry on this date in DB
         $userIds = collect($request->entries)->pluck('user_id')->toArray();
         $existingEntry = PettyCashTransaction::with('user')
             ->where('company_id', $companyId)
@@ -165,7 +164,7 @@ class PettyCashController extends Controller
         $data['transactionTypes'] = PettyCashTransactionType::where('company_id', $companyId)
             ->where(function ($q) use ($transaction) {
                 $q->where('status', 1)
-                  ->orWhere('id', $transaction->transaction_type);
+                    ->orWhere('id', $transaction->transaction_type);
             })
             ->orderBy('type_name')
             ->get();
