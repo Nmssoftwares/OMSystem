@@ -16,6 +16,8 @@ class PettyCashTransaction extends Model
         'user_id',
         'amount',
         'transaction_type',
+        'payment_mode',
+        'bank_account_id',
         'notes',
         'given_by',
         'transaction_date',
@@ -42,5 +44,11 @@ class PettyCashTransaction extends Model
     public function transactionType()
     {
         return $this->belongsTo(PettyCashTransactionType::class, 'transaction_type');
+    }
+
+    // Relationship with Bank Account
+    public function bankAccount()
+    {
+        return $this->belongsTo(BankAccount::class, 'bank_account_id');
     }
 }
