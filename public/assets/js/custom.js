@@ -22,3 +22,20 @@ $('.toggle-sidebar-btn').on('click', function (e) {
     e.preventDefault();
     $('body').toggleClass('toggle-sidebar');
 });
+
+$(document).on('keydown paste', '.no-type-date', function (e) {
+    if (e.key === 'Tab' || e.key === 'Escape') {
+        return;
+    }
+    e.preventDefault();
+});
+
+$(document).on('click', '.no-type-date', function () {
+    if (typeof this.showPicker === 'function') {
+        try {
+            this.showPicker();
+        } catch (err) {
+            // Ignore if browser blocks showPicker() on non-gesture or unsupported state
+        }
+    }
+});

@@ -119,7 +119,7 @@
             ],
             columns: [{
                     data: 'employee_name',
-                    name: 'users.first_name'
+                    name: 'emp.first_name'
                 },
                 {
                     data: 'formatted_date',
@@ -136,7 +136,7 @@
                 },
                 {
                     data: 'marked_by_name',
-                    name: 'marked_by'
+                    name: 'marker.first_name'
                 },
                 {
                     data: 'remarks',

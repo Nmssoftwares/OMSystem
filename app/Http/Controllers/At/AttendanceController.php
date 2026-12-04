@@ -16,15 +16,16 @@ use Yajra\DataTables\Facades\DataTables;
 
 class AttendanceController extends Controller
 {
+    private const ADMIN_ROLE = 2;
     private const EMPLOYEE_ROLE = 3;
 
     /**
-     * Allowed date bounds: [today - 15 days, today]
+     * Allowed date bounds: [today - 30 days, today]
      */
     private function allowedDateBounds(): array
     {
         $maxDate = Carbon::today();
-        $minDate = Carbon::today()->subDays(15);
+        $minDate = Carbon::today()->subDays(30);
 
         return [$minDate->toDateString(), $maxDate->toDateString()];
     }
@@ -89,11 +90,12 @@ class AttendanceController extends Controller
             $date = $maxDate;
         }
 
+        // Includes active employees (role = 3) and admins (role = 2) of this company
         $query = AtAttendance::query()
             ->join('users as emp', function ($join) use ($companyId) {
                 $join->on('emp.id', '=', 'at_attendances.user_id')
                     ->where('emp.company_id', '=', $companyId)
-                    ->where('emp.role', '=', self::EMPLOYEE_ROLE)
+                    ->whereIn('emp.role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
                     ->where('emp.status', '=', 1);
             })
             ->leftJoin('users as marker', 'marker.id', '=', 'at_attendances.marked_by')
@@ -110,6 +112,7 @@ class AttendanceController extends Controller
                 'emp.last_name',
                 'emp.employee_code',
                 'emp.designation',
+                'emp.role as emp_role',
                 'marker.first_name as marker_first_name',
                 'marker.last_name as marker_last_name',
             ]);
@@ -131,11 +134,14 @@ class AttendanceController extends Controller
                 $code = $row->employee_code
                     ? '<span class="badge bg-light text-dark border me-1">' . e($row->employee_code) . '</span>'
                     : '';
+                $roleBadge = (int) $row->emp_role === self::ADMIN_ROLE
+                    ? '<span class="badge bg-info-subtle text-info border ms-1">Admin</span>'
+                    : '';
                 $desig = $row->designation
                     ? '<small class="text-muted d-block">' . e($row->designation) . '</small>'
                     : '';
 
-                return '<div class="fw-bold text-dark">' . $code . e($name ?: 'N/A') . '</div>' . $desig;
+                return '<div class="fw-bold text-dark">' . $code . e($name ?: 'N/A') . $roleBadge . '</div>' . $desig;
             })
             ->addColumn('formatted_date', function ($row) {
                 return $row->attendance_date ? Carbon::parse($row->attendance_date)->format('d-M-Y') : '-';
@@ -173,33 +179,69 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Separate Add page: Supports All Active Workers (role=3, status=1) or Selected Workers.
+     * Separate Add page:
+     * - Mode 1 ($workers): Active employees/labourers only (role = 3, status = 1)
+     * - Mode 2 ($selectableUsers): Active admins + employees (role IN [2, 3], status = 1)
      */
     public function create()
     {
         $companyId = auth()->user()->company_id;
         [$minDate, $maxDate] = $this->allowedDateBounds();
 
+        // Mode 1: All Active Workers (role = 3 only)
         $workers = User::where('company_id', $companyId)
             ->where('role', self::EMPLOYEE_ROLE)
             ->where('status', 1)
             ->orderBy('first_name')
             ->orderBy('last_name')
-            ->get(['id', 'first_name', 'last_name', 'employee_code', 'phone', 'designation']);
+            ->get(['id', 'first_name', 'last_name', 'employee_code', 'phone', 'designation', 'role']);
+
+        // Mode 2: Selected Workers (Admin role = 2 + Employees role = 3)
+        $selectableUsers = User::where('company_id', $companyId)
+            ->whereIn('role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
+            ->where('status', 1)
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'employee_code', 'phone', 'designation', 'role']);
+
+        $workerOptionItems = $selectableUsers->map(function ($u) {
+            $uName = trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? ''));
+            $roleTag = (int) $u->role === self::ADMIN_ROLE ? ' [Admin]' : '';
+            $metaTag = !empty($u->employee_code)
+                ? ' (' . $u->employee_code . ')'
+                : (!empty($u->phone) ? ' (' . $u->phone . ')' : '');
+
+            return [
+                'id'    => $u->id,
+                'label' => $uName . $roleTag . $metaTag,
+            ];
+        })->values();
+
+        $statusOptionItems = collect(AtAttendance::STATUS_META)->map(function ($meta, $code) {
+            return [
+                'code'     => (int) $code,
+                'label'    => $meta['label'],
+                'units'    => number_format((float) $meta['units'], 1),
+                'selected' => (int) $code === AtAttendance::CODE_PRESENT,
+            ];
+        })->values();
 
         $data = [
-            'title'      => 'AT - Mark Daily Attendance',
-            'minDate'    => $minDate,
-            'maxDate'    => $maxDate,
-            'workers'    => $workers,
-            'statusMeta' => AtAttendance::STATUS_META,
+            'title'             => 'AT - Mark Daily Attendance',
+            'minDate'           => $minDate,
+            'maxDate'           => $maxDate,
+            'workers'           => $workers,
+            'selectableUsers'   => $selectableUsers,
+            'workerOptionItems' => $workerOptionItems,
+            'statusOptionItems' => $statusOptionItems,
+            'statusMeta'        => AtAttendance::STATUS_META,
         ];
 
         return view('at.add_attendance', $data);
     }
 
     /**
-     * Store / Upsert attendance entries (single high-speed upsert for large row counts).
+     * Store / Upsert attendance entries (allows role = 2 & role = 3 of this company).
      */
     public function store(Request $request): JsonResponse
     {
@@ -225,7 +267,7 @@ class AttendanceController extends Controller
 
         $submittedUserIds = collect($validated['entries'])->pluck('user_id')->unique()->values();
         $validCompanyUserIds = User::where('company_id', $companyId)
-            ->where('role', self::EMPLOYEE_ROLE)
+            ->whereIn('role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
             ->where('status', 1)
             ->whereIn('id', $submittedUserIds)
             ->pluck('id')
@@ -257,7 +299,7 @@ class AttendanceController extends Controller
         if (empty($rows)) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'No valid active employees found in request.',
+                'message' => 'No valid active users found in request.',
             ], 422);
         }
 
@@ -272,7 +314,7 @@ class AttendanceController extends Controller
 
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Attendance saved successfully for ' . count($rows) . ' employee(s).',
+                'message' => 'Attendance saved successfully for ' . count($rows) . ' user(s).',
             ]);
         } catch (\Throwable $e) {
             return response()->json([
@@ -290,7 +332,7 @@ class AttendanceController extends Controller
         $companyId = auth()->user()->company_id;
         [$minDate, $maxDate] = $this->allowedDateBounds();
 
-        $attendance = AtAttendance::with('user:id,first_name,last_name,employee_code,designation')
+        $attendance = AtAttendance::with('user:id,first_name,last_name,employee_code,designation,role')
             ->where('company_id', $companyId)
             ->findOrFail($id);
 
@@ -387,7 +429,7 @@ class AttendanceController extends Controller
             ->join('users as emp', function ($join) use ($companyId) {
                 $join->on('emp.id', '=', 'at_attendances.user_id')
                     ->where('emp.company_id', '=', $companyId)
-                    ->where('emp.role', '=', self::EMPLOYEE_ROLE)
+                    ->whereIn('emp.role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
                     ->where('emp.status', '=', 1);
             })
             ->where('at_attendances.company_id', $companyId)

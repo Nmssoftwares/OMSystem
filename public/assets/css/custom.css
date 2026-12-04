@@ -529,3 +529,8 @@ body.toggle-sidebar #footer {
    transform: scale(1.08);
    color: #fff;
 }
+
+/* Prevent typing cursor feel in date inputs when using calendar picker */
+.no-type-date {
+    caret-color: transparent;
+}

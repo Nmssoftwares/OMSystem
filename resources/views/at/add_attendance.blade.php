@@ -19,15 +19,7 @@
                     <div class="row g-3 align-items-end mb-4 pb-3 border-bottom">
                         <div class="col-md-3">
                             <div class="input-floating-wrap">
-                                <input
-                                    type="date"
-                                    class="form-control"
-                                    id="attendance_date"
-                                    name="attendance_date"
-                                    value="{{ $maxDate }}"
-                                    min="{{ $minDate }}"
-                                    max="{{ $maxDate }}"
-                                    required>
+                                <input type="date" class="form-control no-type-date" id="attendance_date" name="attendance_date" value="{{ $maxDate }}" min="{{ $minDate }}" max="{{ $maxDate }}" required>
                                 <label class="form-label-joint">Attendance Date*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="attendance_date_error"></small>
@@ -132,24 +124,27 @@
                     </div>
 
                     <!-- ========================================================= -->
-                    <!-- MODE 2: SELECTED WORKERS ONLY (ROW BY ROW)                -->
+                    <!-- MODE 2: SELECTED WORKERS + ADMIN (role IN [2, 3])         -->
                     <!-- ========================================================= -->
                     <div id="selectedWorkersContainer" style="display: none;">
                         <div id="attendanceRowsContainer">
                             <!-- Initial Row -->
                             <div class="attendance-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
-                                <!-- Select Employee / Labour -->
+                                <!-- Select Employee / Labour / Admin -->
                                 <div class="col-md-4">
                                     <div class="input-floating-wrap">
                                         <select name="entries[0][user_id]" class="form-select worker-select selected-mode-input" disabled required>
-                                            <option value="">Choose worker / employee...</option>
-                                            @foreach($workers as $worker)
-                                            <option value="{{ $worker->id }}">
-                                                {{ $worker->first_name }} {{ $worker->last_name }}{{ $worker->employee_code ? ' (' . $worker->employee_code . ')' : ($worker->phone ? ' (' . $worker->phone . ')' : '') }}
-                                            </option>
+                                            <option value="">Choose worker / admin...</option>
+                                            @foreach($selectableUsers as $u)
+                                            @php
+                                            $uName = trim($u->first_name . ' ' . $u->last_name);
+                                            $roleTag = (int) $u->role === 2 ? ' [Admin]' : '';
+                                            $metaTag = $u->employee_code ? ' (' . $u->employee_code . ')' : ($u->phone ? ' (' . $u->phone . ')' : '');
+                                            @endphp
+                                            <option value="{{ $u->id }}">{{ $uName }}{{ $roleTag }}{{ $metaTag }}</option>
                                             @endforeach
                                         </select>
-                                        <label class="form-label-joint">Employee / Labour*</label>
+                                        <label class="form-label-joint">Worker / Admin*</label>
                                     </div>
                                 </div>
 
@@ -195,7 +190,7 @@
                         <!-- Add More Row Button -->
                         <div class="mb-4 mt-2">
                             <button type="button" class="btn btn-outline-primary btn-sm px-3" id="addRowBtn" style="border-radius: 6px; font-weight: 600;">
-                                <i class="bi bi-plus-lg me-1"></i> Add Another Worker
+                                <i class="bi bi-plus-lg me-1"></i> Add Another User
                             </button>
                         </div>
                     </div>
@@ -219,18 +214,19 @@
 @section('scripts')
 <script>
     let rowIndex = 0;
-    const minDate = "{{ $minDate }}";
-    const maxDate = "{{ $maxDate }}";
+    const workerOptionItems = @json($workerOptionItems);
+    const statusOptionItems = @json($statusOptionItems);
 
-    let workerOptions = `<option value="">Choose worker / employee...</option>`;
-    @foreach($workers as $worker)
-    workerOptions += `<option value="{{ $worker->id }}">{{ e($worker->first_name . ' ' . $worker->last_name . ($worker->employee_code ? ' (' . $worker->employee_code . ')' : ($worker->phone ? ' (' . $worker->phone . ')' : ''))) }}</option>`;
-    @endforeach
+    let workerOptions = '<option value="">Choose worker / admin...</option>';
+    workerOptionItems.forEach(function(item) {
+        workerOptions += `<option value="${item.id}">${$('<div>').text(item.label).html()}</option>`;
+    });
 
-    let statusOptions = ``;
-    @foreach($statusMeta as $code => $meta)
-    statusOptions += `<option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>{{ e($meta['label']) }}</option>`;
-    @endforeach
+    let statusOptions = '';
+    statusOptionItems.forEach(function(item) {
+        const isSelected = item.selected ? 'selected' : '';
+        statusOptions += `<option value="${item.code}" data-units="${item.units}" ${isSelected}>${$('<div>').text(item.label).html()}</option>`;
+    });
 
     function syncWorkerDropdowns() {
         let selectedIds = [];
@@ -282,7 +278,19 @@
         }
     }
 
+    function toggleRemoveButtons() {
+        let rowCount = $('.attendance-row').length;
+        if (rowCount > 1) {
+            $('.removeRowBtn').css('display', 'flex');
+        } else {
+            $('.removeRowBtn').hide();
+        }
+    }
+
     $(document).ready(function() {
+        const minDate = "{{ $minDate }}";
+        const maxDate = "{{ $maxDate }}";
+
         // Initialize default mode ('all')
         switchEntryMode('all');
 
@@ -308,7 +316,7 @@
             });
         });
 
-        // Date bounds check (last 15 days up to today)
+        // Date bounds check (last 30 days up to today)
         $('#attendance_date').on('change', function() {
             let val = $(this).val();
             $('#attendance_date_error').text('');
@@ -341,7 +349,7 @@
             }
         });
 
-        // Add New Row (Mode 2: Selected Workers)
+        // Add New Row (Mode 2: Selected Workers + Admin)
         $('#addRowBtn').on('click', function() {
             rowIndex++;
             let newRow = `
@@ -351,7 +359,7 @@
                             <select name="entries[${rowIndex}][user_id]" class="form-select worker-select selected-mode-input" required>
                                 ${workerOptions}
                             </select>
-                            <label class="form-label-joint">Employee / Labour*</label>
+                            <label class="form-label-joint">Worker / Admin*</label>
                         </div>
                     </div>
                     <div class="col-md-3">
@@ -393,15 +401,6 @@
             syncWorkerDropdowns();
         });
 
-        function toggleRemoveButtons() {
-            let rowCount = $('.attendance-row').length;
-            if (rowCount > 1) {
-                $('.removeRowBtn').css('display', 'flex');
-            } else {
-                $('.removeRowBtn').hide();
-            }
-        }
-
         // Submit Form (Works seamlessly for both Mode 1 and Mode 2)
         $('#addAttendanceForm').on('submit', function(e) {
             e.preventDefault();
@@ -417,7 +416,7 @@
                 $('#attendance_date').addClass('is-invalid');
                 isValid = false;
             } else if (selectedDate < minDate || selectedDate > maxDate) {
-                $('#attendance_date_error').text('Only dates from the last 15 days up to today are allowed.');
+                $('#attendance_date_error').text('Only dates from the last 30 days up to today are allowed.');
                 $('#attendance_date').addClass('is-invalid');
                 isValid = false;
             }
