@@ -1,0 +1,223 @@
+@extends('at.layouts.app')
+
+@section('content')
+<section class="section">
+    <div class="row">
+        <div class="col-lg-12">
+            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
+                <!-- Date Filter Bar -->
+                <div class="row g-3 align-items-end mb-3">
+                    <div class="col-md-3">
+                        <div class="input-floating-wrap">
+                            <input
+                                type="date"
+                                class="form-control"
+                                id="filter_attendance_date"
+                                value="{{ $selectedDate }}"
+                                min="{{ $minDate }}"
+                                max="{{ $maxDate }}"
+                                required>
+                            <label class="form-label-joint">Attendance Date (Last 15 Days)</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100" id="attendanceTable">
+                        <thead>
+                            <tr>
+                                <th>Employee / Worker</th>
+                                <th>Date</th>
+                                <th>Attendance Status</th>
+                                <th class="text-center">Day Units</th>
+                                <th>Marked By</th>
+                                <th>Remarks / Note</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Delete Confirmation Modal -->
+<div class="modal fade" id="deleteAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+            <div class="modal-body text-center p-4">
+                <div class="text-danger mb-3">
+                    <i class="bi bi-exclamation-circle fs-1"></i>
+                </div>
+                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
+                <p class="text-muted small mb-3">This attendance entry will be deleted permanently.</p>
+                <input type="hidden" id="delete_attendance_id">
+                <div class="d-flex justify-content-center gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteAttendanceBtn">Yes, Delete</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add Page Floating Button -->
+<a href="{{ route('at.attendance.create') }}" title="Mark / Add Attendance" class="floating-action-btn">
+    <i class="bi bi-plus-lg"></i>
+</a>
+@endsection
+
+@section('scripts')
+<script>
+    let attendanceTable;
+
+    $(document).ready(function() {
+        const minDate = "{{ $minDate }}";
+        const maxDate = "{{ $maxDate }}";
+
+        function getSelectedAttendanceDate() {
+            let val = $('#filter_attendance_date').val();
+            if (!val || val < minDate || val > maxDate) {
+                val = maxDate;
+                $('#filter_attendance_date').val(val);
+            }
+            return val;
+        }
+
+        attendanceTable = $('#attendanceTable').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: "{{ route('at.attendance.datatable') }}",
+                data: function(d) {
+                    d.attendance_date = getSelectedAttendanceDate();
+                }
+            },
+            dom: 'Bfrtip',
+            buttons: [{
+                    extend: 'excel',
+                    text: 'Excel',
+                    className: 'buttons-excel dt-button',
+                    exportOptions: {
+                        columns: [0, 1, 2, 3, 4, 5],
+                        format: {
+                            body: function(data, row, column, node) {
+                                return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
+                            }
+                        }
+                    }
+                },
+                {
+                    text: 'PDF',
+                    className: 'buttons-pdf dt-button',
+                    action: function() {
+                        let date = getSelectedAttendanceDate();
+                        window.location.href = "{{ route('at.attendance.export.pdf') }}?date=" + encodeURIComponent(date);
+                    }
+                }
+            ],
+            columns: [{
+                    data: 'employee_name',
+                    name: 'users.first_name'
+                },
+                {
+                    data: 'formatted_date',
+                    name: 'at_attendances.attendance_date'
+                },
+                {
+                    data: 'status_badge',
+                    name: 'at_attendances.attendance_code'
+                },
+                {
+                    data: 'day_units_col',
+                    name: 'at_attendances.day_units',
+                    className: 'text-center'
+                },
+                {
+                    data: 'marked_by_name',
+                    name: 'marked_by'
+                },
+                {
+                    data: 'remarks',
+                    name: 'at_attendances.remarks'
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-center'
+                }
+            ]
+        });
+
+        // Date filter change (past 15 days to today)
+        $('#filter_attendance_date').on('change', function() {
+            let val = $(this).val();
+            if (val < minDate || val > maxDate) {
+                if (typeof showAlert === 'function') {
+                    showAlert('warning', 'You can only select dates from the last 15 days up to today.');
+                }
+                $(this).val(maxDate);
+            }
+            attendanceTable.ajax.reload();
+        });
+
+        // 1. Open Delete Modal
+        $(document).on('click', '.deleteAttendanceBtn', function() {
+            let id = $(this).data('id');
+            $('#delete_attendance_id').val(id);
+            $('#deleteAttendanceModal').modal('show');
+        });
+
+        // 2. Confirm Delete AJAX Request
+        $('#confirmDeleteAttendanceBtn').on('click', function() {
+            let id = $('#delete_attendance_id').val();
+            let btn = $(this);
+
+            btn.prop('disabled', true).text('Deleting...');
+            if (typeof $('#nms-loader-overlay').addClass === 'function') {
+                $('#nms-loader-overlay').addClass('active');
+            }
+
+            $.ajax({
+                url: "{{ url('at/attendance/delete') }}/" + id,
+                type: "POST",
+                data: {
+                    _method: 'DELETE',
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
+                        $('#nms-loader-overlay').removeClass('active');
+                    }
+                    $('#deleteAttendanceModal').modal('hide');
+
+                    if (response.status === 'success') {
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                        } else {
+                            alert(response.message);
+                        }
+                        attendanceTable.ajax.reload(null, false);
+                    } else {
+                        if (typeof showAlert === 'function') {
+                            showAlert('danger', response.message);
+                        }
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
+                        $('#nms-loader-overlay').removeClass('active');
+                    }
+                    $('#deleteAttendanceModal').modal('hide');
+                    alert(xhr.responseJSON?.message || 'Error deleting attendance.');
+                }
+            });
+        });
+    });
+</script>
+@endsection
