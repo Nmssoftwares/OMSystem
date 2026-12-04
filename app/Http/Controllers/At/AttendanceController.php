@@ -55,7 +55,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * View page: Date-wise attendance list (last 15 days up to today).
+     * View page: Date-wise attendance list (last 30 days up to today).
      */
     public function index(Request $request)
     {
@@ -90,6 +90,9 @@ class AttendanceController extends Controller
             $date = $maxDate;
         }
 
+        $statusFilter = $request->input('attendance_code');
+        $roleFilter = $request->input('role');
+
         // Includes active employees (role = 3) and admins (role = 2) of this company
         $query = AtAttendance::query()
             ->join('users as emp', function ($join) use ($companyId) {
@@ -101,6 +104,12 @@ class AttendanceController extends Controller
             ->leftJoin('users as marker', 'marker.id', '=', 'at_attendances.marked_by')
             ->where('at_attendances.company_id', $companyId)
             ->whereDate('at_attendances.attendance_date', $date)
+            ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
+                $q->where('at_attendances.attendance_code', (int) $statusFilter);
+            })
+            ->when(in_array((int) $roleFilter, [self::ADMIN_ROLE, self::EMPLOYEE_ROLE], true), function ($q) use ($roleFilter) {
+                $q->where('emp.role', (int) $roleFilter);
+            })
             ->select([
                 'at_attendances.id',
                 'at_attendances.user_id',
@@ -348,7 +357,7 @@ class AttendanceController extends Controller
     }
 
     /**
-     * Update a single attendance record within the allowed 15-day window.
+     * Update a single attendance record within the allowed 30-day window.
      */
     public function update(Request $request, int $id): JsonResponse
     {
@@ -367,7 +376,7 @@ class AttendanceController extends Controller
         if (!$recordDate || $recordDate < $minDate || $recordDate > $maxDate) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Attendance entries older than 15 days cannot be edited.',
+                'message' => 'Attendance entries older than 30 days cannot be edited.',
             ], 422);
         }
 
@@ -424,6 +433,8 @@ class AttendanceController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $date = $this->resolveValidDate($request->query('date'));
+        $statusFilter = $request->query('attendance_code');
+        $roleFilter = $request->query('role');
 
         $records = AtAttendance::query()
             ->join('users as emp', function ($join) use ($companyId) {
@@ -434,11 +445,18 @@ class AttendanceController extends Controller
             })
             ->where('at_attendances.company_id', $companyId)
             ->whereDate('at_attendances.attendance_date', $date)
+            ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
+                $q->where('at_attendances.attendance_code', (int) $statusFilter);
+            })
+            ->when(in_array((int) $roleFilter, [self::ADMIN_ROLE, self::EMPLOYEE_ROLE], true), function ($q) use ($roleFilter) {
+                $q->where('emp.role', (int) $roleFilter);
+            })
             ->select([
                 'emp.first_name',
                 'emp.last_name',
                 'emp.employee_code',
                 'emp.designation',
+                'emp.role as emp_role',
                 'at_attendances.attendance_code',
                 'at_attendances.day_units',
                 'at_attendances.remarks',

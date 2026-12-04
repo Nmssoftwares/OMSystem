@@ -10,7 +10,7 @@ use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
-class AttendanceReportController extends Controller
+class ReportController extends Controller
 {
     private const ADMIN_ROLE = 2;
     private const EMPLOYEE_ROLE = 3;
@@ -103,7 +103,7 @@ class AttendanceReportController extends Controller
 
         $report = $this->buildMonthlyData($companyId, $monthCarbon);
 
-        return view('at.report.monthly_calendar', [
+        return view('at.monthly_calendar', [
             'title'         => 'AT - Monthly Attendance Calendar',
             'selectedMonth' => $monthCarbon->format('Y-m'),
             'maxMonth'      => $maxMonth->format('Y-m'),

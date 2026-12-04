@@ -4,41 +4,55 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
-                <!-- Top Filter & Export Bar -->
-                <div class="row g-3 align-items-end mb-3">
-                    <div class="col-md-3">
+            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+                <!-- Card Edge Filter -->
+                <div class="card-edge-filter-wrap">
+                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Monthly Report">
+                        <i class="bi bi-funnel-fill fs-5"></i>
+                    </button>
+                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 260px;">
                         <form method="GET" action="{{ route('at.report.monthly') }}" id="monthlyFilterForm">
-                            <div class="input-floating-wrap">
-                                <input
-                                    type="month"
-                                    class="form-control no-type-date"
-                                    id="filter_month"
-                                    name="month"
-                                    value="{{ $selectedMonth }}"
-                                    max="{{ $maxMonth }}"
-                                    required>
-                                <label class="form-label-joint">Select Month</label>
-                            </div>
+                            <label class="form-label small fw-semibold text-muted mb-1">Select Month:</label>
+                            <input
+                                type="month"
+                                class="form-control form-control-sm no-type-date mb-2"
+                                id="filter_month"
+                                name="month"
+                                value="{{ $selectedMonth }}"
+                                max="{{ $maxMonth }}"
+                                required>
                         </form>
-                    </div>
 
-                    <div class="col-md-3">
-                        <div class="input-floating-wrap">
-                            <input type="text" class="form-control" id="workerSearchInput" placeholder=" ">
-                            <label class="form-label-joint">Search Employee / Code...</label>
-                        </div>
-                    </div>
+                        <label class="form-label small fw-semibold text-muted mb-1">Search Employee / Code:</label>
+                        <input
+                            type="text"
+                            class="form-control form-control-sm mb-2"
+                            id="workerSearchInput"
+                            placeholder="Type name or code...">
 
-                    <div class="col-md-6 text-md-end">
-                        <div class="dt-buttons d-inline-flex gap-1">
-                            <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth]) }}" class="buttons-excel dt-button">
-                                <span>Excel</span>
-                            </a>
-                            <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth]) }}" class="buttons-pdf dt-button">
-                                <span>PDF</span>
-                            </a>
-                        </div>
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
+                        <select class="form-select form-select-sm" id="roleFilter">
+                            <option value="">All Roles</option>
+                            <option value="2">Admin</option>
+                            <option value="3">Worker / Employee</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Top Header & Export Buttons -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h6 class="fw-bold text-dark mb-0">
+                            Monthly Attendance Calendar &mdash; {{ $monthLabel }}
+                        </h6>
+                    </div>
+                    <div class="dt-buttons d-inline-flex gap-1">
+                        <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth]) }}" class="buttons-excel dt-button">
+                            <span>Excel</span>
+                        </a>
+                        <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth]) }}" class="buttons-pdf dt-button">
+                            <span>PDF</span>
+                        </a>
                     </div>
                 </div>
 
@@ -81,13 +95,14 @@
                             @forelse($users as $user)
                             @php
                             $uid = (int) $user->id;
+                            $roleId = (int) $user->role;
                             $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
-                            $isAdmin = (int) $user->role === 2;
+                            $isAdmin = $roleId === 2;
                             $searchKey = strtolower($fullName . ' ' . ($user->employee_code ?? '') . ' ' . ($user->designation ?? ''));
                             $totalUnits = (float) ($userTotals[$uid] ?? 0.0);
                             $grandTotalUnits += $totalUnits;
                             @endphp
-                            <tr class="calendar-user-row" data-search="{{ $searchKey }}">
+                            <tr class="calendar-user-row" data-search="{{ $searchKey }}" data-role="{{ $roleId }}" data-units="{{ $totalUnits }}">
                                 <td class="text-start bg-white" style="position: sticky; left: 0; z-index: 2;">
                                     <div class="fw-bold text-dark text-truncate" style="max-width: 200px;">
                                         @if($user->employee_code)
@@ -143,7 +158,7 @@
                             <tr>
                                 <td class="text-start bg-light" style="position: sticky; left: 0; z-index: 2;">Grand Total Units</td>
                                 <td colspan="{{ $daysInMonth }}" class="text-end text-muted">{{ $monthLabel }}</td>
-                                <td class="text-success">{{ number_format($grandTotalUnits, 1) }}</td>
+                                <td class="text-success" id="calendarGrandTotal">{{ number_format($grandTotalUnits, 1) }}</td>
                             </tr>
                         </tfoot>
                         @endif
@@ -158,19 +173,72 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        const maxMonth = "{{ $maxMonth }}";
+
+        function syncFilterActiveState() {
+            const hasActive = ($('#filter_month').val() !== maxMonth) ||
+                ($('#workerSearchInput').val().trim() !== '') ||
+                ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null);
+            $('#customFilterToggleBtn').toggleClass('active', hasActive);
+        }
+
+        function applyCalendarFilters() {
+            const term = $('#workerSearchInput').val().toLowerCase().trim();
+            const roleVal = $('#roleFilter').val();
+            let visibleTotal = 0.0;
+
+            $('#monthlyCalendarTable tbody tr.calendar-user-row').each(function() {
+                const row = $(this);
+                const haystack = String(row.data('search') || '');
+                const rowRole = String(row.data('role') || '');
+                const rowUnits = parseFloat(row.data('units') || 0);
+
+                const matchesSearch = !term || haystack.indexOf(term) !== -1;
+                const matchesRole = !roleVal || rowRole === roleVal;
+                const isVisible = matchesSearch && matchesRole;
+
+                row.toggle(isVisible);
+                if (isVisible) {
+                    visibleTotal += rowUnits;
+                }
+            });
+
+            if ($('#calendarGrandTotal').length) {
+                $('#calendarGrandTotal').text(visibleTotal.toFixed(1));
+            }
+            syncFilterActiveState();
+        }
+
+        syncFilterActiveState();
+
+        // --- Custom JavaScript Toggle Handler for Edge Filter ---
+        $('#customFilterToggleBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#customFilterMenu').toggleClass('show');
+        });
+
+        $('#customFilterMenu').on('click', function(e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('click', function() {
+            $('#customFilterMenu').removeClass('show');
+        });
+
+        $(document).on('keydown', function(e) {
+            if (e.key === 'Escape') {
+                $('#customFilterMenu').removeClass('show');
+            }
+        });
+
         $('#filter_month').on('change', function() {
             if ($(this).val()) {
                 $('#monthlyFilterForm').submit();
             }
         });
 
-        $('#workerSearchInput').on('keyup input', function() {
-            const term = $(this).val().toLowerCase().trim();
-            $('#monthlyCalendarTable tbody tr.calendar-user-row').each(function() {
-                const text = $(this).data('search') || '';
-                $(this).toggle(text.indexOf(term) !== -1);
-            });
-        });
+        $('#workerSearchInput').on('keyup input', applyCalendarFilters);
+        $('#roleFilter').on('change', applyCalendarFilters);
     });
 </script>
 @endsection

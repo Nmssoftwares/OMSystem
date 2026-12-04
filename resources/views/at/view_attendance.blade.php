@@ -4,21 +4,47 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
-                <!-- Date Filter Bar -->
-                <div class="row g-3 align-items-end mb-3">
-                    <div class="col-md-3">
-                        <div class="input-floating-wrap">
+            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+                <!-- Card Edge Filter -->
+                <div class="card-edge-filter-wrap">
+                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Attendance">
+                        <i class="bi bi-funnel-fill fs-5"></i>
+                    </button>
+                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 270px;">
+                        <label class="form-label small fw-semibold text-muted mb-1">Attendance Date (Last 30 Days):</label>
+                        <div class="d-flex align-items-center gap-1 mb-2">
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="prevDateBtn" title="Previous Day">
+                                <i class="bi bi-chevron-left"></i>
+                            </button>
                             <input
                                 type="date"
-                                class="form-control no-type-date"
+                                class="form-control form-control-sm no-type-date"
                                 id="filter_attendance_date"
                                 value="{{ $selectedDate }}"
                                 min="{{ $minDate }}"
                                 max="{{ $maxDate }}"
                                 required>
-                            <label class="form-label-joint">Attendance Date (Last 30 Days)</label>
+                            <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="nextDateBtn" title="Next Day">
+                                <i class="bi bi-chevron-right"></i>
+                            </button>
                         </div>
+
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
+                        <select class="form-select form-select-sm mb-2" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            @if(isset($statusMeta))
+                            @foreach($statusMeta as $code => $meta)
+                            <option value="{{ $code }}">{{ $meta['label'] }}</option>
+                            @endforeach
+                            @endif
+                        </select>
+
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
+                        <select class="form-select form-select-sm" id="roleFilter">
+                            <option value="">All Roles</option>
+                            <option value="2">Admin</option>
+                            <option value="3">Worker / Employee</option>
+                        </select>
                     </div>
                 </div>
 
@@ -85,6 +111,55 @@
             return val;
         }
 
+        function formatLocalDate(dateObj) {
+            const y = dateObj.getFullYear();
+            const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+            const d = String(dateObj.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        function syncDateNavButtons() {
+            const currentVal = getSelectedAttendanceDate();
+            $('#prevDateBtn').prop('disabled', currentVal <= minDate);
+            $('#nextDateBtn').prop('disabled', currentVal >= maxDate);
+        }
+
+        function shiftAttendanceDate(deltaDays) {
+            const currentVal = getSelectedAttendanceDate();
+            const parts = currentVal.split('-').map(Number);
+            const dt = new Date(parts[0], parts[1] - 1, parts[2] + deltaDays);
+            const nextStr = formatLocalDate(dt);
+
+            if (nextStr < minDate) {
+                if (typeof showAlert === 'function') {
+                    showAlert('warning', 'You can only view dates from ' + minDate + ' onwards.');
+                }
+                syncDateNavButtons();
+                return;
+            }
+
+            if (nextStr > maxDate) {
+                if (typeof showAlert === 'function') {
+                    showAlert('warning', 'Future dates beyond ' + maxDate + ' are not allowed.');
+                }
+                syncDateNavButtons();
+                return;
+            }
+
+            $('#filter_attendance_date').val(nextStr).trigger('change');
+        }
+
+        function syncFilterActiveState() {
+            const currentDate = getSelectedAttendanceDate();
+            const hasFilter = (currentDate !== maxDate) ||
+                ($('#statusFilter').val() !== '' && $('#statusFilter').val() !== null) ||
+                ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null);
+            $('#customFilterToggleBtn').toggleClass('active', hasFilter);
+        }
+
+        syncDateNavButtons();
+        syncFilterActiveState();
+
         attendanceTable = $('#attendanceTable').DataTable({
             processing: true,
             serverSide: true,
@@ -92,6 +167,8 @@
                 url: "{{ route('at.attendance.datatable') }}",
                 data: function(d) {
                     d.attendance_date = getSelectedAttendanceDate();
+                    d.attendance_code = $('#statusFilter').val();
+                    d.role = $('#roleFilter').val();
                 }
             },
             dom: 'Bfrtip',
@@ -113,7 +190,18 @@
                     className: 'buttons-pdf dt-button',
                     action: function() {
                         let date = getSelectedAttendanceDate();
-                        window.location.href = "{{ route('at.attendance.export.pdf') }}?date=" + encodeURIComponent(date);
+                        let statusCode = $('#statusFilter').val();
+                        let role = $('#roleFilter').val();
+                        let url = "{{ route('at.attendance.export.pdf') }}?date=" + encodeURIComponent(date);
+
+                        if (statusCode !== '' && statusCode !== null) {
+                            url += "&attendance_code=" + encodeURIComponent(statusCode);
+                        }
+                        if (role !== '' && role !== null) {
+                            url += "&role=" + encodeURIComponent(role);
+                        }
+
+                        window.location.href = url;
                     }
                 }
             ],
@@ -152,6 +240,41 @@
             ]
         });
 
+        // Previous / Next Day Handlers
+        $('#prevDateBtn').on('click', function() {
+            shiftAttendanceDate(-1);
+        });
+
+        $('#nextDateBtn').on('click', function() {
+            shiftAttendanceDate(1);
+        });
+
+        // --- Custom JavaScript Toggle Handler for Edge Filter ---
+        $('#customFilterToggleBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#customFilterMenu').toggleClass('show');
+        });
+
+        $('#customFilterMenu').on('click', function(e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('click', function() {
+            $('#customFilterMenu').removeClass('show');
+        });
+
+        $(document).on('keydown', function(e) {
+            if (e.key === 'Escape') {
+                $('#customFilterMenu').removeClass('show');
+            }
+        });
+
+        // Reload Table when Status or Role Filter changes
+        $('#statusFilter, #roleFilter').on('change', function() {
+            syncFilterActiveState();
+            attendanceTable.ajax.reload();
+        });
+
         // Date filter change (past 30 days to today)
         $('#filter_attendance_date').on('change', function() {
             let val = $(this).val();
@@ -161,6 +284,8 @@
                 }
                 $(this).val(maxDate);
             }
+            syncDateNavButtons();
+            syncFilterActiveState();
             attendanceTable.ajax.reload();
         });
 
