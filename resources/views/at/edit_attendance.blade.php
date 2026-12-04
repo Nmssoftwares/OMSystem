@@ -5,20 +5,7 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
-                <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h5 class="fw-bold text-dark mb-0">
-                        <i class="bi bi-pencil-square text-primary me-2"></i>Edit Attendance Entry
-                    </h5>
-                    <a href="{{ route('at.attendance.index', ['date' => optional($attendance->attendance_date)->toDateString()]) }}" class="btn btn-outline-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;">
-                        <i class="bi bi-arrow-left me-1"></i> Back to List
-                    </a>
-                </div>
-
                 @php
-                $empName = trim(($attendance->user->first_name ?? '') . ' ' . ($attendance->user->last_name ?? ''));
-                $empCode = $attendance->user->employee_code ?? '';
-                $empDesig = $attendance->user->designation ?? '';
-                $isAdmin = isset($attendance->user->role) && (int) $attendance->user->role === 2;
                 $recordDate = optional($attendance->attendance_date)->toDateString() ?? $maxDate;
                 $currentCode = (int) $attendance->attendance_code;
                 $currentUnits = number_format((float) $attendance->day_units, 1);
@@ -32,20 +19,6 @@
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input
-                                    type="text"
-                                    class="form-control bg-light"
-                                    value="{{ $empName ?: 'N/A' }}{{ $isAdmin ? ' [Admin]' : '' }}{{ $empCode ? ' (' . $empCode . ')' : '' }}"
-                                    readonly>
-                                <label class="form-label-joint">Employee / User</label>
-                            </div>
-                            @if($empDesig)
-                            <small class="text-muted d-block mt-1">{{ $empDesig }}</small>
-                            @endif
-                        </div>
-
-                        <div class="col-md-3">
-                            <div class="input-floating-wrap">
-                                <input
                                     type="date"
                                     class="form-control bg-light no-type-date"
                                     id="edit_attendance_date"
@@ -57,7 +30,7 @@
                             </div>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-5">
                             <div class="input-floating-wrap">
                                 <select name="attendance_code" id="attendance_code" class="form-select" required>
                                     @foreach($statusMeta as $code => $meta)
@@ -74,7 +47,7 @@
                             <small class="text-danger error mt-1 d-block" id="attendance_code_error"></small>
                         </div>
 
-                        <div class="col-md-2">
+                        <div class="col-md-3">
                             <div class="input-floating-wrap">
                                 <input
                                     type="text"

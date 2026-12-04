@@ -3,6 +3,7 @@
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\At\DashboardController;
 use App\Http\Controllers\At\AttendanceController;
+use App\Http\Controllers\At\AttendanceReportController;
 
 // 1. Dashboard Route
 Route::controller(DashboardController::class)->group(function () {
@@ -20,4 +21,11 @@ Route::controller(AttendanceController::class)->prefix('attendance')->name('atte
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
    Route::get('/export/excel', 'exportExcel')->name('export.excel');
+});
+
+// 3. Monthly Attendance Report Routes
+Route::controller(AttendanceReportController::class)->prefix('report')->name('report.')->group(function () {
+   Route::get('/monthly', 'monthlyCalendar')->name('monthly');
+   Route::get('/monthly/export-excel', 'exportMonthlyExcel')->name('monthly.excel');
+   Route::get('/monthly/export-pdf', 'exportMonthlyPdf')->name('monthly.pdf');
 });

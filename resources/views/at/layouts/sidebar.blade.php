@@ -12,5 +12,11 @@
                 <span>Daily Attendance</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('at.report.*') ? '' : 'collapsed' }}" href="{{ route('at.report.monthly') }}">
+                <i class="bi bi-calendar3"></i>
+                <span>Monthly Attendance</span>
+            </a>
+        </li>
     </ul>
 </aside>
