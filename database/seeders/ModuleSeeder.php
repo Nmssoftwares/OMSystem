@@ -75,6 +75,18 @@ class ModuleSeeder extends Seeder
                 'created_at'    => $now,
                 'updated_at'    => $now,
             ],
+            [
+                'name'          => 'Payroll',
+                'short_name'    => 'PR',
+                'group_name'    => 'Finance & Accounts',
+                'group_order'   => 6,
+                'description'   => 'Calculate monthly wages from attendance day units, adjust advances, and settle payouts.',
+                'icon'          => 'bi bi-cash-stack',
+                'dashboard_url' => 'pr/dashboard',
+                'status'        => 1,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ],
         ], ['short_name'], [
             'name',
             'group_name',

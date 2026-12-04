@@ -9,43 +9,59 @@ use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
 {
+    private const ADMIN_ROLE = 2;
+    private const EMPLOYEE_ROLE = 3;
+
     public function index()
     {
         $companyId = auth()->user()->company_id;
         $today = Carbon::today()->toDateString();
 
-        // Total active registered employees/labourers in this company
-        $totalEmployees = User::where('company_id', $companyId)
+        // Active company staff eligible for attendance (role 2 = Admin, role 3 = Worker/Employee)
+        $activeUserIds = User::where('company_id', $companyId)
+            ->whereIn('role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
             ->where('status', 1)
-            ->count();
+            ->pluck('id');
 
-        // Today's marked present/half-day/OT count (attendance_code > 0)
-        $todayPresentCount = AtAttendance::where('company_id', $companyId)
+        $totalEmployees = $activeUserIds->count();
+
+        // Single query for today's attendance summary across eligible active users
+        $todayStats = AtAttendance::where('company_id', $companyId)
+            ->whereIn('user_id', $activeUserIds)
             ->whereDate('attendance_date', $today)
-            ->where('attendance_code', '>', AtAttendance::CODE_ABSENT)
-            ->count();
+            ->selectRaw('
+                COUNT(*) as marked_count,
+                SUM(CASE WHEN attendance_code > ? THEN 1 ELSE 0 END) as present_count,
+                SUM(CASE WHEN attendance_code = ? THEN 1 ELSE 0 END) as absent_count,
+                COALESCE(SUM(day_units), 0) as total_units
+            ', [AtAttendance::CODE_ABSENT, AtAttendance::CODE_ABSENT])
+            ->first();
 
-        // Today's total man-day units (includes 0.5, 1.0, 1.5, 2.0, 2.5)
-        $todayDayUnits = AtAttendance::where('company_id', $companyId)
-            ->whereDate('attendance_date', $today)
-            ->sum('day_units');
+        $todayMarkedCount = (int) ($todayStats->marked_count ?? 0);
+        $todayPresentCount = (int) ($todayStats->present_count ?? 0);
+        $todayAbsentCount = (int) ($todayStats->absent_count ?? 0);
+        $todayUnmarkedCount = max(0, $totalEmployees - $todayMarkedCount);
+        $todayDayUnits = (float) ($todayStats->total_units ?? 0.0);
 
-        // Recent attendance entries (fast indexed query with eager-loaded user)
-        $recentAttendances = AtAttendance::with('user:id,first_name,last_name,employee_code,designation')
+        // Recent attendance entries for active eligible users
+        $recentAttendances = AtAttendance::with('user:id,first_name,last_name,employee_code,designation,role')
             ->where('company_id', $companyId)
+            ->whereIn('user_id', $activeUserIds)
             ->orderByDesc('attendance_date')
             ->orderByDesc('updated_at')
             ->limit(10)
             ->get();
 
         $data = [
-            'title'             => 'AT - Attendance Dashboard',
-            'today'             => $today,
-            'totalEmployees'    => $totalEmployees,
-            'todayPresentCount' => $todayPresentCount,
-            'todayDayUnits'     => $todayDayUnits,
-            'recentAttendances' => $recentAttendances,
-            'statusMeta'        => AtAttendance::STATUS_META,
+            'title'              => 'AT - Attendance Dashboard',
+            'today'              => $today,
+            'totalEmployees'     => $totalEmployees,
+            'todayPresentCount'  => $todayPresentCount,
+            'todayAbsentCount'   => $todayAbsentCount,
+            'todayUnmarkedCount' => $todayUnmarkedCount,
+            'todayDayUnits'      => $todayDayUnits,
+            'recentAttendances'  => $recentAttendances,
+            'statusMeta'         => AtAttendance::STATUS_META,
         ];
 
         return view('at.dashboard', $data);
