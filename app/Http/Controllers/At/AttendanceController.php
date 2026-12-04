@@ -459,4 +459,71 @@ class AttendanceController extends Controller
         $pdf = Pdf::loadView('at.pdf.attendance_list', $data);
         return $pdf->download('Attendance_' . $date . '_' . date('His') . '.pdf');
     }
+
+    public function exportExcel(Request $request)
+    {
+        $companyId = auth()->user()->company_id;
+        $date = $this->resolveValidDate($request->query('date'));
+
+        $records = AtAttendance::query()
+            ->join('users as emp', function ($join) use ($companyId) {
+                $join->on('emp.id', '=', 'at_attendances.user_id')
+                    ->where('emp.company_id', '=', $companyId)
+                    ->whereIn('emp.role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
+                    ->where('emp.status', '=', 1);
+            })
+            ->where('at_attendances.company_id', $companyId)
+            ->whereDate('at_attendances.attendance_date', $date)
+            ->select([
+                'emp.first_name',
+                'emp.last_name',
+                'emp.employee_code',
+                'emp.designation',
+                'emp.role as emp_role',
+                'at_attendances.attendance_date',
+                'at_attendances.attendance_code',
+                'at_attendances.day_units',
+                'at_attendances.remarks',
+            ])
+            ->orderBy('emp.first_name')
+            ->get();
+
+        $statusMeta = AtAttendance::STATUS_META;
+        $filename = 'Attendance_' . $date . '_' . date('His') . '.csv';
+
+        return response()->streamDownload(function () use ($records, $statusMeta) {
+            $handle = fopen('php://output', 'w');
+            fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
+
+            fputcsv($handle, ['#', 'Code', 'Name', 'Type', 'Designation', 'Date', 'Status', 'Day Units', 'Remarks']);
+
+            $totalUnits = 0;
+            foreach ($records as $index => $row) {
+                $code = (int) $row->attendance_code;
+                $label = $statusMeta[$code]['label'] ?? 'Unknown';
+                $units = (float) ($row->day_units ?? 0);
+                $totalUnits += $units;
+                $fullName = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
+                $type = (int) $row->emp_role === self::ADMIN_ROLE ? 'Admin' : 'Worker';
+                $formattedDate = $row->attendance_date ? Carbon::parse($row->attendance_date)->format('d-M-Y') : '';
+
+                fputcsv($handle, [
+                    $index + 1,
+                    $row->employee_code ?: '-',
+                    $fullName ?: 'N/A',
+                    $type,
+                    $row->designation ?: '-',
+                    $formattedDate,
+                    $label,
+                    number_format($units, 1),
+                    $row->remarks ?: '-',
+                ]);
+            }
+
+            fputcsv($handle, ['', '', '', '', '', '', 'Total Day Units', number_format($totalUnits, 1), '']);
+            fclose($handle);
+        }, $filename, [
+            'Content-Type' => 'text/csv; charset=UTF-8',
+        ]);
+    }
 }

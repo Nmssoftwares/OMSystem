@@ -19,4 +19,5 @@ Route::controller(AttendanceController::class)->prefix('attendance')->name('atte
    Route::put('/update/{id}', 'update')->name('update');
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
+   Route::get('/export/excel', 'exportExcel')->name('export.excel');
 });
