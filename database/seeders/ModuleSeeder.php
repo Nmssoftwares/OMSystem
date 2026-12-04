@@ -12,7 +12,9 @@ class ModuleSeeder extends Seeder
      */
     public function run(): void
     {
-        DB::table('modules')->insert([
+        $now = now();
+
+        DB::table('modules')->upsert([
             [
                 'name'          => 'User Management',
                 'short_name'    => 'UM',
@@ -22,8 +24,8 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-people-fill',
                 'dashboard_url' => 'um/dashboard',
                 'status'        => 1,
-                'created_at'    => now(),
-                'updated_at'    => now(),
+                'created_at'    => $now,
+                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Project Setup',
@@ -34,33 +36,54 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-buildings-fill',
                 'dashboard_url' => 'ps/dashboard',
                 'status'        => 1,
-                'created_at'    => now(),
-                'updated_at'    => now(),
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ],
+            [
+                'name'          => 'Attendance',
+                'short_name'    => 'AT',
+                'group_name'    => 'Construction & Operations',
+                'group_order'   => 3,
+                'description'   => 'Track daily labour attendance, daily wage rates, and site hazri records.',
+                'icon'          => 'bi bi-calendar-check-fill',
+                'dashboard_url' => 'at/dashboard',
+                'status'        => 1,
+                'created_at'    => $now,
+                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Petty Cash',
                 'short_name'    => 'PC',
                 'group_name'    => 'Construction & Operations',
-                'group_order'   => 3,
+                'group_order'   => 4,
                 'description'   => 'Manage daily site expenses, labour advances, and miscellaneous cash transactions.',
                 'icon'          => 'bi bi-wallet2',
                 'dashboard_url' => 'pc/dashboard',
                 'status'        => 1,
-                'created_at'    => now(),
-                'updated_at'    => now(),
+                'created_at'    => $now,
+                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Bank Accounts',
                 'short_name'    => 'BA',
                 'group_name'    => 'Finance & Accounts',
-                'group_order'   => 4,
+                'group_order'   => 5,
                 'description'   => 'Configure and manage multiple company bank accounts, IFSC details, and account balances.',
                 'icon'          => 'bi bi-bank',
                 'dashboard_url' => 'ba/dashboard',
                 'status'        => 1,
-                'created_at'    => now(),
-                'updated_at'    => now(),
+                'created_at'    => $now,
+                'updated_at'    => $now,
             ],
+        ], ['short_name'], [
+            'name',
+            'group_name',
+            'group_order',
+            'description',
+            'icon',
+            'dashboard_url',
+            'status',
+            'updated_at',
         ]);
     }
 }

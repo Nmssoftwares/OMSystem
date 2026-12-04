@@ -26,6 +26,7 @@ Route::middleware(['auth'])->prefix('um')->name('um.')->group(base_path('routes/
 Route::middleware(['auth'])->prefix('ps')->name('ps.')->group(base_path('routes/modules/ps.php'));
 Route::middleware(['auth'])->prefix('pc')->name('pc.')->group(base_path('routes/modules/pc.php'));
 Route::middleware(['auth'])->prefix('ba')->name('ba.')->group(base_path('routes/modules/ba.php'));
+Route::middleware(['auth'])->prefix('at')->name('at.')->group(base_path('routes/modules/at.php'));
 
 Route::get('/language/{lang}', function ($lang) {
    if (in_array($lang, ['en', 'hi', 'gu'])) {

@@ -3,33 +3,30 @@
 namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
+use App\Models\Company;
 use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
 use App\Models\User;
-use App\Models\Company;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
-use Barryvdh\DomPDF\Facade\Pdf;
 
 class PettyCashController extends Controller
 {
-    /**
-     * Show Single View Page for Petty Cash / Labour Kharcha
-     */
     public function index(Request $request)
     {
         $data['title'] = 'Petty Cash - Labour Advances & Kharcha';
         return view('pc.view_transaction', $data);
     }
 
-    /**
-     * Datatable AJAX Endpoint
-     */
     public function datatable(Request $request): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType'])
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId);
 
         return DataTables::of($transactions)
@@ -47,6 +44,13 @@ class PettyCashController extends Controller
                 }
                 return '<span class="badge bg-secondary">Other</span>';
             })
+            ->addColumn('paid_from', function ($row) {
+                if ($row->payment_mode === 'bank' && $row->bankAccount) {
+                    return '<div class="fw-semibold text-dark">' . e($row->bankAccount->bank_name) . '</div>'
+                        . '<div class="small text-muted">A/C: ' . e($row->bankAccount->account_number) . '</div>';
+                }
+                return '<span class="badge bg-light text-dark border">Cash</span>';
+            })
             ->addColumn('formatted_date', function ($row) {
                 return $row->transaction_date ? date('d-M-Y', strtotime($row->transaction_date)) : '-';
             })
@@ -60,7 +64,7 @@ class PettyCashController extends Controller
                 $html .= '</div>';
                 return $html;
             })
-            ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'formatted_date', 'given_by_admin', 'action'])
+            ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'paid_from', 'formatted_date', 'given_by_admin', 'action'])
             ->make(true);
     }
 
@@ -79,21 +83,25 @@ class PettyCashController extends Controller
             ->orderBy('type_name')
             ->get();
 
+        $data['bankAccounts'] = BankAccount::where('company_id', $companyId)
+            ->where('status', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('bank_name')
+            ->get();
+
         return view('pc.add_transaction', $data);
     }
 
-    /**
-     * Store Multiple Petty Cash Transactions via AJAX
-     */
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'common_transaction_date'    => 'required|date',
-            'entries'                    => 'required|array|min:1',
-            'entries.*.user_id'          => 'required|integer|distinct|exists:users,id',
-            'entries.*.amount'           => 'required|numeric|min:1',
-            'entries.*.transaction_type' => 'required|integer|exists:petty_cash_transaction_types,id',
-            'entries.*.notes'            => 'nullable|string|max:500',
+            'common_transaction_date'      => 'required|date',
+            'entries'                      => 'required|array|min:1',
+            'entries.*.user_id'            => 'required|integer|distinct|exists:users,id',
+            'entries.*.transaction_type'   => 'required|integer|exists:petty_cash_transaction_types,id',
+            'entries.*.payment_source'     => 'required|string',
+            'entries.*.amount'             => 'required|numeric|min:1',
+            'entries.*.notes'              => 'nullable|string|max:500',
         ], [
             'entries.*.user_id.distinct' => 'Duplicate worker selected in the form. Please select each worker only once.',
         ]);
@@ -119,24 +127,73 @@ class PettyCashController extends Controller
             ], 422);
         }
 
+        DB::beginTransaction();
         try {
             foreach ($request->entries as $entry) {
-                PettyCashTransaction::create([
+                $amount        = (float) $entry['amount'];
+                $paymentSource = $entry['payment_source'];
+                $isBank        = $paymentSource !== 'cash';
+                $bankAccountId = $isBank ? (int) $paymentSource : null;
+
+                $pcTx = PettyCashTransaction::create([
                     'company_id'       => $companyId,
                     'user_id'          => $entry['user_id'],
-                    'amount'           => (int) $entry['amount'],
+                    'amount'           => $amount,
                     'transaction_type' => $entry['transaction_type'],
+                    'payment_mode'     => $isBank ? 'bank' : 'cash',
+                    'bank_account_id'  => $bankAccountId,
                     'notes'            => $entry['notes'] ?? null,
                     'given_by'         => auth()->id(),
                     'transaction_date' => $commonDate,
                 ]);
+
+                if ($isBank) {
+                    $account = BankAccount::where('company_id', $companyId)
+                        ->where('status', 1)
+                        ->lockForUpdate()
+                        ->findOrFail($bankAccountId);
+
+                    $currentBalance = (float) $account->current_balance;
+                    if ($amount > $currentBalance) {
+                        DB::rollBack();
+                        return response()->json([
+                            'status'  => 'error',
+                            'message' => "Insufficient balance in {$account->bank_name} ({$account->account_number}). Available: ₹ " . number_format($currentBalance, 2),
+                        ], 422);
+                    }
+
+                    $newBalance = $currentBalance - $amount;
+                    $account->update(['current_balance' => $newBalance]);
+
+                    $worker = User::find($entry['user_id']);
+                    $workerLabel = $worker ? trim($worker->first_name . ' ' . ($worker->last_name ?? '')) : 'Worker';
+                    $ledgerNote = 'Petty cash paid to ' . $workerLabel . (!empty($entry['notes']) ? ' - ' . $entry['notes'] : '');
+
+                    BankTransaction::create([
+                        'company_id'       => $companyId,
+                        'bank_account_id'  => $account->id,
+                        'type'             => 'debit',
+                        'source_module'    => 'petty_cash',
+                        'reference_id'     => $pcTx->id,
+                        'amount'           => $amount,
+                        'balance_after'    => $newBalance,
+                        'transaction_date' => $commonDate,
+                        'payment_mode'     => 'Bank Transfer',
+                        'reference_no'     => null,
+                        'notes'            => $ledgerNote,
+                        'created_by'       => auth()->id(),
+                    ]);
+                }
             }
+
+            DB::commit();
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'All petty cash transactions recorded successfully.',
             ]);
         } catch (\Throwable $e) {
+            DB::rollBack();
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to record transactions: ' . $e->getMessage()
@@ -144,13 +201,9 @@ class PettyCashController extends Controller
         }
     }
 
-    /**
-     * Show Edit Petty Cash Transaction Page
-     */
     public function edit(int $id)
     {
         $companyId = auth()->user()->company_id;
-
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
         $data['title'] = 'Edit Petty Cash / Advance';
@@ -169,18 +222,25 @@ class PettyCashController extends Controller
             ->orderBy('type_name')
             ->get();
 
+        $data['bankAccounts'] = BankAccount::where('company_id', $companyId)
+            ->where(function ($q) use ($transaction) {
+                $q->where('status', 1)
+                    ->orWhere('id', $transaction->bank_account_id);
+            })
+            ->orderByDesc('is_default')
+            ->orderBy('bank_name')
+            ->get();
+
         return view('pc.edit_transaction', $data);
     }
 
-    /**
-     * Update Petty Cash Transaction via AJAX
-     */
     public function update(Request $request, int $id): JsonResponse
     {
         $request->validate([
             'user_id'          => 'required|integer|exists:users,id',
             'amount'           => 'required|numeric|min:1',
             'transaction_type' => 'required|integer|exists:petty_cash_transaction_types,id',
+            'payment_source'   => 'required|string',
             'transaction_date' => 'required|date',
             'notes'            => 'nullable|string|max:500',
         ]);
@@ -188,20 +248,87 @@ class PettyCashController extends Controller
         $companyId = auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
+        DB::beginTransaction();
         try {
+            // 1. Revert previous bank deduction if any
+            if ($transaction->payment_mode === 'bank' && $transaction->bank_account_id) {
+                $oldAccount = BankAccount::where('company_id', $companyId)
+                    ->lockForUpdate()
+                    ->find($transaction->bank_account_id);
+
+                if ($oldAccount) {
+                    $oldAccount->update([
+                        'current_balance' => (float) $oldAccount->current_balance + (float) $transaction->amount,
+                    ]);
+                }
+
+                BankTransaction::where('company_id', $companyId)
+                    ->where('source_module', 'petty_cash')
+                    ->where('reference_id', $transaction->id)
+                    ->delete();
+            }
+
+            // 2. Apply new payment source
+            $newAmount     = (float) $request->amount;
+            $paymentSource = $request->payment_source;
+            $isBank        = $paymentSource !== 'cash';
+            $bankAccountId = $isBank ? (int) $paymentSource : null;
+
+            if ($isBank) {
+                $newAccount = BankAccount::where('company_id', $companyId)
+                    ->lockForUpdate()
+                    ->findOrFail($bankAccountId);
+
+                $currentBalance = (float) $newAccount->current_balance;
+                if ($newAmount > $currentBalance) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => "Insufficient balance in {$newAccount->bank_name} ({$newAccount->account_number}). Available: ₹ " . number_format($currentBalance, 2),
+                    ], 422);
+                }
+
+                $updatedBalance = $currentBalance - $newAmount;
+                $newAccount->update(['current_balance' => $updatedBalance]);
+
+                $worker = User::find($request->user_id);
+                $workerLabel = $worker ? trim($worker->first_name . ' ' . ($worker->last_name ?? '')) : 'Worker';
+                $ledgerNote = 'Petty cash paid to ' . $workerLabel . (!empty($request->notes) ? ' - ' . $request->notes : '');
+
+                BankTransaction::create([
+                    'company_id'       => $companyId,
+                    'bank_account_id'  => $newAccount->id,
+                    'type'             => 'debit',
+                    'source_module'    => 'petty_cash',
+                    'reference_id'     => $transaction->id,
+                    'amount'           => $newAmount,
+                    'balance_after'    => $updatedBalance,
+                    'transaction_date' => $request->transaction_date,
+                    'payment_mode'     => 'Bank Transfer',
+                    'reference_no'     => null,
+                    'notes'            => $ledgerNote,
+                    'created_by'       => auth()->id(),
+                ]);
+            }
+
             $transaction->update([
                 'user_id'          => $request->user_id,
-                'amount'           => (int) $request->amount,
+                'amount'           => $newAmount,
                 'transaction_type' => $request->transaction_type,
+                'payment_mode'     => $isBank ? 'bank' : 'cash',
+                'bank_account_id'  => $bankAccountId,
                 'notes'            => $request->notes,
                 'transaction_date' => $request->transaction_date,
             ]);
+
+            DB::commit();
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Petty cash transaction updated successfully.',
             ]);
         } catch (\Throwable $e) {
+            DB::rollBack();
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to update transaction: ' . $e->getMessage()
@@ -209,22 +336,40 @@ class PettyCashController extends Controller
         }
     }
 
-    /**
-     * Delete Petty Cash Transaction via AJAX
-     */
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
+        DB::beginTransaction();
         try {
+            if ($transaction->payment_mode === 'bank' && $transaction->bank_account_id) {
+                $account = BankAccount::where('company_id', $companyId)
+                    ->lockForUpdate()
+                    ->find($transaction->bank_account_id);
+
+                if ($account) {
+                    $account->update([
+                        'current_balance' => (float) $account->current_balance + (float) $transaction->amount,
+                    ]);
+                }
+
+                BankTransaction::where('company_id', $companyId)
+                    ->where('source_module', 'petty_cash')
+                    ->where('reference_id', $transaction->id)
+                    ->delete();
+            }
+
             $transaction->delete();
+
+            DB::commit();
 
             return response()->json([
                 'status'  => 'success',
                 'message' => 'Cash entry deleted successfully.',
             ]);
         } catch (\Throwable $e) {
+            DB::rollBack();
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to delete entry: ' . $e->getMessage()
@@ -232,13 +377,10 @@ class PettyCashController extends Controller
         }
     }
 
-    /**
-     * Export Petty Cash Transactions to PDF
-     */
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType'])
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId)
             ->latest()
             ->get();

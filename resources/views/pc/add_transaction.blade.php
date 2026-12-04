@@ -30,7 +30,7 @@
                         <!-- Initial Row -->
                         <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
                             <!-- Select Worker / Labour -->
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <div class="input-floating-wrap">
                                     <select name="entries[0][user_id]" class="form-select worker-select" required>
                                         <option value="">Choose worker...</option>
@@ -43,7 +43,7 @@
                             </div>
 
                             <!-- Transaction Type (From DB) -->
-                            <div class="col-md-3">
+                            <div class="col-md-2">
                                 <div class="input-floating-wrap">
                                     <select name="entries[0][transaction_type]" class="form-select type-select" required>
                                         <option value="">Select type...</option>
@@ -52,6 +52,19 @@
                                         @endforeach
                                     </select>
                                     <label class="form-label-joint">Type*</label>
+                                </div>
+                            </div>
+
+                            <!-- Paid From (Cash or Bank Account) -->
+                            <div class="col-md-3">
+                                <div class="input-floating-wrap">
+                                    <select name="entries[0][payment_source]" class="form-select account-select" required>
+                                        <option value="cash">Cash</option>
+                                        @foreach($bankAccounts as $acc)
+                                        <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>
+                                        @endforeach
+                                    </select>
+                                    <label class="form-label-joint">Paid From*</label>
                                 </div>
                             </div>
 
@@ -64,10 +77,10 @@
                             </div>
 
                             <!-- Notes -->
-                            <div class="col-md-2">
+                            <div class="col-md-1">
                                 <div class="input-floating-wrap">
                                     <input type="text" class="form-control" name="entries[0][notes]" placeholder=" ">
-                                    <label class="form-label-joint">Remarks (Opt)</label>
+                                    <label class="form-label-joint">Notes</label>
                                 </div>
                             </div>
 
@@ -115,7 +128,11 @@
     typeOptions += `<option value="{{ $type->id }}">{{ $type->type_name }}</option>`;
     @endforeach
 
-    // Sync Dropdowns: Hide already selected workers in other rows
+    let accountOptions = `<option value="cash">Cash</option>`;
+    @foreach($bankAccounts as $acc)
+    accountOptions += `<option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>`;
+    @endforeach
+
     function syncWorkerDropdowns() {
         let selectedIds = [];
         $('.worker-select').each(function() {
@@ -148,7 +165,7 @@
             syncWorkerDropdowns();
         });
 
-        $(document).on('change input', '.type-select, input[name*="[amount]"]', function() {
+        $(document).on('change input', '.type-select, .account-select, input[name*="[amount]"]', function() {
             $(this).removeClass('is-invalid');
         });
 
@@ -156,7 +173,7 @@
             rowIndex++;
             let newRow = `
                 <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
-                    <div class="col-md-4">
+                    <div class="col-md-3">
                         <div class="input-floating-wrap">
                             <select name="entries[${rowIndex}][user_id]" class="form-select worker-select" required>
                                 ${workerOptions}
@@ -164,12 +181,20 @@
                             <label class="form-label-joint">Worker / Labour*</label>
                         </div>
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <div class="input-floating-wrap">
                             <select name="entries[${rowIndex}][transaction_type]" class="form-select type-select" required>
                                 ${typeOptions}
                             </select>
                             <label class="form-label-joint">Type*</label>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="input-floating-wrap">
+                            <select name="entries[${rowIndex}][payment_source]" class="form-select account-select" required>
+                                ${accountOptions}
+                            </select>
+                            <label class="form-label-joint">Paid From*</label>
                         </div>
                     </div>
                     <div class="col-md-2">
@@ -178,10 +203,10 @@
                             <label class="form-label-joint">Amount (₹)*</label>
                         </div>
                     </div>
-                    <div class="col-md-2">
+                    <div class="col-md-1">
                         <div class="input-floating-wrap">
                             <input type="text" class="form-control" name="entries[${rowIndex}][notes]" placeholder=" ">
-                            <label class="form-label-joint">Remarks (Opt)</label>
+                            <label class="form-label-joint">Notes</label>
                         </div>
                     </div>
                     <div class="col-md-1 text-center">
@@ -224,6 +249,7 @@
             $('.transaction-row').each(function() {
                 let worker = $(this).find('.worker-select').val();
                 let type = $(this).find('.type-select').val();
+                let account = $(this).find('.account-select').val();
                 let amount = $(this).find('input[name*="[amount]"]').val();
 
                 if (!worker) {
@@ -232,6 +258,10 @@
                 }
                 if (!type) {
                     $(this).find('.type-select').addClass('is-invalid');
+                    isValid = false;
+                }
+                if (!account) {
+                    $(this).find('.account-select').addClass('is-invalid');
                     isValid = false;
                 }
                 if (!amount || amount <= 0) {
