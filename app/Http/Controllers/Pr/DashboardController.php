@@ -1,10 +1,11 @@
 <?php
 
-namespace App\Http\Controllers\At;
+namespace App\Http\Controllers\Pr;
 
 use App\Http\Controllers\Controller;
 use App\Models\AtAttendance;
 use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class DashboardController extends Controller
@@ -12,58 +13,73 @@ class DashboardController extends Controller
     private const ADMIN_ROLE = 2;
     private const EMPLOYEE_ROLE = 3;
 
-    public function index()
+    public function index(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $today = Carbon::today()->toDateString();
+        $maxMonth = Carbon::today()->format('Y-m');
+        $selectedMonth = $request->query('month', $maxMonth);
 
-        // Active company staff eligible for attendance (role 2 = Admin, role 3 = Worker/Employee)
-        $activeUserIds = User::where('company_id', $companyId)
+        try {
+            $monthCarbon = Carbon::createFromFormat('Y-m', $selectedMonth)->startOfMonth();
+        } catch (\Throwable $e) {
+            $monthCarbon = Carbon::today()->startOfMonth();
+        }
+
+        if ($monthCarbon->gt(Carbon::today()->startOfMonth())) {
+            $monthCarbon = Carbon::today()->startOfMonth();
+        }
+
+        $selectedMonth = $monthCarbon->format('Y-m');
+        $startDate = $monthCarbon->copy()->startOfMonth()->toDateString();
+        $endDate = $monthCarbon->copy()->endOfMonth()->toDateString();
+
+        $staffUsers = User::where('company_id', $companyId)
             ->whereIn('role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
             ->where('status', 1)
-            ->pluck('id');
+            ->orderBy('first_name')
+            ->orderBy('last_name')
+            ->get(['id', 'first_name', 'last_name', 'employee_code', 'designation', 'role', 'current_wage']);
 
-        $totalEmployees = $activeUserIds->count();
+        $staffIds = $staffUsers->pluck('id');
+        $totalStaff = $staffUsers->count();
+        $unratedStaffCount = $staffUsers->filter(fn($u) => (float) ($u->current_wage ?? 0) <= 0)->count();
 
-        // Single query for today's attendance summary across eligible active users
-        $todayStats = AtAttendance::where('company_id', $companyId)
-            ->whereIn('user_id', $activeUserIds)
-            ->whereDate('attendance_date', $today)
-            ->selectRaw('
-                COUNT(*) as marked_count,
-                SUM(CASE WHEN attendance_code > ? THEN 1 ELSE 0 END) as present_count,
-                SUM(CASE WHEN attendance_code = ? THEN 1 ELSE 0 END) as absent_count,
-                COALESCE(SUM(day_units), 0) as total_units
-            ', [AtAttendance::CODE_ABSENT, AtAttendance::CODE_ABSENT])
-            ->first();
+        $unitsByUser = AtAttendance::where('company_id', $companyId)
+            ->whereIn('user_id', $staffIds)
+            ->whereBetween('attendance_date', [$startDate, $endDate])
+            ->selectRaw('user_id, COALESCE(SUM(day_units), 0) as total_units')
+            ->groupBy('user_id')
+            ->pluck('total_units', 'user_id');
 
-        $todayMarkedCount = (int) ($todayStats->marked_count ?? 0);
-        $todayPresentCount = (int) ($todayStats->present_count ?? 0);
-        $todayAbsentCount = (int) ($todayStats->absent_count ?? 0);
-        $todayUnmarkedCount = max(0, $totalEmployees - $todayMarkedCount);
-        $todayDayUnits = (float) ($todayStats->total_units ?? 0.0);
+        $totalMonthUnits = 0.0;
+        $estimatedGrossPay = 0.0;
 
-        // Recent attendance entries for active eligible users
-        $recentAttendances = AtAttendance::with('user:id,first_name,last_name,employee_code,designation,role')
-            ->where('company_id', $companyId)
-            ->whereIn('user_id', $activeUserIds)
-            ->orderByDesc('attendance_date')
-            ->orderByDesc('updated_at')
-            ->limit(10)
-            ->get();
+        $payrollPreview = $staffUsers->map(function ($user) use ($unitsByUser, &$totalMonthUnits, &$estimatedGrossPay) {
+            $units = (float) ($unitsByUser[$user->id] ?? 0.0);
+            $rate = (float) ($user->current_wage ?? 0.0);
+            $gross = round($units * $rate, 2);
 
-        $data = [
-            'title'              => 'AT - Attendance Dashboard',
-            'today'              => $today,
-            'totalEmployees'     => $totalEmployees,
-            'todayPresentCount'  => $todayPresentCount,
-            'todayAbsentCount'   => $todayAbsentCount,
-            'todayUnmarkedCount' => $todayUnmarkedCount,
-            'todayDayUnits'      => $todayDayUnits,
-            'recentAttendances'  => $recentAttendances,
-            'statusMeta'         => AtAttendance::STATUS_META,
-        ];
+            $totalMonthUnits += $units;
+            $estimatedGrossPay += $gross;
 
-        return view('at.dashboard', $data);
+            return [
+                'user'        => $user,
+                'day_units'   => $units,
+                'daily_rate'  => $rate,
+                'gross_pay'   => $gross,
+            ];
+        })->take(10);
+
+        return view('pr.dashboard', [
+            'title'               => 'PR - Payroll Dashboard',
+            'selectedMonth'       => $selectedMonth,
+            'maxMonth'            => $maxMonth,
+            'monthLabel'          => $monthCarbon->format('F Y'),
+            'totalStaff'          => $totalStaff,
+            'unratedStaffCount'   => $unratedStaffCount,
+            'totalMonthUnits'     => $totalMonthUnits,
+            'estimatedGrossPay'   => $estimatedGrossPay,
+            'payrollPreview'      => $payrollPreview,
+        ]);
     }
 }
