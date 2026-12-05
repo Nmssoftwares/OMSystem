@@ -4,7 +4,7 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
+            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="transactionsTable">
                         <thead>
@@ -26,7 +26,12 @@
     </div>
 </section>
 
-<!-- Delete Confirmation Modal -->
+<!-- Floating Add Button -->
+<a href="{{ route('pc.transactions.create') }}" title="Add New Entry" class="floating-action-btn floating-btn-add">
+    <i class="bi bi-plus-lg"></i>
+</a>
+
+<!-- Delete Modal -->
 <div class="modal fade" id="deleteTxModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
@@ -45,18 +50,14 @@
         </div>
     </div>
 </div>
-
-<a href="{{ route('pc.transactions.create') }}" title="Add New Transaction" class="floating-action-btn">
-    <i class="bi bi-plus-lg"></i>
-</a>
 @endsection
 
 @section('scripts')
 <script>
-    let transactionsTable;
+    let txTable;
 
     $(document).ready(function() {
-        transactionsTable = $('#transactionsTable').DataTable({
+        txTable = $('#transactionsTable').DataTable({
             processing: true,
             serverSide: true,
             ajax: {
@@ -64,26 +65,24 @@
             },
             dom: 'Bfrtip',
             buttons: [{
-                    extend: 'excel',
-                    text: 'Excel',
-                    className: 'buttons-excel dt-button',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6],
-                        format: {
-                            body: function(data, row, column, node) {
-                                return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
-                            }
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3, 4, 5, 6],
+                    format: {
+                        body: function(data, row, column, node) {
+                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
-                },
-                {
-                    text: 'PDF',
-                    className: 'buttons-pdf dt-button',
-                    action: function(e, dt, node, config) {
-                        window.location.href = "{{ route('pc.transactions.export.pdf') }}";
-                    }
                 }
-            ],
+            }, {
+                text: 'PDF',
+                className: 'buttons-pdf dt-button',
+                action: function(e, dt, node, config) {
+                    window.location.href = "{{ route('pc.transactions.export.pdf') }}";
+                }
+            }],
             columns: [{
                     data: 'worker_name',
                     name: 'user_id'
@@ -122,23 +121,18 @@
             ]
         });
 
-        // 1. Open Delete Modal on Delete Button Click
         $(document).on('click', '.deleteTxBtn', function() {
-            let txId = $(this).data('id');
-            $('#delete_tx_id').val(txId);
+            $('#delete_tx_id').val($(this).data('id'));
             $('#deleteTxModal').modal('show');
         });
 
-        // 2. Confirm Delete AJAX Request
         $('#confirmDeleteTxBtn').on('click', function() {
-            let txId = $('#delete_tx_id').val();
+            let id = $('#delete_tx_id').val();
             let btn = $(this);
-
             btn.prop('disabled', true).text('Deleting...');
-            $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
-                url: "{{ url('pc/transactions/delete') }}/" + txId,
+                url: "{{ url('pc/transactions/delete') }}/" + id,
                 type: "POST",
                 data: {
                     _method: 'DELETE',
@@ -146,27 +140,14 @@
                 },
                 success: function(response) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#nms-loader-overlay').removeClass('active');
                     $('#deleteTxModal').modal('hide');
-
-                    if (response.status === 'success') {
-                        if (typeof showAlert === 'function') {
-                            showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
-                        }
-                        transactionsTable.ajax.reload(null, false);
-                    } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message);
-                        }
-                    }
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
+                    txTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#nms-loader-overlay').removeClass('active');
                     $('#deleteTxModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting transaction.');
+                    alert(xhr.responseJSON?.message || 'Error deleting entry.');
                 }
             });
         });

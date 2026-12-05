@@ -313,7 +313,7 @@
       // 3. Open Wage History Logs Modal & Load via AJAX
       $(document).on('click', '.viewWageHistoryBtn', function() {
          let userId = $(this).data('userid');
-         $('#wageHistoryTableBody').html('<tr><td colspan="5" class="text-center py-3"><div class="spinner-border spinner-border-sm text-info"></div> Loading history...</td></tr>');
+         $('#wageHistoryTableBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-info"></div> Loading history...</td></tr>');
 
          $.ajax({
             url: "{{ route('um.users.wage.logs.get') }}",
@@ -345,13 +345,13 @@
                         </tr>`;
                      });
                   } else {
-                     rows = '<tr><td colspan="5" class="text-center text-muted py-3">No wage history logs found.</td></tr>';
+                     rows = '<tr><td colspan="4" class="text-center text-muted py-3">No wage history logs found.</td></tr>';
                   }
                   $('#wageHistoryTableBody').html(rows);
                }
             },
             error: function() {
-               $('#wageHistoryTableBody').html('<tr><td colspan="5" class="text-center text-danger py-3">Failed to load wage history.</td></tr>');
+               $('#wageHistoryTableBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load wage history.</td></tr>');
             }
          });
       });
