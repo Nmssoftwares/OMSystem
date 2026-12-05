@@ -12,6 +12,7 @@
                                 <th>Worker Name</th>
                                 <th>Amount</th>
                                 <th>Type</th>
+                                <th>Paid From</th>
                                 <th>Date</th>
                                 <th>Given By</th>
                                 <th>Notes / Remarks</th>
@@ -67,7 +68,7 @@
                     text: 'Excel',
                     className: 'buttons-excel dt-button',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5],
+                        columns: [0, 1, 2, 3, 4, 5, 6],
                         format: {
                             body: function(data, row, column, node) {
                                 return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -94,6 +95,10 @@
                 {
                     data: 'type_badge',
                     name: 'transaction_type'
+                },
+                {
+                    data: 'paid_from',
+                    name: 'payment_mode'
                 },
                 {
                     data: 'formatted_date',

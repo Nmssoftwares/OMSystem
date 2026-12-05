@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Pr;
 
 use App\Http\Controllers\Controller;
 use App\Models\AtAttendance;
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
 use App\Models\Company;
 use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
@@ -95,6 +97,12 @@ class PayrollController extends Controller
             ', [PrPayroll::STATUS_PAID, PrPayroll::STATUS_PENDING])
             ->first();
 
+        $bankAccounts = BankAccount::where('company_id', $companyId)
+            ->where('status', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('bank_name')
+            ->get();
+
         return view('pr.payroll', [
             'title'         => 'PR - Monthly Payroll',
             'selectedMonth' => $selectedMonth,
@@ -102,6 +110,7 @@ class PayrollController extends Controller
             'monthLabel'    => $monthCarbon->format('F Y'),
             'statusMeta'    => PrPayroll::STATUS_META,
             'paymentModes'  => PrPayroll::PAYMENT_MODES,
+            'bankAccounts'  => $bankAccounts,
             'summary'       => $summary,
         ]);
     }
@@ -140,6 +149,7 @@ class PayrollController extends Controller
                 'pr_payrolls.net_payable',
                 'pr_payrolls.status',
                 'pr_payrolls.payment_mode',
+                'pr_payrolls.bank_account_id',
                 'pr_payrolls.paid_date',
                 'pr_payrolls.remarks',
                 'emp.first_name',
@@ -320,6 +330,7 @@ class PayrollController extends Controller
                 'net_payable'      => $calc['net_payable'],
                 'status'           => PrPayroll::STATUS_PENDING,
                 'payment_mode'     => $existing->payment_mode ?? null,
+                'bank_account_id'  => $existing->bank_account_id ?? null,
                 'paid_date'        => null,
                 'remarks'          => $existing->remarks ?? null,
                 'processed_by'     => $processorId,
@@ -412,43 +423,140 @@ class PayrollController extends Controller
     public function markPaid(Request $request, int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $payroll = PrPayroll::where('company_id', $companyId)->findOrFail($id);
-
-        if ((int) $payroll->status === PrPayroll::STATUS_PAID) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'This payroll record is already marked as Paid.',
-            ], 422);
-        }
 
         $validated = $request->validate([
             'advance_deducted' => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
             'bonus_amount'     => ['nullable', 'numeric', 'min:0', 'max:9999999.99'],
             'payment_mode'     => ['required', 'string', 'max:50'],
+            'bank_account_id'  => ['nullable', 'integer'],
             'paid_date'        => ['required', 'date'],
             'remarks'          => ['nullable', 'string', 'max:255'],
         ]);
 
-        $advance = round((float) ($validated['advance_deducted'] ?? 0.0), 2);
-        $bonus = round((float) ($validated['bonus_amount'] ?? 0.0), 2);
-        $calc = $this->computeAmounts((float) $payroll->total_day_units, (float) $payroll->daily_rate, $advance, $bonus);
+        $paymentMode = $validated['payment_mode'];
+        $isBankPayment = in_array($paymentMode, ['Bank Transfer', 'UPI', 'Cheque'], true) || !empty($validated['bank_account_id']);
 
-        $payroll->update([
-            'advance_deducted' => $advance,
-            'bonus_amount'     => $bonus,
-            'gross_amount'     => $calc['gross_amount'],
-            'net_payable'      => $calc['net_payable'],
-            'status'           => PrPayroll::STATUS_PAID,
-            'payment_mode'     => $validated['payment_mode'],
-            'paid_date'        => $validated['paid_date'],
-            'remarks'          => isset($validated['remarks']) && trim($validated['remarks']) !== '' ? trim($validated['remarks']) : null,
-            'processed_by'     => auth()->id(),
-        ]);
+        if ($isBankPayment && empty($validated['bank_account_id'])) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Please select a company bank account for ' . $paymentMode . ' settlement.',
+            ], 422);
+        }
 
-        return response()->json([
-            'status'  => 'success',
-            'message' => 'Payroll marked as Paid successfully.',
-        ]);
+        try {
+            $result = DB::transaction(function () use ($companyId, $id, $validated, $paymentMode, $isBankPayment) {
+                $payroll = PrPayroll::where('company_id', $companyId)
+                    ->lockForUpdate()
+                    ->findOrFail($id);
+
+                if ((int) $payroll->status === PrPayroll::STATUS_PAID) {
+                    return [
+                        'ok'      => false,
+                        'status'  => 422,
+                        'message' => 'This payroll record is already marked as Paid.',
+                    ];
+                }
+
+                $advance = round((float) ($validated['advance_deducted'] ?? 0.0), 2);
+                $bonus = round((float) ($validated['bonus_amount'] ?? 0.0), 2);
+                $calc = $this->computeAmounts((float) $payroll->total_day_units, (float) $payroll->daily_rate, $advance, $bonus);
+                $netPayable = (float) $calc['net_payable'];
+
+                if ($netPayable < 0) {
+                    return [
+                        'ok'      => false,
+                        'status'  => 422,
+                        'message' => 'Net payable is negative (₹' . number_format($netPayable, 2) . '). Adjust advance deduction or bonus before settling.',
+                    ];
+                }
+
+                $bankAccountId = null;
+
+                if ($isBankPayment && $netPayable > 0) {
+                    $account = BankAccount::where('company_id', $companyId)
+                        ->where('status', 1)
+                        ->lockForUpdate()
+                        ->find($validated['bank_account_id']);
+
+                    if (!$account) {
+                        return [
+                            'ok'      => false,
+                            'status'  => 422,
+                            'message' => 'Selected bank account is inactive or not found.',
+                        ];
+                    }
+
+                    $currentBalance = (float) $account->current_balance;
+                    if ($netPayable > $currentBalance) {
+                        return [
+                            'ok'      => false,
+                            'status'  => 422,
+                            'message' => "Insufficient balance in {$account->bank_name} ({$account->account_number}). Available: ₹ " . number_format($currentBalance, 2),
+                        ];
+                    }
+
+                    $newBalance = round($currentBalance - $netPayable, 2);
+                    $account->update(['current_balance' => $newBalance]);
+                    $bankAccountId = $account->id;
+
+                    $worker = User::find($payroll->user_id);
+                    $workerLabel = $worker ? trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) : 'Staff #' . $payroll->user_id;
+                    $ledgerNote = 'Salary payout (' . $payroll->payroll_month . ') to ' . $workerLabel
+                        . (!empty($validated['remarks']) ? ' - ' . trim($validated['remarks']) : '');
+
+                    BankTransaction::create([
+                        'company_id'       => $companyId,
+                        'bank_account_id'  => $account->id,
+                        'type'             => 'debit',
+                        'source_module'    => 'labour_salary',
+                        'reference_id'     => $payroll->id,
+                        'amount'           => $netPayable,
+                        'balance_after'    => $newBalance,
+                        'transaction_date' => $validated['paid_date'],
+                        'payment_mode'     => $paymentMode,
+                        'reference_no'     => null,
+                        'notes'            => $ledgerNote,
+                        'created_by'       => auth()->id(),
+                    ]);
+                }
+
+                $payroll->update([
+                    'advance_deducted' => $advance,
+                    'bonus_amount'     => $bonus,
+                    'gross_amount'     => $calc['gross_amount'],
+                    'net_payable'      => $netPayable,
+                    'status'           => PrPayroll::STATUS_PAID,
+                    'payment_mode'     => $paymentMode,
+                    'bank_account_id'  => $bankAccountId,
+                    'paid_date'        => $validated['paid_date'],
+                    'remarks'          => isset($validated['remarks']) && trim($validated['remarks']) !== '' ? trim($validated['remarks']) : null,
+                    'processed_by'     => auth()->id(),
+                ]);
+
+                return [
+                    'ok'      => true,
+                    'status'  => 200,
+                    'message' => 'Payroll marked as Paid successfully.',
+                ];
+            });
+
+            if (!$result['ok']) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => $result['message'],
+                ], $result['status']);
+            }
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => $result['message'],
+            ]);
+        } catch (\Throwable $e) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to settle payroll: ' . $e->getMessage(),
+            ], 500);
+        }
     }
 
     public function destroy(int $id): JsonResponse

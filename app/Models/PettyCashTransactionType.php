@@ -20,11 +20,16 @@ class PettyCashTransactionType extends Model
 
     protected $casts = [
         'is_deduct_from_salary' => 'boolean',
-        'status' => 'integer',
+        'status'                => 'integer',
     ];
 
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_id');
+    }
+
+    public function transactions()
+    {
+        return $this->hasMany(PettyCashTransaction::class, 'transaction_type');
     }
 }

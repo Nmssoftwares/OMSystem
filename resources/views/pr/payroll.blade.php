@@ -148,6 +148,17 @@
                             <label class="form-label small fw-semibold">Paid Date*</label>
                             <input type="date" class="form-control form-control-sm" id="pay_date" name="paid_date" value="{{ now()->toDateString() }}" required>
                         </div>
+                        <div class="col-12" id="payBankAccountWrap" style="display: none;">
+                            <label class="form-label small fw-semibold">Company Bank Account*</label>
+                            <select class="form-select form-select-sm" id="pay_bank_account_id" name="bank_account_id">
+                                <option value="">Choose bank account...</option>
+                                @foreach($bankAccounts ?? [] as $acc)
+                                <option value="{{ $acc->id }}">
+                                    {{ $acc->bank_name }} ({{ $acc->account_number }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                </option>
+                                @endforeach
+                            </select>
+                        </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
                             <input type="text" class="form-control form-control-sm" id="pay_remarks" name="remarks" placeholder="Optional note / voucher ref">
@@ -179,6 +190,16 @@
             const hasFilter = ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null) ||
                 ($('#statusFilter').val() !== '' && $('#statusFilter').val() !== null);
             $('#customFilterToggleBtn').toggleClass('active', hasFilter);
+        }
+
+        function syncBankAccountField() {
+            const mode = $('#pay_mode').val();
+            const needsBank = ['Bank Transfer', 'UPI', 'Cheque'].includes(mode);
+            $('#payBankAccountWrap').toggle(needsBank);
+            $('#pay_bank_account_id').prop('required', needsBank);
+            if (!needsBank) {
+                $('#pay_bank_account_id').val('');
+            }
         }
 
         function recalcModalNet() {
@@ -334,11 +355,14 @@
             $('#payGrossDisplay').text('₹' + currentModalGross.toFixed(2));
             $('#pay_advance').val(parseFloat($(this).data('advance')) || 0);
             $('#pay_bonus').val(parseFloat($(this).data('bonus')) || 0);
+            $('#pay_mode').val('Cash');
             $('#pay_remarks').val('');
+            syncBankAccountField();
             recalcModalNet();
             $('#payPayrollModal').modal('show');
         });
 
+        $('#pay_mode').on('change', syncBankAccountField);
         $('#pay_advance, #pay_bonus').on('keyup input change', recalcModalNet);
 
         // Submit Pay Form

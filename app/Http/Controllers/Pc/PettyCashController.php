@@ -8,15 +8,36 @@ use App\Models\BankTransaction;
 use App\Models\Company;
 use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
+use App\Models\PrPayroll;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Yajra\DataTables\Facades\DataTables;
 
 class PettyCashController extends Controller
 {
+    private function isMonthPayrollPaid(int $companyId, int $userId, ?string $dateStr): bool
+    {
+        if (empty($dateStr)) {
+            return false;
+        }
+
+        try {
+            $month = Carbon::parse($dateStr)->format('Y-m');
+        } catch (\Throwable $e) {
+            return false;
+        }
+
+        return PrPayroll::where('company_id', $companyId)
+            ->where('user_id', $userId)
+            ->where('payroll_month', $month)
+            ->where('status', PrPayroll::STATUS_PAID)
+            ->exists();
+    }
+
     public function index(Request $request)
     {
         $data['title'] = 'Petty Cash - Labour Advances & Kharcha';
@@ -248,6 +269,16 @@ class PettyCashController extends Controller
         $companyId = auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
+        if (
+            $this->isMonthPayrollPaid($companyId, (int) $transaction->user_id, (string) $transaction->transaction_date) ||
+            $this->isMonthPayrollPaid($companyId, (int) $request->user_id, (string) $request->transaction_date)
+        ) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Cannot edit a petty cash entry for a month whose payroll is already Paid.',
+            ], 422);
+        }
+
         DB::beginTransaction();
         try {
             // 1. Revert previous bank deduction if any
@@ -340,6 +371,13 @@ class PettyCashController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
+
+        if ($this->isMonthPayrollPaid($companyId, (int) $transaction->user_id, (string) $transaction->transaction_date)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Cannot delete a petty cash entry for a month whose payroll is already Paid.',
+            ], 422);
+        }
 
         DB::beginTransaction();
         try {

@@ -41,10 +41,31 @@
                             <small class="text-danger error mt-1 d-block" id="transaction_type_error"></small>
                         </div>
 
+                        <!-- Paid From (Cash or Bank Account) -->
+                        <div class="col-md-6">
+                            @php
+                            $selectedPaymentSource = ($transaction->payment_mode === 'bank' && $transaction->bank_account_id)
+                            ? (string) $transaction->bank_account_id
+                            : 'cash';
+                            @endphp
+                            <div class="input-floating-wrap">
+                                <select name="payment_source" id="payment_source" class="form-select" required>
+                                    <option value="cash" {{ $selectedPaymentSource === 'cash' ? 'selected' : '' }}>Cash</option>
+                                    @foreach($bankAccounts as $acc)
+                                    <option value="{{ $acc->id }}" {{ $selectedPaymentSource === (string) $acc->id ? 'selected' : '' }}>
+                                        {{ $acc->bank_name }} ({{ $acc->account_number }}) — &#8377;{{ number_format((float) $acc->current_balance, 0) }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint">Paid From*</label>
+                            </div>
+                            <small class="text-danger error mt-1 d-block" id="payment_source_error"></small>
+                        </div>
+
                         <!-- Amount -->
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="number" step="1" min="1" class="form-control" id="amount" name="amount" value="{{ $transaction->amount }}" placeholder=" " required>
+                                <input type="number" step="1" min="1" class="form-control" id="amount" name="amount" value="{{ (int) $transaction->amount }}" placeholder=" " required>
                                 <label class="form-label-joint">Amount (₹)*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="amount_error"></small>
@@ -53,7 +74,7 @@
                         <!-- Transaction Date -->
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="date" class="form-control" id="transaction_date" name="transaction_date" value="{{ $transaction->transaction_date }}" required>
+                                <input type="date" class="form-control" id="transaction_date" name="transaction_date" value="{{ $transaction->transaction_date ? \Carbon\Carbon::parse($transaction->transaction_date)->format('Y-m-d') : '' }}" required>
                                 <label class="form-label-joint">Transaction Date*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="transaction_date_error"></small>
@@ -107,6 +128,12 @@
             if (!$('#transaction_type').val()) {
                 $('#transaction_type_error').text('Please select a transaction type.');
                 $('#transaction_type').addClass('is-invalid');
+                isValid = false;
+            }
+
+            if (!$('#payment_source').val()) {
+                $('#payment_source_error').text('Please select payment source.');
+                $('#payment_source').addClass('is-invalid');
                 isValid = false;
             }
 
