@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Um;
+namespace App\Http\Controllers\Ba;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
@@ -24,7 +24,7 @@ class UserBankController extends Controller
         $data['users'] = User::where('company_id', $companyId)
             ->orderBy('first_name', 'asc')
             ->get();
-        return view('um.view_user_bank', $data);
+        return view('ba.view_user_bank', $data);
     }
 
     /**
@@ -70,17 +70,10 @@ class UserBankController extends Controller
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editBankBtn" 
-                            data-id="' . $row->id . '" 
-                            data-user_id="' . $row->user_id . '"
-                            data-subtype="' . e($row->submission_type) . '"
-                            data-holder="' . e($row->account_holder_name) . '"
-                            data-bank="' . e($row->bank_name) . '"
-                            data-account="' . e($row->account_number) . '"
-                            data-ifsc="' . e($row->ifsc_code) . '"
-                            data-branch="' . e($row->branch_name) . '"
-                            data-upino="' . e($row->upi_number) . '"
-                            data-upiid="' . e($row->upi_id) . '"
-                            title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
+                            data-id="' . $row->id . '" data-user_id="' . $row->user_id . '" data-subtype="' . e($row->submission_type) . '"
+                            data-holder="' . e($row->account_holder_name) . '" data-bank="' . e($row->bank_name) . '" data-account="' . e($row->account_number) . '"
+                            data-ifsc="' . e($row->ifsc_code) . '" data-branch="' . e($row->branch_name) . '" data-upino="' . e($row->upi_number) . '"
+                            data-upiid="' . e($row->upi_id) . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteBankBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
                 $html .= '</div>';
                 return $html;
@@ -275,7 +268,7 @@ class UserBankController extends Controller
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png'
         ];
 
-        $pdf = Pdf::loadView('um.pdf.user_banks_list', $data);
+        $pdf = Pdf::loadView('ba.pdf.user_banks_list', $data);
         return $pdf->download('User_Bank_Details_' . date('Ymd_His') . '.pdf');
     }
 }

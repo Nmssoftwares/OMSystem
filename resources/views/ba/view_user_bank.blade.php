@@ -1,4 +1,4 @@
-@extends('um.layouts.app')
+@extends('ba.layouts.app')
 
 @section('content')
 <section class="section">
@@ -266,7 +266,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ route('um.user-banks.datatable') }}",
+                url: "{{ route('ba.user-banks.datatable') }}",
             },
             dom: 'Bfrtip',
             buttons: [{
@@ -285,7 +285,7 @@
                 text: 'PDF',
                 className: 'buttons-pdf dt-button',
                 action: function(e, dt, node, config) {
-                    window.location.href = "{{ route('um.user-banks.export.pdf') }}";
+                    window.location.href = "{{ route('ba.user-banks.export.pdf') }}";
                 }
             }],
             columns: [{
@@ -378,7 +378,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             $.ajax({
-                url: "{{ route('um.user-banks.store') }}",
+                url: "{{ route('ba.user-banks.store') }}",
                 type: "POST",
                 data: formData,
                 contentType: false,
@@ -434,7 +434,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             $.ajax({
-                url: "{{ url('um/user-banks/update') }}/" + id,
+                url: "{{ url('ba/user-banks/update') }}/" + id,
                 type: "POST",
                 data: formData,
                 contentType: false,
@@ -469,7 +469,7 @@
             let is_verified = toggle.is(':checked') ? 1 : 0;
 
             $.ajax({
-                url: "{{ route('um.user-banks.update-status') }}",
+                url: "{{ route('ba.user-banks.update-status') }}",
                 type: 'POST',
                 data: {
                     id: id,
@@ -500,7 +500,7 @@
             btn.prop('disabled', true).text('Deleting...');
 
             $.ajax({
-                url: "{{ url('um/user-banks/delete') }}/" + id,
+                url: "{{ url('ba/user-banks/delete') }}/" + id,
                 type: "POST",
                 data: {
                     _method: 'DELETE',

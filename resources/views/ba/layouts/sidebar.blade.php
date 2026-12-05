@@ -7,9 +7,15 @@
             </a>
         </li>
         <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ba.user-banks.*') ? '' : 'collapsed' }}" href="{{ route('ba.user-banks.index') }}">
+                <i class="bi bi-wallet2"></i>
+                <span>User Bank & UPI</span>
+            </a>
+        </li>
+        <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('ba.accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.accounts.index') }}">
                 <i class="bi bi-bank"></i>
-                <span>Bank Accounts</span>
+                <span>Company Bank Accounts</span>
             </a>
         </li>
         <li class="nav-item">
