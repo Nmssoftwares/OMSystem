@@ -7,7 +7,13 @@
       <div class="col-md-3 col-6">
          <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
             <small class="text-muted text-uppercase fw-bold d-block">Total Disbursed</small>
-            <h4 class="fw-bold text-dark mb-0 mt-1">&#8377;{{ number_format((float) ($totalAmount ?? 0), 2) }}</h4>
+            <h4 class="fw-bold text-dark mb-0 mt-1">&#8377;{{ number_format((float) ($totalAmount ?? $totalDisbursed ?? 0), 2) }}</h4>
+         </div>
+      </div>
+      <div class="col-md-3 col-6">
+         <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
+            <small class="text-muted text-uppercase fw-bold d-block">Cash in Hand (Galla)</small>
+            <h4 class="fw-bold text-success mb-0 mt-1">&#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</h4>
          </div>
       </div>
       <div class="col-md-3 col-6">
@@ -20,12 +26,6 @@
          <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
             <small class="text-muted text-uppercase fw-bold d-block">Non-Deductible Kharcha</small>
             <h4 class="fw-bold text-primary mb-0 mt-1">&#8377;{{ number_format((float) ($nonDeductibleAmount ?? 0), 2) }}</h4>
-         </div>
-      </div>
-      <div class="col-md-3 col-6">
-         <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
-            <small class="text-muted text-uppercase fw-bold d-block">Total Entries</small>
-            <h4 class="fw-bold text-success mb-0 mt-1">{{ (int) ($totalCount ?? 0) }}</h4>
          </div>
       </div>
    </div>

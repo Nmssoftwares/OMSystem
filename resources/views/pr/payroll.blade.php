@@ -122,9 +122,13 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body p-4">
-                    <div class="d-flex justify-content-between small mb-3 p-2 bg-light rounded">
+                    <div class="d-flex justify-content-between small mb-2 p-2 bg-light rounded">
                         <span>Gross Wage:</span>
                         <strong id="payGrossDisplay">&#8377;0.00</strong>
+                    </div>
+                    <div class="d-flex justify-content-between small mb-3 p-2 bg-warning-subtle rounded" id="payCarryForwardRow" style="display: none !important;">
+                        <span class="text-dark fw-semibold">Carried Forward (Baki / Jama):</span>
+                        <strong class="text-danger" id="payCarryForwardDisplay">&#8377;0.00</strong>
                     </div>
 
                     <div class="row g-3">
@@ -147,6 +151,11 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Paid Date*</label>
                             <input type="date" class="form-control form-control-sm" id="pay_date" name="paid_date" value="{{ now()->toDateString() }}" required>
+                        </div>
+                        <div class="col-12" id="payCashGallaWrap">
+                            <div class="small text-muted bg-light border rounded px-2 py-1">
+                                Cash in Hand (Galla): <strong class="text-success">&#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong>
+                            </div>
                         </div>
                         <div class="col-12" id="payBankAccountWrap" style="display: none;">
                             <label class="form-label small fw-semibold">Company Bank Account*</label>
@@ -196,6 +205,7 @@
             const mode = $('#pay_mode').val();
             const needsBank = ['Bank Transfer', 'UPI', 'Cheque'].includes(mode);
             $('#payBankAccountWrap').toggle(needsBank);
+            $('#payCashGallaWrap').toggle(!needsBank);
             $('#pay_bank_account_id').prop('required', needsBank);
             if (!needsBank) {
                 $('#pay_bank_account_id').val('');
@@ -350,9 +360,17 @@
         // Open Pay Modal
         $(document).on('click', '.payPayrollBtn', function() {
             currentModalGross = parseFloat($(this).data('gross')) || 0;
+            const cfVal = parseFloat($(this).data('cf')) || 0;
             $('#pay_payroll_id').val($(this).data('id'));
             $('#payStaffName').text($(this).data('name'));
             $('#payGrossDisplay').text('₹' + currentModalGross.toFixed(2));
+            if (cfVal > 0) {
+                $('#payCarryForwardDisplay').text('₹' + cfVal.toFixed(2));
+                $('#payCarryForwardRow').attr('style', 'display: flex !important;');
+            } else {
+                $('#payCarryForwardDisplay').text('₹0.00');
+                $('#payCarryForwardRow').attr('style', 'display: none !important;');
+            }
             $('#pay_advance').val(parseFloat($(this).data('advance')) || 0);
             $('#pay_bonus').val(parseFloat($(this).data('bonus')) || 0);
             $('#pay_mode').val('Cash');

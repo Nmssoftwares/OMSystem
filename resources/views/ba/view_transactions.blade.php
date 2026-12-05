@@ -23,6 +23,17 @@
                             </select>
                         </div>
 
+                        <div class="mb-2">
+                            <label class="form-label small fw-semibold text-muted mb-1">Project / Site:</label>
+                            <select class="form-select form-select-sm" id="filter_project_id">
+                                <option value="">All Projects / Sites</option>
+                                <option value="none">Unassigned / General</option>
+                                @foreach(($projects ?? collect()) as $project)
+                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
                         <div>
                             <label class="form-label small fw-semibold text-muted mb-1">Transaction Type:</label>
                             <select class="form-select form-select-sm" id="filter_type">
@@ -39,6 +50,7 @@
                         <thead>
                             <tr>
                                 <th>Bank Account</th>
+                                <th>Project / Site</th>
                                 <th>Type</th>
                                 <th>Amount</th>
                                 <th>Balance After</th>
@@ -79,6 +91,17 @@
                                 @endforeach
                             </select>
                             <small class="text-danger error" id="bank_account_id_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small">Project / Site</label>
+                            <select class="form-select" id="project_id" name="project_id">
+                                <option value="">General / Unassigned Site</option>
+                                @foreach(($projects ?? collect()) as $project)
+                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                @endforeach
+                            </select>
+                            <small class="text-danger error" id="project_id_error"></small>
                         </div>
 
                         <div class="col-md-6">
@@ -176,6 +199,7 @@
                 url: "{{ route('ba.transactions.datatable') }}",
                 data: function(d) {
                     d.bank_account_id = $('#filter_bank_account_id').val();
+                    d.project_id = $('#filter_project_id').val();
                     d.type = $('#filter_type').val();
                 }
             },
@@ -185,7 +209,7 @@
                     text: 'Excel',
                     className: 'buttons-excel dt-button',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6],
+                        columns: [0, 1, 2, 3, 4, 5, 6, 7],
                         format: {
                             body: function(data, row, column, node) {
                                 return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -198,9 +222,11 @@
                     className: 'buttons-pdf dt-button',
                     action: function(e, dt, node, config) {
                         let accountId = $('#filter_bank_account_id').val();
+                        let projectId = $('#filter_project_id').val();
                         let type = $('#filter_type').val();
                         let params = new URLSearchParams();
                         if (accountId) params.append('bank_account_id', accountId);
+                        if (projectId) params.append('project_id', projectId);
                         if (type) params.append('type', type);
 
                         let url = "{{ route('ba.transactions.export.pdf') }}";
@@ -215,6 +241,10 @@
             columns: [{
                     data: 'account_name',
                     name: 'bank_account_id'
+                },
+                {
+                    data: 'project_name',
+                    name: 'project_id'
                 },
                 {
                     data: 'type_badge',
@@ -264,7 +294,7 @@
             $('#customFilterMenu').removeClass('show');
         });
 
-        $('#filter_bank_account_id, #filter_type').on('change', function() {
+        $('#filter_bank_account_id, #filter_project_id, #filter_type').on('change', function() {
             transactionsTable.ajax.reload();
         });
 
@@ -275,6 +305,9 @@
             $('#transaction_date').val("{{ date('Y-m-d') }}");
             if ($('#filter_bank_account_id').val()) {
                 $('#bank_account_id').val($('#filter_bank_account_id').val());
+            }
+            if ($('#filter_project_id').val() && $('#filter_project_id').val() !== 'none') {
+                $('#project_id').val($('#filter_project_id').val());
             }
             $('#addTransactionModal').modal('show');
         });

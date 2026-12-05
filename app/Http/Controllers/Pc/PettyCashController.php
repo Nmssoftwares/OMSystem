@@ -38,9 +38,32 @@ class PettyCashController extends Controller
             ->exists();
     }
 
+    /**
+     * Calculate live Cash-in-Hand (Galla) balance for a company:
+     * Bank debit entries with payment_mode = 'Cash' (or source_module = 'cash_withdrawal')
+     * minus Petty Cash entries paid via 'cash'.
+     */
+    public static function getCashInHandBalance(int $companyId): float
+    {
+        $cashInFromBank = (float) BankTransaction::where('company_id', $companyId)
+            ->where('type', 'debit')
+            ->where(function ($q) {
+                $q->where('payment_mode', 'Cash')
+                    ->orWhere('source_module', 'cash_withdrawal');
+            })
+            ->sum('amount');
+
+        $cashOutFromPc = (float) PettyCashTransaction::where('company_id', $companyId)
+            ->where('payment_mode', 'cash')
+            ->sum('amount');
+
+        return round($cashInFromBank - $cashOutFromPc, 2);
+    }
+
     public function index(Request $request)
     {
         $data['title'] = 'Petty Cash - Labour Advances & Kharcha';
+        $data['cashInHandBalance'] = self::getCashInHandBalance((int) auth()->user()->company_id);
         return view('pc.view_transaction', $data);
     }
 
@@ -110,6 +133,8 @@ class PettyCashController extends Controller
             ->orderBy('bank_name')
             ->get();
 
+        $data['cashInHandBalance'] = self::getCashInHandBalance((int) $companyId);
+
         return view('pc.add_transaction', $data);
     }
 
@@ -150,11 +175,25 @@ class PettyCashController extends Controller
 
         DB::beginTransaction();
         try {
+            // Lock cash-in-hand related rows for consistent cash balance check across batch entries
+            $runningCashInHand = self::getCashInHandBalance((int) $companyId);
+
             foreach ($request->entries as $entry) {
                 $amount        = (float) $entry['amount'];
                 $paymentSource = $entry['payment_source'];
                 $isBank        = $paymentSource !== 'cash';
                 $bankAccountId = $isBank ? (int) $paymentSource : null;
+
+                if (!$isBank) {
+                    if ($amount > $runningCashInHand) {
+                        DB::rollBack();
+                        return response()->json([
+                            'status'  => 'error',
+                            'message' => 'Insufficient Cash in Hand (Galla). Available cash: ₹ ' . number_format($runningCashInHand, 2),
+                        ], 422);
+                    }
+                    $runningCashInHand -= $amount;
+                }
 
                 $pcTx = PettyCashTransaction::create([
                     'company_id'       => $companyId,
@@ -252,6 +291,8 @@ class PettyCashController extends Controller
             ->orderBy('bank_name')
             ->get();
 
+        $data['cashInHandBalance'] = self::getCashInHandBalance((int) $companyId);
+
         return view('pc.edit_transaction', $data);
     }
 
@@ -304,6 +345,21 @@ class PettyCashController extends Controller
             $paymentSource = $request->payment_source;
             $isBank        = $paymentSource !== 'cash';
             $bankAccountId = $isBank ? (int) $paymentSource : null;
+
+            if (!$isBank) {
+                $currentCashInHand = self::getCashInHandBalance((int) $companyId);
+                if ($transaction->payment_mode === 'cash') {
+                    $currentCashInHand += (float) $transaction->amount;
+                }
+
+                if ($newAmount > $currentCashInHand) {
+                    DB::rollBack();
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => 'Insufficient Cash in Hand (Galla). Available cash: ₹ ' . number_format($currentCashInHand, 2),
+                    ], 422);
+                }
+            }
 
             if ($isBank) {
                 $newAccount = BankAccount::where('company_id', $companyId)

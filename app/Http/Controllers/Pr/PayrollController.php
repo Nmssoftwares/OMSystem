@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pr;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Pc\PettyCashController;
 use App\Models\AtAttendance;
 use App\Models\BankAccount;
 use App\Models\BankTransaction;
@@ -11,6 +12,7 @@ use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
 use App\Models\PrPayroll;
 use App\Models\User;
+use App\Models\UserWageLog;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -41,15 +43,104 @@ class PayrollController extends Controller
         return $parsed->gt($maxMonth) ? $maxMonth : $parsed;
     }
 
-    private function computeAmounts(float $dayUnits, float $dailyRate, float $advanceDeducted, float $bonusAmount = 0.0): array
+    private function computeAmounts(float $dayUnits, float $dailyRate, float $advanceDeducted, float $bonusAmount = 0.0, ?float $grossOverride = null): array
     {
-        $grossAmount = round($dayUnits * $dailyRate, 2);
+        $grossAmount = $grossOverride !== null ? round($grossOverride, 2) : round($dayUnits * $dailyRate, 2);
         $netPayable = round($grossAmount + $bonusAmount - $advanceDeducted, 2);
 
         return [
             'gross_amount' => $grossAmount,
             'net_payable'  => $netPayable,
         ];
+    }
+
+    /**
+     * Compute gross pay accounting for mid-month wage log changes when available,
+     * falling back cleanly to (dayUnits * fallbackRate).
+     */
+    private function computeProratedGross(
+        int $companyId,
+        int $userId,
+        string $startDate,
+        string $endDate,
+        float $fallbackUnits,
+        float $fallbackRate
+    ): float {
+        $logs = UserWageLog::where('company_id', $companyId)
+            ->where('user_id', $userId)
+            ->whereDate('created_at', '<=', $endDate)
+            ->orderBy('created_at')
+            ->orderBy('id')
+            ->get(['old_wage', 'new_wage', 'created_at']);
+
+        if ($logs->isEmpty()) {
+            return round($fallbackUnits * $fallbackRate, 2);
+        }
+
+        $attendances = AtAttendance::where('company_id', $companyId)
+            ->where('user_id', $userId)
+            ->whereBetween('attendance_date', [$startDate, $endDate])
+            ->orderBy('attendance_date')
+            ->get(['attendance_date', 'day_units']);
+
+        if ($attendances->isEmpty()) {
+            return 0.0;
+        }
+
+        $gross = 0.0;
+        foreach ($attendances as $att) {
+            $attDateStr = $att->attendance_date instanceof Carbon
+                ? $att->attendance_date->toDateString()
+                : (string) $att->attendance_date;
+
+            $effectiveRate = $fallbackRate;
+            foreach ($logs as $log) {
+                $logDateStr = $log->created_at instanceof Carbon
+                    ? $log->created_at->toDateString()
+                    : Carbon::parse($log->created_at)->toDateString();
+
+                if ($logDateStr <= $attDateStr) {
+                    $effectiveRate = (float) ($log->new_wage ?? $effectiveRate);
+                }
+            }
+
+            $gross += ((float) $att->day_units) * $effectiveRate;
+        }
+
+        return round($gross, 2);
+    }
+
+    /**
+     * Carry-forward "Baki / Jama" helper: returns any negative net_payable (worker advance/baki)
+     * from previous payroll months for a user.
+     */
+    private function getCarriedForwardBalance(int $companyId, int $userId, string $beforeMonth): float
+    {
+        $prevNegativeNet = (float) PrPayroll::where('company_id', $companyId)
+            ->where('user_id', $userId)
+            ->where('payroll_month', '<', $beforeMonth)
+            ->where('net_payable', '<', 0)
+            ->sum('net_payable');
+
+        return round(abs($prevNegativeNet), 2);
+    }
+
+    private function appendCarryForwardRemark(?string $existingRemarks, float $carryForward, string $monthLabel): ?string
+    {
+        if ($carryForward <= 0) {
+            return $existingRemarks;
+        }
+
+        $cfTag = 'Baki/Jama C/F: ₹' . number_format($carryForward, 2) . ' (' . $monthLabel . ')';
+        if (empty($existingRemarks)) {
+            return $cfTag;
+        }
+
+        if (str_contains($existingRemarks, 'Baki/Jama C/F:')) {
+            return $existingRemarks;
+        }
+
+        return trim($existingRemarks) . ' \vert{} ' . $cfTag;
     }
 
     /**
@@ -103,15 +194,18 @@ class PayrollController extends Controller
             ->orderBy('bank_name')
             ->get();
 
+        $cashInHandBalance = PettyCashController::getCashInHandBalance((int) $companyId);
+
         return view('pr.payroll', [
-            'title'         => 'PR - Monthly Payroll',
-            'selectedMonth' => $selectedMonth,
-            'maxMonth'      => $maxMonth,
-            'monthLabel'    => $monthCarbon->format('F Y'),
-            'statusMeta'    => PrPayroll::STATUS_META,
-            'paymentModes'  => PrPayroll::PAYMENT_MODES,
-            'bankAccounts'  => $bankAccounts,
-            'summary'       => $summary,
+            'title'               => 'PR - Monthly Payroll',
+            'selectedMonth'       => $selectedMonth,
+            'maxMonth'            => $maxMonth,
+            'monthLabel'          => $monthCarbon->format('F Y'),
+            'statusMeta'          => PrPayroll::STATUS_META,
+            'paymentModes'        => PrPayroll::PAYMENT_MODES,
+            'bankAccounts'        => $bankAccounts,
+            'summary'             => $summary,
+            'cashInHandBalance'   => $cashInHandBalance,
         ]);
     }
 
@@ -203,7 +297,8 @@ class PayrollController extends Controller
             ->addColumn('net_formatted', function ($row) {
                 $net = (float) $row->net_payable;
                 $cls = $net < 0 ? 'text-danger' : 'text-success';
-                return '<span class="fw-bold ' . $cls . '">&#8377;' . number_format($net, 2) . '</span>';
+                $label = $net < 0 ? '<small class="text-danger d-block">Baki / Jama C/F</small>' : '';
+                return '<span class="fw-bold ' . $cls . '">&#8377;' . number_format($net, 2) . '</span>' . $label;
             })
             ->addColumn('status_badge', function ($row) use ($statusMeta) {
                 $meta = $statusMeta[(int) $row->status] ?? ['label' => 'Pending', 'badge' => 'warning text-dark'];
@@ -217,12 +312,13 @@ class PayrollController extends Controller
                 $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
                 $isPaid = (int) $row->status === PrPayroll::STATUS_PAID;
                 $slipUrl = route('pr.payroll.slip.pdf', $row->id);
+                $cfAmount = $this->getCarriedForwardBalance((int) auth()->user()->company_id, (int) $row->user_id, (string) $row->payroll_month);
 
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
                 if (!$isPaid) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle recalculateBtn" '
-                        . 'data-id="' . $row->id . '" title="Recalculate from Attendance &amp; Advance" '
+                        . 'data-id="' . $row->id . '" title="Recalculate from Attendance, Rate Logs &amp; Advance" '
                         . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                         . '<i class="bi bi-arrow-repeat fs-6"></i></button>';
 
@@ -231,6 +327,7 @@ class PayrollController extends Controller
                         . 'data-name="' . e($name ?: 'N/A') . '" '
                         . 'data-gross="' . number_format((float) $row->gross_amount, 2, '.', '') . '" '
                         . 'data-advance="' . number_format((float) $row->advance_deducted, 2, '.', '') . '" '
+                        . 'data-cf="' . number_format($cfAmount, 2, '.', '') . '" '
                         . 'data-bonus="' . number_format((float) $row->bonus_amount, 2, '.', '') . '" '
                         . 'data-net="' . number_format((float) $row->net_payable, 2, '.', '') . '" '
                         . 'title="Settle &amp; Mark Paid" '
@@ -314,9 +411,15 @@ class PayrollController extends Controller
 
             $units = round((float) ($unitsMap[$uid] ?? 0.0), 2);
             $rate = round((float) ($user->current_wage ?? 0.0), 2);
-            $advance = round((float) ($advanceMap[$uid] ?? 0.0), 2);
+            $proratedGross = $this->computeProratedGross((int) $companyId, $uid, $startDate, $endDate, $units, $rate);
+
+            $monthAdvance = round((float) ($advanceMap[$uid] ?? 0.0), 2);
+            $carryForward = $this->getCarriedForwardBalance((int) $companyId, $uid, $selectedMonth);
+            $advance = round($monthAdvance + $carryForward, 2);
+
             $bonus = $existing ? round((float) $existing->bonus_amount, 2) : 0.0;
-            $calc = $this->computeAmounts($units, $rate, $advance, $bonus);
+            $calc = $this->computeAmounts($units, $rate, $advance, $bonus, $proratedGross);
+            $remarks = $this->appendCarryForwardRemark($existing->remarks ?? null, $carryForward, $monthCarbon->format('M Y'));
 
             $rows[] = [
                 'company_id'       => $companyId,
@@ -332,7 +435,7 @@ class PayrollController extends Controller
                 'payment_mode'     => $existing->payment_mode ?? null,
                 'bank_account_id'  => $existing->bank_account_id ?? null,
                 'paid_date'        => null,
-                'remarks'          => $existing->remarks ?? null,
+                'remarks'          => $remarks,
                 'processed_by'     => $processorId,
                 'created_at'       => $existing->created_at ?? $now,
                 'updated_at'       => $now,
@@ -352,6 +455,7 @@ class PayrollController extends Controller
                             'advance_deducted',
                             'bonus_amount',
                             'net_payable',
+                            'remarks',
                             'processed_by',
                             'updated_at',
                         ]
@@ -398,25 +502,38 @@ class PayrollController extends Controller
             ->whereBetween('attendance_date', [$startDate, $endDate])
             ->sum('day_units');
 
-        $advanceMap = $this->getDeductibleAdvanceMap($companyId, collect([$payroll->user_id]), $startDate, $endDate);
-        $advance = (float) ($advanceMap[$payroll->user_id] ?? 0.0);
-
         $rate = (float) ($user->current_wage ?? 0.0);
+        $proratedGross = $this->computeProratedGross(
+            (int) $companyId,
+            (int) $payroll->user_id,
+            $startDate,
+            $endDate,
+            $units,
+            $rate
+        );
+
+        $advanceMap = $this->getDeductibleAdvanceMap($companyId, collect([$payroll->user_id]), $startDate, $endDate);
+        $monthAdvance = (float) ($advanceMap[$payroll->user_id] ?? 0.0);
+        $carryForward = $this->getCarriedForwardBalance((int) $companyId, (int) $payroll->user_id, (string) $payroll->payroll_month);
+        $advance = round($monthAdvance + $carryForward, 2);
+
         $bonus = (float) $payroll->bonus_amount;
-        $calc = $this->computeAmounts($units, $rate, $advance, $bonus);
+        $calc = $this->computeAmounts($units, $rate, $advance, $bonus, $proratedGross);
+        $remarks = $this->appendCarryForwardRemark($payroll->remarks, $carryForward, $monthCarbon->format('M Y'));
 
         $payroll->update([
             'total_day_units'  => round($units, 2),
             'daily_rate'       => round($rate, 2),
             'gross_amount'     => $calc['gross_amount'],
-            'advance_deducted' => round($advance, 2),
+            'advance_deducted' => $advance,
             'net_payable'      => $calc['net_payable'],
+            'remarks'          => $remarks,
             'processed_by'     => auth()->id(),
         ]);
 
         return response()->json([
             'status'  => 'success',
-            'message' => 'Payroll recalculated from attendance and advance ledger.',
+            'message' => 'Payroll recalculated from attendance, wage logs, carry-forward & advance ledger.',
         ]);
     }
 
@@ -459,7 +576,7 @@ class PayrollController extends Controller
 
                 $advance = round((float) ($validated['advance_deducted'] ?? 0.0), 2);
                 $bonus = round((float) ($validated['bonus_amount'] ?? 0.0), 2);
-                $calc = $this->computeAmounts((float) $payroll->total_day_units, (float) $payroll->daily_rate, $advance, $bonus);
+                $calc = $this->computeAmounts((float) $payroll->total_day_units, (float) $payroll->daily_rate, $advance, $bonus, (float) $payroll->gross_amount);
                 $netPayable = (float) $calc['net_payable'];
 
                 if ($netPayable < 0) {
@@ -468,6 +585,17 @@ class PayrollController extends Controller
                         'status'  => 422,
                         'message' => 'Net payable is negative (₹' . number_format($netPayable, 2) . '). Adjust advance deduction or bonus before settling.',
                     ];
+                }
+
+                if (!$isBankPayment && $netPayable > 0) {
+                    $cashInHand = PettyCashController::getCashInHandBalance((int) $companyId);
+                    if ($netPayable > $cashInHand) {
+                        return [
+                            'ok'      => false,
+                            'status'  => 422,
+                            'message' => 'Insufficient Cash in Hand (Galla) for cash payout. Available cash: ₹ ' . number_format($cashInHand, 2),
+                        ];
+                    }
                 }
 
                 $bankAccountId = null;

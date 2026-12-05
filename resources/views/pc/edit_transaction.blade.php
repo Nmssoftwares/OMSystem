@@ -50,7 +50,7 @@
                             @endphp
                             <div class="input-floating-wrap">
                                 <select name="payment_source" id="payment_source" class="form-select" required>
-                                    <option value="cash" {{ $selectedPaymentSource === 'cash' ? 'selected' : '' }}>Cash</option>
+                                    <option value="cash" {{ $selectedPaymentSource === 'cash' ? 'selected' : '' }}>Cash (Galla: &#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
                                     @foreach($bankAccounts as $acc)
                                     <option value="{{ $acc->id }}" {{ $selectedPaymentSource === (string) $acc->id ? 'selected' : '' }}>
                                         {{ $acc->bank_name }} ({{ $acc->account_number }}) — &#8377;{{ number_format((float) $acc->current_balance, 0) }}

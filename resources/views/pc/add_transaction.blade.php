@@ -6,7 +6,10 @@
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <div class="d-flex justify-content-between align-items-center mb-4">
-                    <h5 class="fw-bold text-dark mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Record Multi-Worker Cash / Advance</h5>
+                    <div>
+                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Record Multi-Worker Cash / Advance</h5>
+                        <small class="text-muted">Cash in Hand (Galla): <strong class="text-success">₹ {{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong></small>
+                    </div>
                     <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;">
                         <i class="bi bi-arrow-left me-1"></i> Back to List
                     </a>
@@ -59,7 +62,7 @@
                             <div class="col-md-3">
                                 <div class="input-floating-wrap">
                                     <select name="entries[0][payment_source]" class="form-select account-select" required>
-                                        <option value="cash">Cash</option>
+                                        <option value="cash">Cash (Galla: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
                                         @foreach($bankAccounts as $acc)
                                         <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>
                                         @endforeach
@@ -128,7 +131,7 @@
     typeOptions += `<option value="{{ $type->id }}">{{ $type->type_name }}</option>`;
     @endforeach
 
-    let accountOptions = `<option value="cash">Cash</option>`;
+    let accountOptions = `<option value="cash">Cash (Galla: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>`;
     @foreach($bankAccounts as $acc)
     accountOptions += `<option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>`;
     @endforeach
@@ -210,7 +213,7 @@
                         </div>
                     </div>
                     <div class="col-md-1 text-center">
-                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:34px; height:34px; display:flex; align-items:center; justify-content:center; margin:auto;"><i class="bi bi-trash"></i></button>
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:34px; height:34px; display:none; align-items:center; justify-content:center; margin:auto;"><i class="bi bi-trash"></i></button>
                     </div>
                 </div>`;
 

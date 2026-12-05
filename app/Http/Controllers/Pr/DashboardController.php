@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Pr;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\Pc\PettyCashController;
 use App\Models\AtAttendance;
 use App\Models\User;
 use Illuminate\Http\Request;
@@ -70,6 +71,8 @@ class DashboardController extends Controller
             ];
         })->take(10);
 
+        $cashInHandBalance = PettyCashController::getCashInHandBalance((int) $companyId);
+
         return view('pr.dashboard', [
             'title'               => 'PR - Payroll Dashboard',
             'selectedMonth'       => $selectedMonth,
@@ -80,6 +83,7 @@ class DashboardController extends Controller
             'totalMonthUnits'     => $totalMonthUnits,
             'estimatedGrossPay'   => $estimatedGrossPay,
             'payrollPreview'      => $payrollPreview,
+            'cashInHandBalance'   => $cashInHandBalance,
         ]);
     }
 }

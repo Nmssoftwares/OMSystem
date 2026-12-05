@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Ba;
 use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
 use App\Models\BankTransaction;
+use App\Models\Project;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 
 class BankTransactionController extends Controller
@@ -22,6 +24,9 @@ class BankTransactionController extends Controller
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
+        $data['projects'] = Project::where('company_id', $companyId)
+            ->orderBy('project_name')
+            ->get();
         $data['selectedAccountId'] = $request->get('account_id');
 
         return view('ba.view_transactions', $data);
@@ -31,11 +36,19 @@ class BankTransactionController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
-        $query = BankTransaction::with(['bankAccount', 'creator'])
+        $query = BankTransaction::with(['bankAccount', 'project', 'creator'])
             ->where('company_id', $companyId);
 
         if ($request->filled('bank_account_id')) {
             $query->where('bank_account_id', $request->bank_account_id);
+        }
+
+        if ($request->filled('project_id')) {
+            if ($request->project_id === 'none') {
+                $query->whereNull('project_id');
+            } else {
+                $query->where('project_id', (int) $request->project_id);
+            }
         }
 
         if ($request->filled('type') && in_array($request->type, ['credit', 'debit'])) {
@@ -49,6 +62,11 @@ class BankTransactionController extends Controller
                 }
                 return '<div class="fw-bold text-dark">' . e($row->bankAccount->bank_name) . '</div>'
                     . '<div class="small text-muted">A/C: ' . e($row->bankAccount->account_number) . '</div>';
+            })
+            ->addColumn('project_name', function ($row) {
+                return $row->project
+                    ? '<span class="badge bg-secondary-subtle text-dark border">' . e($row->project->project_name) . '</span>'
+                    : '<span class="text-muted">-</span>';
             })
             ->addColumn('type_badge', function ($row) {
                 if ($row->type === 'credit') {
@@ -81,7 +99,7 @@ class BankTransactionController extends Controller
                     . '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTxBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>'
                     . '</div>';
             })
-            ->rawColumns(['account_name', 'type_badge', 'formatted_amount', 'formatted_balance_after', 'mode_ref', 'action'])
+            ->rawColumns(['account_name', 'project_name', 'type_badge', 'formatted_amount', 'formatted_balance_after', 'mode_ref', 'action'])
             ->make(true);
     }
 
@@ -91,6 +109,13 @@ class BankTransactionController extends Controller
 
         $validated = $request->validate([
             'bank_account_id'  => 'required|integer|exists:bank_accounts,id',
+            'project_id'       => [
+                'nullable',
+                'integer',
+                Rule::exists('projects', 'id')->where(function ($query) use ($companyId) {
+                    return $query->where('company_id', $companyId);
+                }),
+            ],
             'type'             => 'required|in:credit,debit',
             'amount'           => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
@@ -107,6 +132,7 @@ class BankTransactionController extends Controller
 
             $amount = (float) $validated['amount'];
             $currentBalance = (float) $account->current_balance;
+            $projectId = !empty($validated['project_id']) ? (int) $validated['project_id'] : null;
 
             if ($validated['type'] === 'credit') {
                 $newBalance = $currentBalance + $amount;
@@ -128,6 +154,7 @@ class BankTransactionController extends Controller
             BankTransaction::create([
                 'company_id'       => $companyId,
                 'bank_account_id'  => $account->id,
+                'project_id'       => $projectId,
                 'type'             => $validated['type'],
                 'source_module'    => 'manual',
                 'reference_id'     => null,
@@ -209,11 +236,19 @@ class BankTransactionController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
-        $query = BankTransaction::with(['bankAccount', 'creator'])
+        $query = BankTransaction::with(['bankAccount', 'project', 'creator'])
             ->where('company_id', $companyId);
 
         if ($request->filled('bank_account_id')) {
             $query->where('bank_account_id', $request->bank_account_id);
+        }
+
+        if ($request->filled('project_id')) {
+            if ($request->project_id === 'none') {
+                $query->whereNull('project_id');
+            } else {
+                $query->where('project_id', (int) $request->project_id);
+            }
         }
 
         if ($request->filled('type') && in_array($request->type, ['credit', 'debit'])) {
