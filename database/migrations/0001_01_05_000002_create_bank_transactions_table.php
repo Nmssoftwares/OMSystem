@@ -10,21 +10,23 @@ return new class extends Migration
     {
         Schema::create('bank_transactions', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('company_id')->index();
+            $table->unsignedBigInteger('company_id')->index();
             $table->unsignedBigInteger('bank_account_id')->index();
-            $table->enum('type', ['credit', 'debit'])->index(); // credit = inflow, debit = outflow
+            $table->enum('type', ['credit', 'debit'])->index();
             $table->string('source_module', 50)->nullable()->index(); // opening, project_payment, petty_cash, labour_salary, transfer, manual
-            $table->unsignedBigInteger('reference_id')->nullable()->index(); // e.g., project_id or petty_cash_id
+            $table->unsignedBigInteger('reference_id')->nullable()->index();
             $table->decimal('amount', 15, 2);
             $table->decimal('balance_after', 15, 2)->default(0.00);
             $table->date('transaction_date')->index();
-            $table->string('payment_mode', 50)->nullable(); // NEFT, RTGS, IMPS, UPI, Cheque, Cash
-            $table->string('reference_no', 100)->nullable(); // UTR / Cheque No
+            $table->string('payment_mode', 50)->nullable();
+            $table->string('reference_no', 100)->nullable();
             $table->text('notes')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->timestamps();
 
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('bank_account_id')->references('id')->on('bank_accounts')->onDelete('cascade');
+            $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
         });
     }
 

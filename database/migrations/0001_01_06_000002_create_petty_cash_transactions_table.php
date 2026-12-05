@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('petty_cash_transactions', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('company_id')->index();
+            $table->unsignedBigInteger('company_id')->index();
             $table->unsignedBigInteger('user_id')->index();
             $table->decimal('amount', 10, 2);
             $table->unsignedBigInteger('transaction_type')->nullable()->index()->comment('References petty_cash_transaction_types.id');
@@ -21,10 +21,11 @@ return new class extends Migration
             $table->date('transaction_date')->nullable();
             $table->timestamps();
 
-            // Foreign key constraints
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->foreign('transaction_type')->references('id')->on('petty_cash_transaction_types')->nullOnDelete();
             $table->foreign('bank_account_id')->references('id')->on('bank_accounts')->nullOnDelete();
+            $table->foreign('given_by')->references('id')->on('users')->nullOnDelete();
         });
     }
 

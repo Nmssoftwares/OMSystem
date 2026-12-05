@@ -6,9 +6,6 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
@@ -24,7 +21,7 @@ return new class extends Migration
             $table->tinyInteger('gender')->nullable()->comment('1=Male, 2=Female, 3=Other');
             $table->string('email')->unique();
             $table->string('password');
-            $table->unsignedInteger('company_id')->default(1)->index()->comment('Foreign reference to companies.id');
+            $table->unsignedBigInteger('company_id')->default(1)->index()->comment('Foreign reference to companies.id');
             $table->tinyInteger('role')->default(3)->index()->comment('1=Super Admin, 2=Company Admin, 3=User / Employee');
             $table->tinyInteger('status')->default(1)->comment('1=Active, 0=Inactive');
             $table->boolean('allow_remote_punch')->default(0)->comment('Bypasses IP & Geofence restriction');
@@ -52,9 +49,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('users');

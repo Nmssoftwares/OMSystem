@@ -11,14 +11,15 @@ return new class extends Migration
         Schema::create('user_wage_logs', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('user_id')->index();
-            $table->unsignedInteger('company_id')->index()->comment('Foreign reference to companies.id');
+            $table->unsignedBigInteger('company_id')->index()->comment('Foreign reference to companies.id');
             $table->decimal('old_wage', 10, 2)->default(0.00);
             $table->decimal('new_wage', 10, 2)->default(0.00);
             $table->unsignedBigInteger('changed_by')->nullable()->comment('Admin user id who changed the wage');
             $table->timestamps();
 
-            // Foreign key constraint for users
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('changed_by')->references('id')->on('users')->nullOnDelete();
         });
     }
 

@@ -34,8 +34,12 @@ return new class extends Migration
             $table->unsignedBigInteger('processed_by')->nullable();
             $table->timestamps();
 
-            // Prevent duplicate payroll entries for the same user in the same month
             $table->unique(['company_id', 'payroll_month', 'user_id'], 'pr_unique_company_month_user');
+
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
+            $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
+            $table->foreign('bank_account_id')->references('id')->on('bank_accounts')->nullOnDelete();
+            $table->foreign('processed_by')->references('id')->on('users')->nullOnDelete();
         });
     }
 

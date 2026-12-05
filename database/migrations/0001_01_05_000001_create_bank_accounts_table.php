@@ -10,7 +10,7 @@ return new class extends Migration
     {
         Schema::create('bank_accounts', function (Blueprint $table) {
             $table->id();
-            $table->unsignedInteger('company_id')->index();
+            $table->unsignedBigInteger('company_id')->index();
             $table->string('bank_name', 150);
             $table->string('account_holder_name', 150);
             $table->string('account_number', 50);
@@ -25,6 +25,7 @@ return new class extends Migration
             $table->timestamps();
 
             $table->unique(['company_id', 'account_number']);
+            $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
         });
     }
 
