@@ -156,6 +156,15 @@
 <script>
     let wageRatesTable;
 
+    function escapeHtml(val) {
+        return String(val ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     $(document).ready(function() {
         function syncFilterActiveState() {
             const hasFilter = ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null) ||
@@ -287,6 +296,12 @@
                     $('#editRateModal').modal('hide');
 
                     if (response.status === 'success') {
+                        if (typeof response.rated_count !== 'undefined') {
+                            $('#ratedCountText').text(Number(response.rated_count).toLocaleString());
+                        }
+                        if (typeof response.unrated_count !== 'undefined') {
+                            $('#unratedCountText').text(Number(response.unrated_count).toLocaleString());
+                        }
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
                         }
@@ -333,18 +348,16 @@
                                     'System / Admin';
 
                                 const d = new Date(log.created_at);
-                                const day = String(d.getDate()).padStart(2, '0');
-                                const month = months[d.getMonth()] || '';
-                                const year = d.getFullYear();
-                                const hours = String(d.getHours()).padStart(2, '0');
-                                const minutes = String(d.getMinutes()).padStart(2, '0');
-                                const formattedDate = `${day}-${month}-${year} ${hours}:${minutes}`;
+                                const hasValidDate = !isNaN(d.getTime());
+                                const formattedDate = hasValidDate ?
+                                    `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()] || ''}-${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` :
+                                    (log.created_at || '-');
 
                                 rows += `<tr>
                                     <td><span class="text-danger fw-semibold">₹ ${parseFloat(log.old_wage || 0).toFixed(0)}</span></td>
                                     <td><span class="text-success fw-semibold">₹ ${parseFloat(log.new_wage || 0).toFixed(0)}</span></td>
-                                    <td>${adminName}</td>
-                                    <td><small class="text-muted">${formattedDate}</small></td>
+                                    <td>${escapeHtml(adminName)}</td>
+                                    <td><small class="text-muted">${escapeHtml(formattedDate)}</small></td>
                                 </tr>`;
                             });
                         } else {
@@ -352,6 +365,8 @@
                         }
 
                         $('#wageHistoryTableBody').html(rows);
+                    } else {
+                        $('#wageHistoryTableBody').html('<tr><td colspan="4" class="text-center text-danger py-3">' + escapeHtml(response.message || 'Unable to load wage history.') + '</td></tr>');
                     }
                 },
                 error: function() {

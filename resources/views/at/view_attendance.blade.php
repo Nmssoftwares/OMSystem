@@ -29,6 +29,15 @@
                             </button>
                         </div>
 
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Project / Site:</label>
+                        <select class="form-select form-select-sm mb-2" id="projectFilter">
+                            <option value="">All Projects / Sites</option>
+                            <option value="none">Unassigned / General</option>
+                            @foreach(($projects ?? collect()) as $project)
+                            <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                            @endforeach
+                        </select>
+
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
                         <select class="form-select form-select-sm mb-2" id="statusFilter">
                             <option value="">All Statuses</option>
@@ -53,6 +62,7 @@
                         <thead>
                             <tr>
                                 <th>Employee / Worker</th>
+                                <th>Project / Site</th>
                                 <th>Date</th>
                                 <th>Attendance Status</th>
                                 <th class="text-center">Day Units</th>
@@ -152,6 +162,7 @@
         function syncFilterActiveState() {
             const currentDate = getSelectedAttendanceDate();
             const hasFilter = (currentDate !== maxDate) ||
+                ($('#projectFilter').val() !== '' && $('#projectFilter').val() !== null) ||
                 ($('#statusFilter').val() !== '' && $('#statusFilter').val() !== null) ||
                 ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null);
             $('#customFilterToggleBtn').toggleClass('active', hasFilter);
@@ -167,6 +178,7 @@
                 url: "{{ route('at.attendance.datatable') }}",
                 data: function(d) {
                     d.attendance_date = getSelectedAttendanceDate();
+                    d.project_id = $('#projectFilter').val();
                     d.attendance_code = $('#statusFilter').val();
                     d.role = $('#roleFilter').val();
                 }
@@ -177,7 +189,7 @@
                     text: 'Excel',
                     className: 'buttons-excel dt-button',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5],
+                        columns: [0, 1, 2, 3, 4, 5, 6],
                         format: {
                             body: function(data, row, column, node) {
                                 return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -190,10 +202,14 @@
                     className: 'buttons-pdf dt-button',
                     action: function() {
                         let date = getSelectedAttendanceDate();
+                        let projectId = $('#projectFilter').val();
                         let statusCode = $('#statusFilter').val();
                         let role = $('#roleFilter').val();
                         let url = "{{ route('at.attendance.export.pdf') }}?date=" + encodeURIComponent(date);
 
+                        if (projectId !== '' && projectId !== null) {
+                            url += "&project_id=" + encodeURIComponent(projectId);
+                        }
                         if (statusCode !== '' && statusCode !== null) {
                             url += "&attendance_code=" + encodeURIComponent(statusCode);
                         }
@@ -208,6 +224,10 @@
             columns: [{
                     data: 'employee_name',
                     name: 'emp.first_name'
+                },
+                {
+                    data: 'project_name',
+                    name: 'proj.project_name'
                 },
                 {
                     data: 'formatted_date',
@@ -269,8 +289,8 @@
             }
         });
 
-        // Reload Table when Status or Role Filter changes
-        $('#statusFilter, #roleFilter').on('change', function() {
+        // Reload Table when Project, Status, or Role Filter changes
+        $('#projectFilter, #statusFilter, #roleFilter').on('change', function() {
             syncFilterActiveState();
             attendanceTable.ajax.reload();
         });

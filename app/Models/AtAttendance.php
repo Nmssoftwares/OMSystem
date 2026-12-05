@@ -58,6 +58,7 @@ class AtAttendance extends Model
     protected $fillable = [
         'company_id',
         'user_id',
+        'project_id',
         'attendance_date',
         'attendance_code',
         'day_units',
@@ -79,6 +80,11 @@ class AtAttendance extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id');
+    }
+
+    public function project(): BelongsTo
+    {
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
     public function marker(): BelongsTo

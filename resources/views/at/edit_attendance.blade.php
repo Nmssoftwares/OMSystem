@@ -9,6 +9,7 @@
                 $recordDate = optional($attendance->attendance_date)->toDateString() ?? $maxDate;
                 $currentCode = (int) $attendance->attendance_code;
                 $currentUnits = number_format((float) $attendance->day_units, 1);
+                $selectedProjectId = $attendance->project_id;
                 @endphp
 
                 <form id="editAttendanceForm" novalidate>
@@ -16,7 +17,7 @@
                     @method('PUT')
 
                     <div class="row g-3 align-items-center mb-4 pb-3 border-bottom">
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <div class="input-floating-wrap">
                                 <input
                                     type="date"
@@ -30,7 +31,22 @@
                             </div>
                         </div>
 
-                        <div class="col-md-5">
+                        <div class="col-md-3">
+                            <div class="input-floating-wrap">
+                                <select name="project_id" id="project_id" class="form-select">
+                                    <option value="">General / Unassigned Site</option>
+                                    @foreach(($projects ?? collect()) as $project)
+                                    <option value="{{ $project->id }}" {{ (string) $selectedProjectId === (string) $project->id ? 'selected' : '' }}>
+                                        {{ $project->project_name }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint">Project / Site</label>
+                            </div>
+                            <small class="text-danger error mt-1 d-block" id="project_id_error"></small>
+                        </div>
+
+                        <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <select name="attendance_code" id="attendance_code" class="form-select" required>
                                     @foreach($statusMeta as $code => $meta)
@@ -47,7 +63,7 @@
                             <small class="text-danger error mt-1 d-block" id="attendance_code_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-2">
                             <div class="input-floating-wrap">
                                 <input
                                     type="text"
@@ -101,6 +117,11 @@
 <script>
     $(document).ready(function() {
         const redirectDate = "{{ $recordDate }}";
+
+        $('#project_id').on('change', function() {
+            $(this).removeClass('is-invalid');
+            $('#project_id_error').text('');
+        });
 
         $('#attendance_code').on('change', function() {
             $(this).removeClass('is-invalid');
@@ -168,6 +189,10 @@
 
                     if (xhr.status === 422 && xhr.responseJSON?.errors) {
                         const errors = xhr.responseJSON.errors;
+                        if (errors.project_id) {
+                            $('#project_id').addClass('is-invalid');
+                            $('#project_id_error').text(errors.project_id[0]);
+                        }
                         if (errors.attendance_code) {
                             $('#attendance_code').addClass('is-invalid');
                             $('#attendance_code_error').text(errors.attendance_code[0]);

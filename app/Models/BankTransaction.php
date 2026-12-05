@@ -14,6 +14,7 @@ class BankTransaction extends Model
     protected $fillable = [
         'company_id',
         'bank_account_id',
+        'project_id',
         'type',
         'source_module',
         'reference_id',
@@ -35,6 +36,11 @@ class BankTransaction extends Model
     public function bankAccount()
     {
         return $this->belongsTo(BankAccount::class, 'bank_account_id');
+    }
+
+    public function project()
+    {
+        return $this->belongsTo(Project::class, 'project_id');
     }
 
     public function company()

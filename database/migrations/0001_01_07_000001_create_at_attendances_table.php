@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id()->comment('Primary key');
             $table->unsignedBigInteger('company_id');
             $table->unsignedBigInteger('user_id');
+            $table->unsignedBigInteger('project_id')->nullable();
             $table->date('attendance_date');
             $table->unsignedTinyInteger('attendance_code')->default(1)->comment('0=Absent, 1=Present (Full Day), 2=Half Day, 3=1.5 Day (Overtime), 4=2.0 Day (Night OT), 5=2.5 Day (Extended OT)');
             $table->decimal('day_units', 3, 1)->default(1.0)->comment('Calculated working day units: 0.0, 1.0, 0.5, 1.5, 2.0, 2.5');
@@ -33,10 +34,17 @@ return new class extends Migration
                 'at_att_comp_user_date_idx'
             );
 
+            $table->index(['company_id', 'project_id', 'attendance_date'], 'at_att_comp_proj_date_idx');
+
             $table->foreign('user_id', 'at_att_user_fk')
                 ->references('id')
                 ->on('users')
                 ->onDelete('cascade');
+
+            $table->foreign('project_id', 'at_att_project_fk')
+                ->references('id')
+                ->on('projects')
+                ->nullOnDelete();
 
             $table->foreign('marked_by', 'at_att_marked_by_fk')
                 ->references('id')

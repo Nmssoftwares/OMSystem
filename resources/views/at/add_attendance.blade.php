@@ -15,7 +15,7 @@
                 <form id="addAttendanceForm" novalidate>
                     @csrf
 
-                    <!-- Top Controls: Date + Mode Selection (All Workers vs Selected Workers) -->
+                    <!-- Top Controls: Date + Project/Site + Mode Selection -->
                     <div class="row g-3 align-items-end mb-4 pb-3 border-bottom">
                         <div class="col-md-3">
                             <div class="input-floating-wrap">
@@ -25,23 +25,36 @@
                             <small class="text-danger error mt-1 d-block" id="attendance_date_error"></small>
                         </div>
 
-                        <div class="col-md-5">
+                        <div class="col-md-3">
+                            <div class="input-floating-wrap">
+                                <select class="form-select" id="project_id" name="project_id">
+                                    <option value="">General / Unassigned Site</option>
+                                    @foreach(($projects ?? collect()) as $project)
+                                    <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint">Project / Site</label>
+                            </div>
+                            <small class="text-danger error mt-1 d-block" id="project_id_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
                             <label class="form-label small fw-bold text-muted d-block mb-1">Entry Mode</label>
                             <div class="btn-group w-100" role="group" aria-label="Attendance Entry Mode">
                                 <input type="radio" class="btn-check" name="entry_mode" id="mode_all_workers" value="all" checked>
                                 <label class="btn btn-outline-primary btn-sm fw-semibold py-2" for="mode_all_workers">
-                                    <i class="bi bi-people-fill me-1"></i> All Active Workers ({{ $workers->count() }})
+                                    <i class="bi bi-people-fill me-1"></i> All ({{ $workers->count() }})
                                 </label>
 
                                 <input type="radio" class="btn-check" name="entry_mode" id="mode_selected_workers" value="selected">
                                 <label class="btn btn-outline-primary btn-sm fw-semibold py-2" for="mode_selected_workers">
-                                    <i class="bi bi-person-plus-fill me-1"></i> Selected Workers
+                                    <i class="bi bi-person-plus-fill me-1"></i> Selected
                                 </label>
                             </div>
                         </div>
 
                         <!-- Quick Search Box (Visible in All Active Workers mode for fast filtering on 100+ staff) -->
-                        <div class="col-md-4" id="allWorkersSearchWrap">
+                        <div class="col-md-3" id="allWorkersSearchWrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" id="quickWorkerSearch" placeholder=" ">
                                 <label class="form-label-joint">Search Worker Name / Code...</label>
@@ -487,6 +500,11 @@
                         $('#nms-loader-overlay').removeClass('active');
                     }
 
+                    if (xhr.status === 422 && xhr.responseJSON?.errors?.project_id) {
+                        $('#project_id').addClass('is-invalid');
+                        $('#project_id_error').text(xhr.responseJSON.errors.project_id[0]);
+                    }
+
                     let errorMsg = xhr.responseJSON?.message || 'Error saving attendance.';
                     if (typeof showAlert === 'function') {
                         showAlert('danger', errorMsg);
@@ -501,6 +519,7 @@
         $('#clearBtn').on('click', function() {
             $('#addAttendanceForm')[0].reset();
             $('#attendance_date').val(maxDate);
+            $('#project_id').val('');
             $('#mode_all_workers').prop('checked', true);
             $('#quickWorkerSearch').val('');
             $('#allWorkersTable tbody tr.all-worker-row').show();

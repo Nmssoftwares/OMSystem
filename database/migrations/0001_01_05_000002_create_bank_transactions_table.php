@@ -12,6 +12,7 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('company_id')->index();
             $table->unsignedBigInteger('bank_account_id')->index();
+            $table->unsignedBigInteger('project_id')->nullable()->index();
             $table->enum('type', ['credit', 'debit'])->index();
             $table->string('source_module', 50)->nullable()->index(); // opening, project_payment, petty_cash, labour_salary, transfer, manual
             $table->unsignedBigInteger('reference_id')->nullable()->index();
@@ -26,6 +27,7 @@ return new class extends Migration
 
             $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('bank_account_id')->references('id')->on('bank_accounts')->onDelete('cascade');
+            $table->foreign('project_id')->references('id')->on('projects')->nullOnDelete();
             $table->foreign('created_by')->references('id')->on('users')->nullOnDelete();
         });
     }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\At;
 use App\Http\Controllers\Controller;
 use App\Models\AtAttendance;
 use App\Models\Company;
+use App\Models\Project;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -54,11 +55,19 @@ class AttendanceController extends Controller
         return $parsed;
     }
 
+    private function getCompanyProjects(int $companyId)
+    {
+        return Project::where('company_id', $companyId)
+            ->orderBy('project_name')
+            ->get();
+    }
+
     /**
      * View page: Date-wise attendance list (last 30 days up to today).
      */
     public function index(Request $request)
     {
+        $companyId = auth()->user()->company_id;
         [$minDate, $maxDate] = $this->allowedDateBounds();
         $selectedDate = $this->resolveValidDate($request->query('date'));
 
@@ -68,6 +77,7 @@ class AttendanceController extends Controller
             'maxDate'      => $maxDate,
             'selectedDate' => $selectedDate,
             'statusMeta'   => AtAttendance::STATUS_META,
+            'projects'     => $this->getCompanyProjects($companyId),
         ];
 
         return view('at.view_attendance', $data);
@@ -92,6 +102,7 @@ class AttendanceController extends Controller
 
         $statusFilter = $request->input('attendance_code');
         $roleFilter = $request->input('role');
+        $projectFilter = $request->input('project_id');
 
         // Includes active employees (role = 3) and admins (role = 2) of this company
         $query = AtAttendance::query()
@@ -102,17 +113,29 @@ class AttendanceController extends Controller
                     ->where('emp.status', '=', 1);
             })
             ->leftJoin('users as marker', 'marker.id', '=', 'at_attendances.marked_by')
+            ->leftJoin('projects as proj', function ($join) use ($companyId) {
+                $join->on('proj.id', '=', 'at_attendances.project_id')
+                    ->where('proj.company_id', '=', $companyId);
+            })
             ->where('at_attendances.company_id', $companyId)
             ->whereDate('at_attendances.attendance_date', $date)
             ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
-                $q->where('at_attendances.attendance_code', (int) $statusFilter);
+                $q->where('at_attendances.attendance_code', (int)$statusFilter);
             })
             ->when(in_array((int) $roleFilter, [self::ADMIN_ROLE, self::EMPLOYEE_ROLE], true), function ($q) use ($roleFilter) {
-                $q->where('emp.role', (int) $roleFilter);
+                $q->where('emp.role', (int)$roleFilter);
+            })
+            ->when($projectFilter !== null && $projectFilter !== '', function ($q) use ($projectFilter) {
+                if ($projectFilter === 'none') {
+                    $q->whereNull('at_attendances.project_id');
+                } else {
+                    $q->where('at_attendances.project_id', (int)$projectFilter);
+                }
             })
             ->select([
                 'at_attendances.id',
                 'at_attendances.user_id',
+                'at_attendances.project_id',
                 'at_attendances.attendance_date',
                 'at_attendances.attendance_code',
                 'at_attendances.day_units',
@@ -122,6 +145,7 @@ class AttendanceController extends Controller
                 'emp.employee_code',
                 'emp.designation',
                 'emp.role as emp_role',
+                'proj.project_name',
                 'marker.first_name as marker_first_name',
                 'marker.last_name as marker_last_name',
             ]);
@@ -132,7 +156,7 @@ class AttendanceController extends Controller
             ->addIndexColumn()
             ->filterColumn('employee_name', function ($q, $keyword) {
                 $q->where(function ($sub) use ($keyword) {
-                    $sub->where('emp.first_name', 'like', "%{$keyword}%")
+                    $sub->where('emp.first_name', 'like', "\%{$keyword}%")
                         ->orWhere('emp.last_name', 'like', "%{$keyword}%")
                         ->orWhere('emp.employee_code', 'like', "%{$keyword}%")
                         ->orWhere('emp.designation', 'like', "%{$keyword}%");
@@ -143,7 +167,7 @@ class AttendanceController extends Controller
                 $code = $row->employee_code
                     ? '<span class="badge bg-light text-dark border me-1">' . e($row->employee_code) . '</span>'
                     : '';
-                $roleBadge = (int) $row->emp_role === self::ADMIN_ROLE
+                $roleBadge = (int)$row->emp_role === self::ADMIN_ROLE
                     ? '<span class="badge bg-info-subtle text-info border ms-1">Admin</span>'
                     : '';
                 $desig = $row->designation
@@ -152,11 +176,16 @@ class AttendanceController extends Controller
 
                 return '<div class="fw-bold text-dark">' . $code . e($name ?: 'N/A') . $roleBadge . '</div>' . $desig;
             })
+            ->addColumn('project_name', function ($row) {
+                return !empty($row->project_name)
+                    ? '<span class="badge bg-secondary-subtle text-dark border">' . e($row->project_name) . '</span>'
+                    : '<span class="text-muted">-</span>';
+            })
             ->addColumn('formatted_date', function ($row) {
                 return $row->attendance_date ? Carbon::parse($row->attendance_date)->format('d-M-Y') : '-';
             })
             ->addColumn('status_badge', function ($row) use ($statusMeta) {
-                $meta = $statusMeta[(int) $row->attendance_code] ?? [
+                $meta = $statusMeta[(int)$row->attendance_code] ?? [
                     'label' => 'Unknown',
                     'badge' => 'secondary',
                 ];
@@ -183,7 +212,7 @@ class AttendanceController extends Controller
 
                 return $html;
             })
-            ->rawColumns(['employee_name', 'status_badge', 'day_units_col', 'action'])
+            ->rawColumns(['employee_name', 'project_name', 'status_badge', 'day_units_col', 'action'])
             ->make(true);
     }
 
@@ -215,7 +244,7 @@ class AttendanceController extends Controller
 
         $workerOptionItems = $selectableUsers->map(function ($u) {
             $uName = trim(($u->first_name ?? '') . ' ' . ($u->last_name ?? ''));
-            $roleTag = (int) $u->role === self::ADMIN_ROLE ? ' [Admin]' : '';
+            $roleTag = (int)$u->role === self::ADMIN_ROLE ? ' [Admin]' : '';
             $metaTag = !empty($u->employee_code)
                 ? ' (' . $u->employee_code . ')'
                 : (!empty($u->phone) ? ' (' . $u->phone . ')' : '');
@@ -231,7 +260,7 @@ class AttendanceController extends Controller
                 'code'     => (int) $code,
                 'label'    => $meta['label'],
                 'units'    => number_format((float) $meta['units'], 1),
-                'selected' => (int) $code === AtAttendance::CODE_PRESENT,
+                'selected' => (int)$code === AtAttendance::CODE_PRESENT,
             ];
         })->values();
 
@@ -244,6 +273,7 @@ class AttendanceController extends Controller
             'workerOptionItems' => $workerOptionItems,
             'statusOptionItems' => $statusOptionItems,
             'statusMeta'        => AtAttendance::STATUS_META,
+            'projects'          => $this->getCompanyProjects($companyId),
         ];
 
         return view('at.add_attendance', $data);
@@ -264,6 +294,13 @@ class AttendanceController extends Controller
 
         $validated = $request->validate([
             'attendance_date'           => ['required', 'date_format:Y-m-d', "after_or_equal:{$minDate}", "before_or_equal:{$maxDate}"],
+            'project_id'                => [
+                'nullable',
+                'integer',
+                Rule::exists('projects', 'id')->where(function ($q) use ($companyId) {
+                    $q->where('company_id', $companyId);
+                }),
+            ],
             'entries'                   => ['required', 'array', 'min:1'],
             'entries.*.user_id'         => ['required', 'integer'],
             'entries.*.attendance_code' => ['required', 'integer', Rule::in($validCodes)],
@@ -271,6 +308,7 @@ class AttendanceController extends Controller
         ]);
 
         $date = $validated['attendance_date'];
+        $projectId = !empty($validated['project_id']) ? (int) $validated['project_id'] : null;
         $markerId = auth()->id();
         $now = now();
 
@@ -295,6 +333,7 @@ class AttendanceController extends Controller
             $rows[] = [
                 'company_id'      => $companyId,
                 'user_id'         => $uid,
+                'project_id'      => $projectId,
                 'attendance_date' => $date,
                 'attendance_code' => $code,
                 'day_units'       => AtAttendance::unitsForCode($code),
@@ -317,7 +356,7 @@ class AttendanceController extends Controller
                 AtAttendance::upsert(
                     $rows,
                     ['company_id', 'attendance_date', 'user_id'],
-                    ['attendance_code', 'day_units', 'remarks', 'marked_by', 'updated_at']
+                    ['project_id', 'attendance_code', 'day_units', 'remarks', 'marked_by', 'updated_at']
                 );
             });
 
@@ -351,6 +390,7 @@ class AttendanceController extends Controller
             'maxDate'    => $maxDate,
             'attendance' => $attendance,
             'statusMeta' => AtAttendance::STATUS_META,
+            'projects'   => $this->getCompanyProjects($companyId),
         ];
 
         return view('at.edit_attendance', $data);
@@ -368,6 +408,13 @@ class AttendanceController extends Controller
         $attendance = AtAttendance::where('company_id', $companyId)->findOrFail($id);
 
         $validated = $request->validate([
+            'project_id'      => [
+                'nullable',
+                'integer',
+                Rule::exists('projects', 'id')->where(function ($q) use ($companyId) {
+                    $q->where('company_id', $companyId);
+                }),
+            ],
             'attendance_code' => ['required', 'integer', Rule::in($validCodes)],
             'remarks'         => ['nullable', 'string', 'max:255'],
         ]);
@@ -382,9 +429,13 @@ class AttendanceController extends Controller
 
         $code = (int) $validated['attendance_code'];
         $remark = isset($validated['remarks']) ? trim((string) $validated['remarks']) : null;
+        $projectId = array_key_exists('project_id', $validated)
+            ? (!empty($validated['project_id']) ? (int) $validated['project_id'] : null)
+            : $attendance->project_id;
 
         try {
             $attendance->update([
+                'project_id'      => $projectId,
                 'attendance_code' => $code,
                 'day_units'       => AtAttendance::unitsForCode($code),
                 'remarks'         => $remark !== '' ? $remark : null,
@@ -435,6 +486,7 @@ class AttendanceController extends Controller
         $date = $this->resolveValidDate($request->query('date'));
         $statusFilter = $request->query('attendance_code');
         $roleFilter = $request->query('role');
+        $projectFilter = $request->query('project_id');
 
         $records = AtAttendance::query()
             ->join('users as emp', function ($join) use ($companyId) {
@@ -442,6 +494,10 @@ class AttendanceController extends Controller
                     ->where('emp.company_id', '=', $companyId)
                     ->whereIn('emp.role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
                     ->where('emp.status', '=', 1);
+            })
+            ->leftJoin('projects as proj', function ($join) use ($companyId) {
+                $join->on('proj.id', '=', 'at_attendances.project_id')
+                    ->where('proj.company_id', '=', $companyId);
             })
             ->where('at_attendances.company_id', $companyId)
             ->whereDate('at_attendances.attendance_date', $date)
@@ -451,12 +507,20 @@ class AttendanceController extends Controller
             ->when(in_array((int) $roleFilter, [self::ADMIN_ROLE, self::EMPLOYEE_ROLE], true), function ($q) use ($roleFilter) {
                 $q->where('emp.role', (int) $roleFilter);
             })
+            ->when($projectFilter !== null && $projectFilter !== '', function ($q) use ($projectFilter) {
+                if ($projectFilter === 'none') {
+                    $q->whereNull('at_attendances.project_id');
+                } else {
+                    $q->where('at_attendances.project_id', (int) $projectFilter);
+                }
+            })
             ->select([
                 'emp.first_name',
                 'emp.last_name',
                 'emp.employee_code',
                 'emp.designation',
                 'emp.role as emp_role',
+                'proj.project_name',
                 'at_attendances.attendance_code',
                 'at_attendances.day_units',
                 'at_attendances.remarks',
@@ -482,6 +546,7 @@ class AttendanceController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $date = $this->resolveValidDate($request->query('date'));
+        $projectFilter = $request->query('project_id');
 
         $records = AtAttendance::query()
             ->join('users as emp', function ($join) use ($companyId) {
@@ -490,14 +555,26 @@ class AttendanceController extends Controller
                     ->whereIn('emp.role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
                     ->where('emp.status', '=', 1);
             })
+            ->leftJoin('projects as proj', function ($join) use ($companyId) {
+                $join->on('proj.id', '=', 'at_attendances.project_id')
+                    ->where('proj.company_id', '=', $companyId);
+            })
             ->where('at_attendances.company_id', $companyId)
             ->whereDate('at_attendances.attendance_date', $date)
+            ->when($projectFilter !== null && $projectFilter !== '', function ($q) use ($projectFilter) {
+                if ($projectFilter === 'none') {
+                    $q->whereNull('at_attendances.project_id');
+                } else {
+                    $q->where('at_attendances.project_id', (int) $projectFilter);
+                }
+            })
             ->select([
                 'emp.first_name',
                 'emp.last_name',
                 'emp.employee_code',
                 'emp.designation',
                 'emp.role as emp_role',
+                'proj.project_name',
                 'at_attendances.attendance_date',
                 'at_attendances.attendance_code',
                 'at_attendances.day_units',
@@ -513,7 +590,7 @@ class AttendanceController extends Controller
             $handle = fopen('php://output', 'w');
             fprintf($handle, chr(0xEF) . chr(0xBB) . chr(0xBF));
 
-            fputcsv($handle, ['#', 'Code', 'Name', 'Type', 'Designation', 'Date', 'Status', 'Day Units', 'Remarks']);
+            fputcsv($handle, ['#', 'Code', 'Name', 'Type', 'Designation', 'Project / Site', 'Date', 'Status', 'Day Units', 'Remarks']);
 
             $totalUnits = 0;
             foreach ($records as $index => $row) {
@@ -531,6 +608,7 @@ class AttendanceController extends Controller
                     $fullName ?: 'N/A',
                     $type,
                     $row->designation ?: '-',
+                    $row->project_name ?: '-',
                     $formattedDate,
                     $label,
                     number_format($units, 1),
@@ -538,7 +616,7 @@ class AttendanceController extends Controller
                 ]);
             }
 
-            fputcsv($handle, ['', '', '', '', '', '', 'Total Day Units', number_format($totalUnits, 1), '']);
+            fputcsv($handle, ['', '', '', '', '', '', '', 'Total Day Units', number_format($totalUnits, 1), '']);
             fclose($handle);
         }, $filename, [
             'Content-Type' => 'text/csv; charset=UTF-8',
