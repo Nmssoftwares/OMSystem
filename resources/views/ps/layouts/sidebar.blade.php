@@ -13,12 +13,6 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('ps.projects.create') ? '' : 'collapsed' }}" href="{{ route('ps.projects.create') }}">
-                <i class="bi bi-plus-square-fill"></i>
-                <span>Add Project</span>
-            </a>
-        </li>
-        <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('ps.projects.index') ? '' : 'collapsed' }}" href="{{ route('ps.projects.index') }}">
                 <i class="bi bi-buildings-fill"></i>
                 <span>View Projects</span>

@@ -24,6 +24,7 @@
         </div>
     </div>
 </section>
+
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
@@ -44,6 +45,10 @@
     </div>
 </div>
 
+<!-- Floating Bottom-Right Add Button -->
+<a href="{{ route('ps.projects.create') }}" title="Add New Project" class="floating-action-btn">
+    <i class="bi bi-plus-lg"></i>
+</a>
 @endsection
 
 @section('scripts')
@@ -63,7 +68,7 @@
                 text: 'Excel',
                 className: 'buttons-excel dt-button',
                 exportOptions: {
-                    columns: [0, 1, 2, 3],
+                    columns: [0, 1, 2, 3, 4],
                     format: {
                         body: function(data, row, column, node) {
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -74,7 +79,6 @@
                 text: 'PDF',
                 className: 'buttons-pdf dt-button',
                 action: function(e, dt, node, config) {
-                    let role = "{{ $role ?? 3 }}";
                     window.location.href = "{{ route('ps.projects.export.pdf') }}";
                 }
             }],
@@ -191,7 +195,7 @@
                 },
                 error: function(xhr) {
                     $('#nms-loader-overlay').removeClass('active');
-                    toggle.prop('checked', !status); // Revert switch if error
+                    toggle.prop('checked', !status);
                     alert(xhr.responseJSON?.message || 'Error updating status.');
                 }
             });
