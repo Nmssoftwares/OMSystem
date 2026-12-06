@@ -15,7 +15,7 @@ class SuperAdminMiddleware
     */
    public function handle(Request $request, Closure $next): Response
    {
-      if (Auth::check() && Auth::user()->isSuperAdmin()) {
+      if (Auth::check() && (int) Auth::user()->role === User::ROLE_SUPER_ADMIN) {
          return $next($request);
       }
 

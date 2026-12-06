@@ -13,6 +13,7 @@
                         <th>Admin Name</th>
                         <th>Admin Email</th>
                         <th class="text-center">Admin Phone</th>
+                        <th class="text-center">Total Users</th>
                         <th class="text-center">Status</th>
                         <th class="text-center">Actions</th>
                      </tr>
@@ -123,7 +124,7 @@
             text: 'Excel',
             className: 'buttons-excel dt-button',
             exportOptions: {
-               columns: [0, 1, 2, 3, 4],
+               columns: [0, 1, 2, 3, 4, 5],
                format: {
                   body: function(data, row, column, node) {
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -138,7 +139,7 @@
             }
          }],
          columnDefs: [{
-            targets: [3, 4, 5],
+            targets: [3, 4, 5, 6],
             className: 'text-center'
          }],
          columns: [{
@@ -156,6 +157,11 @@
             {
                data: 'admin_phone',
                name: 'users.phone'
+            },
+            {
+               data: 'users_count',
+               name: 'users_count',
+               searchable: false
             },
             {
                data: 'status_badge',

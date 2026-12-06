@@ -9,9 +9,10 @@
     <thead>
         <tr>
             <th width="5%">#</th>
-            <th width="35%">Company Details</th>
-            <th width="25%">Admin Name</th>
+            <th width="30%">Company Details</th>
+            <th width="20%">Admin Name</th>
             <th width="25%">Admin Email</th>
+            <th width="10%" style="text-align: center;">Total Users</th>
             <th width="10%" style="text-align: center;">Status</th>
         </tr>
     </thead>
@@ -31,6 +32,7 @@
             </td>
             <td>{{ $admin ? $admin->first_name . ' ' . $admin->last_name : 'No Admin' }}</td>
             <td>{{ $admin ? $admin->email : '-' }}</td>
+            <td style="text-align: center;">{{ number_format((int) $company->users_count) }}</td>
             <td style="text-align: center;">
                 @if((int)$company->status === 1)
                 <span style="color: #065f46; font-weight: bold;">Active</span>
@@ -41,7 +43,7 @@
         </tr>
         @empty
         <tr>
-            <td colspan="5" style="text-align: center; color: #777; padding: 20px;">No companies found.</td>
+            <td colspan="6" style="text-align: center; color: #777; padding: 20px;">No companies found.</td>
         </tr>
         @endforelse
     </tbody>
