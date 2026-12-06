@@ -373,3 +373,37 @@
       }
    }
 </style>
+<style>
+   html[data-theme="dark"] .sa-metric-card,
+   html[data-theme="dark"] .erp-group-box,
+   html[data-theme="dark"] .erp-group-body,
+   html[data-theme="dark"] .erp-module-tile {
+      color: #e2e8f0 !important;
+      background-color: #1b2838 !important;
+      border-color: #36475b !important;
+   }
+
+   html[data-theme="dark"] .erp-module-tile:hover {
+      background-color: #22344a !important;
+   }
+
+   html[data-theme="dark"] .sa-metric-val,
+   html[data-theme="dark"] .sa-workspace-title,
+   html[data-theme="dark"] .erp-tile-label {
+      color: #edf4fb !important;
+   }
+
+   html[data-theme="dark"] .sa-metric-lbl,
+   html[data-theme="dark"] .erp-tile-code {
+      color: #a6b4c6 !important;
+   }
+
+   html[data-theme="dark"] .erp-icon-wrapper {
+      background: linear-gradient(145deg, #26384d 0%, color-mix(in srgb, var(--module-icon-bg) 50%, #1b2838) 100%);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 3px 8px color-mix(in srgb, var(--module-accent) 18%, transparent);
+   }
+
+   html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
+      background: linear-gradient(145deg, #30445b 0%, color-mix(in srgb, var(--module-icon-hover-bg) 55%, #1b2838) 100%);
+   }
+</style>

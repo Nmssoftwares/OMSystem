@@ -8,8 +8,10 @@
       (function() {
          try {
             var t = localStorage.getItem('omsystem-theme') || 'light';
+            if (t !== 'dark' && t !== 'light') t = 'light';
             document.documentElement.setAttribute('data-theme', t);
             document.documentElement.setAttribute('data-bs-theme', t);
+            document.documentElement.style.colorScheme = t;
          } catch (e) {}
       })();
    </script>
@@ -33,7 +35,7 @@
    <link rel="icon" type="image/x-icon" href="/favicon.ico">
 
    <!-- Universal Custom Enterprise CSS -->
-   <link href="{{ asset('assets/css/custom.css') }}?v=1" rel="stylesheet">
+   <link href="{{ asset('assets/css/custom.css') }}?v=3" rel="stylesheet">
 
    @yield('styles')
 </head>
@@ -64,7 +66,7 @@
    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
    
    <!-- Sidebar Toggle Script -->
-   <script src="{{ asset('assets/js/custom.js') }}?v=1"></script>
+   <script src="{{ asset('assets/js/custom.js') }}?v=3"></script>
    @yield('scripts')
 </body>
 

@@ -1,5 +1,5 @@
 <aside id="sidebar" class="sidebar">
-    <ul class="sidebar-nav" id="sidebar-nav">
+    <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
         <li class="nav-item">
             <a class="nav-link {{ request()->query('tab') === 'home' && request()->routeIs('superadmin.dashboard', 'um.dashboard') ? '' : 'collapsed' }}" href="{{ (int) auth()->user()->role === \App\Models\User::ROLE_SUPER_ADMIN ? route('superadmin.dashboard', ['tab' => 'home']) : route('um.dashboard', ['tab' => 'home']) }}">
                 <i class="bi bi-house-door-fill"></i>
@@ -41,4 +41,5 @@
             </a>
         </li>
     </ul>
+    @include('shared.theme_toggle')
 </aside>
