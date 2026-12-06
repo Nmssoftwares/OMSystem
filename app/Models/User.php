@@ -6,6 +6,7 @@ use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 class User extends Authenticatable
 {
@@ -61,6 +62,18 @@ class User extends Authenticatable
     public function company()
     {
         return $this->belongsTo(Company::class, 'company_id');
+    }
+
+    public function assignedModules(): BelongsToMany
+    {
+        return $this->belongsToMany(Module::class, 'user_modules', 'user_id', 'module_id')
+            ->withPivot('company_id')
+            ->withTimestamps();
+    }
+
+    public function userModules()
+    {
+        return $this->hasMany(UserModule::class, 'user_id');
     }
 
     public function bankDetail()

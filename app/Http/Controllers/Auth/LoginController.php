@@ -118,7 +118,7 @@ class LoginController extends Controller
    {
       return match ((int) $user->role) {
          User::ROLE_SUPER_ADMIN   => url('/superadmin/dashboard'),
-         User::ROLE_COMPANY_ADMIN => url('/admin/dashboard'),
+         User::ROLE_COMPANY_ADMIN => route('admin.dashboard'),
          User::ROLE_USER          => url('/user/dashboard'),
          default                  => url('/'),
       };

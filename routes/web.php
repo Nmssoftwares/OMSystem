@@ -21,13 +21,14 @@ Route::middleware([''])->group(function () {
 | Core System & Role-Based Routes
 |--------------------------------------------------------------------------
 */
-Route::middleware(['auth'])->prefix('superadmin')->name('superadmin.')->group(base_path('routes/modules/superadmin.php'));
-Route::middleware(['auth'])->prefix('um')->name('um.')->group(base_path('routes/modules/um.php'));
-Route::middleware(['auth'])->prefix('ps')->name('ps.')->group(base_path('routes/modules/ps.php'));
-Route::middleware(['auth'])->prefix('pc')->name('pc.')->group(base_path('routes/modules/pc.php'));
-Route::middleware(['auth'])->prefix('ba')->name('ba.')->group(base_path('routes/modules/ba.php'));
-Route::middleware(['auth'])->prefix('at')->name('at.')->group(base_path('routes/modules/at.php'));
-Route::middleware(['auth'])->prefix('pr')->name('pr.')->group(base_path('routes/modules/pr.php'));
+Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmin.')->group(base_path('routes/modules/superadmin.php'));
+Route::middleware(['auth', 'role:2'])->prefix('admin')->name('admin.')->group(base_path('routes/modules/admin.php'));
+Route::middleware(['auth', 'module:UM'])->prefix('um')->name('um.')->group(base_path('routes/modules/um.php'));
+Route::middleware(['auth', 'module:PS'])->prefix('ps')->name('ps.')->group(base_path('routes/modules/ps.php'));
+Route::middleware(['auth', 'module:PC'])->prefix('pc')->name('pc.')->group(base_path('routes/modules/pc.php'));
+Route::middleware(['auth', 'module:BA'])->prefix('ba')->name('ba.')->group(base_path('routes/modules/ba.php'));
+Route::middleware(['auth', 'module:AT'])->prefix('at')->name('at.')->group(base_path('routes/modules/at.php'));
+Route::middleware(['auth', 'module:PR'])->prefix('pr')->name('pr.')->group(base_path('routes/modules/pr.php'));
 
 Route::get('/language/{lang}', function ($lang) {
    if (in_array($lang, ['en', 'hi', 'gu'])) {

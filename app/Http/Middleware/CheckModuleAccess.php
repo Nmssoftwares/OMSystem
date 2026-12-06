@@ -26,9 +26,13 @@ class CheckModuleAccess
 
         $user = Auth::user();
 
-        // 2. SuperAdmin (Role 1) universal bypass
-        if (method_exists($user, 'isSuperAdmin') ? $user->isSuperAdmin() : (int) $user->role === 1) {
+        // Super Admins bypass company and individual module assignments.
+        if ((int) $user->role === User::ROLE_SUPER_ADMIN) {
             return $next($request);
+        }
+
+        if (!in_array((int) $user->role, [User::ROLE_COMPANY_ADMIN, User::ROLE_USER], true)) {
+            return $this->denyAccess($request, $moduleShortName, 'Your account does not have module access.');
         }
 
         $companyId = $user->company_id;
@@ -46,12 +50,7 @@ class CheckModuleAccess
             return $this->denyAccess($request, $moduleShortName, "The '{$moduleShortName}' module is not subscribed or is inactive for your organization.");
         }
 
-        // 4. Company Admin (Role 2) has access to all company subscribed modules
-        if ((int) $user->role === 2) {
-            return $next($request);
-        }
-
-        // 5. Step 2: Verify User-Specific Permission (Role 3 & Role 4 via user_modules)
+        // Company Admins and employees must both have an individual assignment.
         $userHasPermission = DB::table('user_modules')
             ->join('modules', 'user_modules.module_id', '=', 'modules.id')
             ->where('user_modules.company_id', $companyId)

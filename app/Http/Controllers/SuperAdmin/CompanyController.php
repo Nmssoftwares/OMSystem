@@ -1,12 +1,13 @@
 <?php
 
-namespace App\Http\Controllers\Superadmin;
+namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssignModule;
 use App\Models\Company;
 use App\Models\Module;
 use App\Models\User;
+use App\Models\UserModule;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -27,7 +28,8 @@ class CompanyController extends Controller
 
     public function datatable()
     {
-        $companies = Company::with(['users' => fn($q) => $q->where('role', 2), 'assignModules.module']);
+        $companies = Company::withCount('users')
+            ->with(['users' => fn($q) => $q->where('role', 2), 'assignModules.module']);
 
         return DataTables::of($companies)
             ->addColumn('company_info', function ($row) {
@@ -58,6 +60,7 @@ class CompanyController extends Controller
             ->addColumn('admin_name', fn($row) => optional($row->users->first())->first_name ? e($row->users->first()->first_name . ' ' . $row->users->first()->last_name) : '<span class="text-muted small">No Admin</span>')
             ->addColumn('admin_email', fn($row) => optional($row->users->first())->email ? e($row->users->first()->email) : '-')
             ->addColumn('admin_phone', fn($row) => optional($row->users->first())->phone ? e($row->users->first()->phone) : '-')
+            ->editColumn('users_count', fn($row) => '<span class="badge bg-primary-subtle text-primary border">' . number_format((int) $row->users_count) . '</span>')
             ->addColumn('status_badge', fn($row) => (int)$row->status === 1 ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>')
             ->addColumn('action', function ($row) {
                 $adminId = optional($row->users->first())->id;
@@ -73,13 +76,15 @@ class CompanyController extends Controller
                 $html .= '</div>';
                 return $html;
             })
-            ->rawColumns(['company_info', 'admin_name', 'status_badge', 'action'])
+            ->rawColumns(['company_info', 'admin_name', 'users_count', 'status_badge', 'action'])
             ->make(true);
     }
 
     public function exportPdf()
     {
-        $companies = Company::with(['users' => fn($q) => $q->where('role', 2)])->get();
+        $companies = Company::withCount('users')
+            ->with(['users' => fn($q) => $q->where('role', 2)])
+            ->get();
         $currentCompany = Auth::check() && Auth::user()->company_id ? Company::find(Auth::user()->company_id) : null;
 
         $data = [
@@ -169,7 +174,7 @@ class CompanyController extends Controller
                 'status'          => 1,
             ]);
 
-            User::create([
+            $admin = User::create([
                 'first_name'    => $request->first_name,
                 'last_name'     => $request->last_name,
                 'employee_code' => $request->employee_code,
@@ -185,6 +190,14 @@ class CompanyController extends Controller
                 'status'        => 1,
                 'phone'         => $request->phone,
             ]);
+
+            foreach ($request->modules as $moduleId) {
+                UserModule::create([
+                    'company_id' => $company->id,
+                    'user_id'    => $admin->id,
+                    'module_id'  => $moduleId,
+                ]);
+            }
 
             foreach ($request->modules as $moduleId) {
                 AssignModule::create([
