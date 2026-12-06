@@ -2,16 +2,6 @@
 
 @section('content')
 <section class="section">
-    <div class="row g-3 mb-3">
-        <div class="col-12">
-            <div class="card-soft p-3 bg-white shadow-sm d-flex justify-content-end" style="border-radius: 12px;">
-                <button type="button" class="btn btn-sm px-3" style="background-color: #334e68; color: #fff; border-radius: 6px; font-weight: 600;" data-bs-toggle="modal" data-bs-target="#issueAssetModal">
-                    <i class="bi bi-plus-lg me-1"></i> Issue Asset
-                </button>
-            </div>
-        </div>
-    </div>
-
     <div class="row">
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
@@ -238,6 +228,10 @@
         </div>
     </div>
 </div>
+
+<button type="button" title="Issue Asset" aria-label="Issue Asset" class="floating-action-btn floating-btn-add border-0" data-bs-toggle="modal" data-bs-target="#issueAssetModal">
+    <i class="bi bi-plus-lg" aria-hidden="true"></i>
+</button>
 @endsection
 
 @section('scripts')

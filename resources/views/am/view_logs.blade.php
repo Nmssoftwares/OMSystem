@@ -45,13 +45,14 @@
         const logsTable = $('#logsTable').DataTable({
             processing: true,
             serverSide: true,
+            lengthChange: false,
             ajax: {
                 url: "{{ route('am.logs.datatable') }}",
                 data: function(d) {
                     d.action_type = $('#filter_action_type').val();
                 }
             },
-            dom: '<"d-flex flex-wrap align-items-start column-gap-3 pe-3"Bl<"ms-sm-auto"f>>rtip',
+            dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
             buttons: [{
                 text: 'PDF',
                 className: 'buttons-pdf dt-button',
