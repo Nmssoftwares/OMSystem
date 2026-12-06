@@ -1,5 +1,5 @@
 <aside id="sidebar" class="sidebar">
-   <ul class="sidebar-nav" id="sidebar-nav">
+   <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
       <li class="nav-item">
          <a class="nav-link {{ request()->routeIs('admin.home') ? '' : 'collapsed' }}" href="{{ route('admin.home') }}">
             <i class="bi bi-house-door-fill"></i><span>Home</span>
@@ -21,4 +21,5 @@
          </a>
       </li>
    </ul>
+   @include('shared.theme_toggle')
 </aside>

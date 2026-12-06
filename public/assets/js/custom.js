@@ -23,6 +23,34 @@ $('.toggle-sidebar-btn').on('click', function (e) {
     $('body').toggleClass('toggle-sidebar');
 });
 
+function applyOmsTheme(theme) {
+    const selectedTheme = theme === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+    root.setAttribute('data-theme', selectedTheme);
+    root.setAttribute('data-bs-theme', selectedTheme);
+    root.style.colorScheme = selectedTheme;
+
+    try {
+        localStorage.setItem('omsystem-theme', selectedTheme);
+    } catch (error) {}
+
+    const toggle = document.getElementById('sidebarThemeToggle');
+    if (toggle) {
+        toggle.querySelectorAll('.sidebar-theme-choice').forEach(function (choice) {
+            choice.setAttribute('aria-pressed', String(choice.dataset.themeChoice === selectedTheme));
+        });
+    }
+}
+
+$(function () {
+    const currentTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    applyOmsTheme(currentTheme);
+
+    $(document).on('click', '#sidebarThemeToggle .sidebar-theme-choice', function () {
+        applyOmsTheme(this.dataset.themeChoice);
+    });
+});
+
 $(document).on('keydown paste', '.no-type-date', function (e) {
     if (e.key === 'Tab' || e.key === 'Escape') {
         return;
