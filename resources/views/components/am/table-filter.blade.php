@@ -10,7 +10,6 @@
     </button>
     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
         {{ $slot }}
-        <button type="button" class="btn btn-sm btn-outline-secondary mt-3" data-filter-reset disabled>Reset</button>
     </div>
 </div>
 
@@ -21,7 +20,6 @@
         const menu = filter.querySelector('.custom-edge-dropdown');
         const fields = Array.from(menu.querySelectorAll('select'));
         const indicator = filter.querySelector('[data-filter-indicator]');
-        const reset = menu.querySelector('[data-filter-reset]');
         const label = toggle.getAttribute('aria-label');
 
         function setOpen(open) {
@@ -34,7 +32,6 @@
             toggle.classList.toggle('active', active);
             toggle.setAttribute('aria-label', active ? label + ' (filters active)' : label);
             indicator.hidden = !active;
-            reset.disabled = !active;
         }
 
         toggle.addEventListener('click', () => setOpen(!menu.classList.contains('show')));
@@ -50,11 +47,6 @@
             }
         });
         filter.addEventListener('change', syncActiveState);
-        reset.addEventListener('click', () => {
-            fields.forEach(field => { field.value = ''; });
-            fields[0].dispatchEvent(new Event('change', { bubbles: true }));
-            fields[0].focus();
-        });
 
         syncActiveState();
     });
