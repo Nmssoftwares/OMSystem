@@ -1,0 +1,156 @@
+@extends('am.layouts.app')
+
+@section('content')
+<section class="section">
+   <!-- Top Statistics Cards -->
+   <div class="row g-4 mb-4">
+      <!-- Total Asset Types / Stock Units -->
+      <div class="col-xxl-3 col-md-6">
+         <div class="card info-card sales-card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body">
+               <h5 class="card-title text-muted small text-uppercase fw-bold">Total Assets &amp; Units</h5>
+               <div class="d-flex align-items-center">
+                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-primary-subtle text-primary" style="width: 48px; height: 48px; font-size: 20px;">
+                     <i class="bi bi-tools"></i>
+                  </div>
+                  <div class="ps-3">
+                     <h4 class="fw-bold text-dark mb-0">{{ number_format($totalUnits ?? 0) }} <small class="text-muted fw-normal fs-6">units</small></h4>
+                     <span class="text-muted small pt-1">{{ number_format($totalAssetTypes ?? 0) }} machine / tool types</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Available in Store / Godown -->
+      <div class="col-xxl-3 col-md-6">
+         <div class="card info-card revenue-card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body">
+               <h5 class="card-title text-muted small text-uppercase fw-bold">Available in Store</h5>
+               <div class="d-flex align-items-center">
+                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-success-subtle text-success" style="width: 48px; height: 48px; font-size: 20px;">
+                     <i class="bi bi-box-seam-fill"></i>
+                  </div>
+                  <div class="ps-3">
+                     <h4 class="fw-bold text-dark mb-0">{{ number_format($availableUnits ?? 0) }}</h4>
+                     <span class="text-success small pt-1 fw-semibold">Ready to issue</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Currently Issued to Workers / Sites -->
+      <div class="col-xxl-3 col-md-6">
+         <div class="card info-card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body">
+               <h5 class="card-title text-muted small text-uppercase fw-bold">Issued / In Hand</h5>
+               <div class="d-flex align-items-center">
+                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-info-subtle text-info" style="width: 48px; height: 48px; font-size: 20px;">
+                     <i class="bi bi-person-badge-fill"></i>
+                  </div>
+                  <div class="ps-3">
+                     <h4 class="fw-bold text-dark mb-0">{{ number_format($issuedInHandUnits ?? 0) }}</h4>
+                     <span class="text-muted small pt-1">With {{ number_format($activeHoldersCount ?? 0) }} worker(s)</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+
+      <!-- Under Repair / Attention -->
+      <div class="col-xxl-3 col-md-6">
+         <div class="card info-card customers-card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body">
+               <h5 class="card-title text-muted small text-uppercase fw-bold">Under Repair</h5>
+               <div class="d-flex align-items-center">
+                  <div class="card-icon rounded-circle d-flex align-items-center justify-content-center bg-warning-subtle text-warning" style="width: 48px; height: 48px; font-size: 20px;">
+                     <i class="bi bi-wrench-adjustable-circle-fill"></i>
+                  </div>
+                  <div class="ps-3">
+                     <h4 class="fw-bold text-dark mb-0">{{ number_format($repairCount ?? 0) }}</h4>
+                     <span class="text-muted small pt-1">Assets marked for repair</span>
+                  </div>
+               </div>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <!-- Recent Asset Allocations Table Preview -->
+   <div class="row">
+      <div class="col-12">
+         <div class="card shadow-sm border-0 p-4" style="border-radius: 12px;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+               <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent Asset Allocations</h5>
+               <div class="d-flex flex-wrap gap-2">
+                  <a href="{{ route('am.assignments.index') }}" class="btn btn-sm px-3" style="background-color: #334e68; color: #fff; border-radius: 6px; font-weight: 600;">
+                     <i class="bi bi-plus-lg me-1"></i> Issue Asset
+                  </a>
+                  <a href="{{ route('am.assets.index') }}" class="btn btn-sm btn-outline-primary px-3" style="border-radius: 6px; font-weight: 600;">
+                     Assets Master
+                  </a>
+                  <a href="{{ route('am.logs.index') }}" class="btn btn-sm btn-outline-secondary px-3" style="border-radius: 6px; font-weight: 600;">
+                     History Logs
+                  </a>
+               </div>
+            </div>
+            <div class="table-responsive">
+               <table class="table table-hover align-middle">
+                  <thead class="table-light">
+                     <tr>
+                        <th>Asset / Machine</th>
+                        <th>Worker / Mason</th>
+                        <th>Project / Site</th>
+                        <th>Issue Date</th>
+                        <th class="text-center">Issued / Pending</th>
+                        <th>Status</th>
+                     </tr>
+                  </thead>
+                  <tbody>
+                     @forelse($recentAssignments ?? [] as $item)
+                     @php
+                     $meta = $statusMeta[$item->status] ?? ['label' => 'Issued', 'badge' => 'primary'];
+                     $fullName = trim(($item->user->first_name ?? '') . ' ' . ($item->user->last_name ?? ''));
+                     @endphp
+                     <tr>
+                        <td>
+                           <div class="fw-bold text-dark">
+                              @if(!empty($item->asset->asset_code))
+                              <span class="badge bg-light text-dark border me-1">{{ $item->asset->asset_code }}</span>
+                              @endif
+                              {{ $item->asset->asset_name ?? 'N/A' }}
+                           </div>
+                           @if(!empty($item->asset->category))
+                           <small class="text-muted">{{ $item->asset->category }}</small>
+                           @endif
+                        </td>
+                        <td>
+                           <div class="fw-semibold text-dark">{{ $fullName ?: 'N/A' }}</div>
+                           @if(!empty($item->user->designation))
+                           <small class="text-muted">{{ $item->user->designation }}</small>
+                           @endif
+                        </td>
+                        <td>{{ $item->project->project_name ?? 'General / Unassigned' }}</td>
+                        <td>{{ $item->issue_date ? $item->issue_date->format('d-M-Y') : '-' }}</td>
+                        <td class="text-center fw-bold">
+                           {{ (int) $item->issued_qty }}
+                           @if($item->pending_qty > 0)
+                           <small class="text-danger fw-normal">({{ $item->pending_qty }} in hand)</small>
+                           @endif
+                        </td>
+                        <td><span class="badge bg-{{ $meta['badge'] }}">{{ $meta['label'] }}</span></td>
+                     </tr>
+                     @empty
+                     <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No asset allocations found yet. Start by adding assets and issuing them to workers!</td>
+                     </tr>
+                     @endforelse
+                  </tbody>
+               </table>
+            </div>
+         </div>
+      </div>
+   </div>
+</section>
+@endsection
