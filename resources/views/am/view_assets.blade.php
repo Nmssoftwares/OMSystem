@@ -5,6 +5,22 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+                <x-am.table-filter label="Filter Assets">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_condition_status">Filter by Condition</label>
+                    <select class="form-select form-select-sm mb-2" id="filter_condition_status">
+                        <option value="">All Conditions</option>
+                        @foreach($conditionLabels as $value => $label)
+                        <option value="{{ $value }}">{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
+                    <select class="form-select form-select-sm" id="filter_status">
+                        <option value="">All Statuses</option>
+                        <option value="1">Active</option>
+                        <option value="0">Inactive</option>
+                    </select>
+                </x-am.table-filter>
+
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="assetsTable">
                         <thead>
@@ -253,9 +269,13 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ route('am.assets.datatable') }}"
+                url: "{{ route('am.assets.datatable') }}",
+                data: function(d) {
+                    d.condition_status = $('#filter_condition_status').val();
+                    d.status = $('#filter_status').val();
+                }
             },
-            dom: 'Bfrtip',
+            dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
             buttons: [{
                 extend: 'excel',
                 text: 'Excel',
@@ -308,6 +328,10 @@
                     searchable: false
                 }
             ]
+        });
+
+        $('#filter_condition_status, #filter_status').on('change', function() {
+            assetsTable.ajax.reload();
         });
 
         $('#addAssetForm').on('submit', function(e) {

@@ -2,31 +2,9 @@
 
 @section('content')
 <section class="section">
-    <!-- Filter Bar -->
     <div class="row g-3 mb-3">
         <div class="col-12">
-            <div class="card-soft p-3 bg-white shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-radius: 12px;">
-                <div class="d-flex flex-wrap gap-2">
-                    <select class="form-select form-select-sm" id="filter_user_id" style="min-width: 200px;">
-                        <option value="">All Workers / Masons</option>
-                        @foreach($workers ?? [] as $w)
-                        <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
-                        @endforeach
-                    </select>
-                    <select class="form-select form-select-sm" id="filter_project_id" style="min-width: 190px;">
-                        <option value="">All Sites / Projects</option>
-                        <option value="none">General (No Site)</option>
-                        @foreach($projects ?? [] as $p)
-                        <option value="{{ $p->id }}">{{ $p->project_name }}</option>
-                        @endforeach
-                    </select>
-                    <select class="form-select form-select-sm" id="filter_status" style="min-width: 170px;">
-                        <option value="">All Statuses</option>
-                        @foreach($statusMeta ?? [] as $k => $m)
-                        <option value="{{ $k }}">{{ $m['label'] }}</option>
-                        @endforeach
-                    </select>
-                </div>
+            <div class="card-soft p-3 bg-white shadow-sm d-flex justify-content-end" style="border-radius: 12px;">
                 <button type="button" class="btn btn-sm px-3" style="background-color: #334e68; color: #fff; border-radius: 6px; font-weight: 600;" data-bs-toggle="modal" data-bs-target="#issueAssetModal">
                     <i class="bi bi-plus-lg me-1"></i> Issue Asset
                 </button>
@@ -37,6 +15,31 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+                <x-am.table-filter label="Filter Assignments">
+                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_user_id">Filter by Worker / Mason</label>
+                    <select class="form-select form-select-sm mb-2" id="filter_user_id">
+                        <option value="">All Workers / Masons</option>
+                        @foreach($workers ?? [] as $w)
+                        <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
+                        @endforeach
+                    </select>
+                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_project_id">Filter by Project / Site</label>
+                    <select class="form-select form-select-sm mb-2" id="filter_project_id">
+                        <option value="">All Sites / Projects</option>
+                        <option value="none">General (No Site)</option>
+                        @foreach($projects ?? [] as $p)
+                        <option value="{{ $p->id }}">{{ $p->project_name }}</option>
+                        @endforeach
+                    </select>
+                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
+                    <select class="form-select form-select-sm" id="filter_status">
+                        <option value="">All Statuses</option>
+                        @foreach($statusMeta ?? [] as $k => $m)
+                        <option value="{{ $k }}">{{ $m['label'] }}</option>
+                        @endforeach
+                    </select>
+                </x-am.table-filter>
+
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="assignmentsTable">
                         <thead>
@@ -253,7 +256,7 @@
                     d.status = $('#filter_status').val();
                 }
             },
-            dom: 'Bfrtip',
+            dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
             buttons: [{
                 extend: 'excel',
                 text: 'Excel',
