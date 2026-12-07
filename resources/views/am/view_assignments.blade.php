@@ -54,7 +54,7 @@
 <div class="modal fade" id="issueAssetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <form id="issueAssetForm">
+            <form id="issueAssetForm" novalidate>
                 @csrf
                 <div class="modal-header bg-light">
                     <h5 class="modal-title fw-bold text-dark fs-6">
@@ -69,7 +69,7 @@
                             <select class="form-select form-select-sm" name="asset_id" required>
                                 <option value="">Choose asset...</option>
                                 @foreach($assets ?? [] as $a)
-                                <option value="{{ $a->id }}">
+                                <option value="{{ $a->id }}" data-available="{{ $a->available_qty }}">
                                     {{ $a->asset_name }} {{ $a->asset_code ? '(' . $a->asset_code . ')' : '' }} — Avail: {{ $a->available_qty }}
                                 </option>
                                 @endforeach
@@ -97,7 +97,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Quantity to Issue*</label>
-                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="issued_qty" value="1" required>
+                            <input type="number" min="1" max="100000" step="1" class="form-control form-control-sm" name="issued_qty" value="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Issue Date*</label>
@@ -109,7 +109,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" placeholder="Optional note">
+                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="Optional note">
                         </div>
                     </div>
                 </div>
@@ -126,7 +126,7 @@
 <div class="modal fade" id="returnAssetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <form id="returnAssetForm">
+            <form id="returnAssetForm" novalidate>
                 @csrf
                 <input type="hidden" id="ret_assignment_id">
                 <div class="modal-header bg-light">
@@ -159,7 +159,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks / Condition Note</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" placeholder="e.g. Motor fault, returned ok">
+                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="e.g. Motor fault, returned ok">
                         </div>
                     </div>
                 </div>
@@ -176,7 +176,7 @@
 <div class="modal fade" id="transferAssetModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <form id="transferAssetForm">
+            <form id="transferAssetForm" novalidate>
                 @csrf
                 <input type="hidden" id="trf_assignment_id">
                 <div class="modal-header bg-light">
@@ -216,7 +216,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" placeholder="Optional transfer note">
+                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="Optional transfer note">
                         </div>
                     </div>
                 </div>
@@ -235,6 +235,7 @@
 @endsection
 
 @section('scripts')
+@include('am.layouts.form_validation')
 <script>
     let assignmentsTable;
 
@@ -311,6 +312,20 @@
 
         $('#issueAssetForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
+
+            const fields = this.elements;
+            const available = Number(fields.asset_id.selectedOptions[0].dataset.available);
+            if (fields.issued_qty.valueAsNumber > available) {
+                amFormValidation.fieldError(fields.issued_qty, 'Only ' + available + ' unit(s) are available.');
+                fields.issued_qty.focus();
+                return;
+            }
+            if (fields.expected_return_date.value && fields.expected_return_date.valueAsNumber < fields.issue_date.valueAsNumber) {
+                amFormValidation.fieldError(fields.expected_return_date, 'The expected return date must be on or after the issue date.');
+                fields.expected_return_date.focus();
+                return;
+            }
             const btn = $('#saveIssueBtn');
             btn.prop('disabled', true).text('Issuing...');
 
@@ -327,7 +342,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Issue Asset');
-                    alert(xhr.responseJSON?.message || 'Error issuing asset.');
+                    amFormValidation.requestError(document.getElementById('issueAssetForm'), xhr, 'Error issuing asset.');
                 }
             });
         });
@@ -345,6 +360,18 @@
 
         $('#returnAssetForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
+
+            const fields = this.elements;
+            const total = fields.return_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
+            const pending = Number(fields.return_qty.max);
+            if (total === 0 || total > pending) {
+                amFormValidation.formError(this, total === 0
+                    ? 'Enter at least one unit across Returned, Damaged, or Lost.'
+                    : 'The combined quantity cannot exceed ' + pending + ' pending unit(s).');
+                fields.return_qty.focus();
+                return;
+            }
             const id = $('#ret_assignment_id').val();
             const btn = $('#confirmReturnBtn');
             btn.prop('disabled', true).text('Saving...');
@@ -361,13 +388,16 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Settlement');
-                    alert(xhr.responseJSON?.message || 'Error saving return.');
+                    amFormValidation.requestError(document.getElementById('returnAssetForm'), xhr, 'Error saving return.');
                 }
             });
         });
 
         $(document).on('click', '.transferAssetBtn', function() {
             const pending = parseInt($(this).data('pending'), 10) || 1;
+            const form = document.getElementById('transferAssetForm');
+            form.dataset.fromUser = this.dataset.user_id;
+            form.dataset.fromProject = this.dataset.project_id;
             $('#trf_assignment_id').val($(this).data('id'));
             $('#trfSubtitle').text($(this).data('asset') + ' (From: ' + $(this).data('holder') + ')');
             $('#trf_qty').val(1).attr('max', pending);
@@ -378,6 +408,14 @@
 
         $('#transferAssetForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
+
+            const fields = this.elements;
+            if (fields.to_user_id.value === this.dataset.fromUser && fields.to_project_id.value === this.dataset.fromProject) {
+                amFormValidation.formError(this, 'Select a different worker or site for transfer.');
+                fields.to_user_id.focus();
+                return;
+            }
             const id = $('#trf_assignment_id').val();
             const btn = $('#confirmTransferBtn');
             btn.prop('disabled', true).text('Transferring...');
@@ -394,13 +432,15 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Transfer');
-                    alert(xhr.responseJSON?.message || 'Error transferring asset.');
+                    amFormValidation.requestError(document.getElementById('transferAssetForm'), xhr, 'Error transferring asset.');
                 }
             });
         });
 
         $(document).on('click', '.deleteAssignmentBtn', function() {
             if (!confirm('Delete this assignment record?')) return;
+            const scope = document.getElementById('assignmentsTable').closest('.card-soft');
+            amFormValidation.clear(scope);
             const id = $(this).data('id');
             $.ajax({
                 url: "{{ url('am/assignments/delete') }}/" + id,
@@ -412,6 +452,9 @@
                 success: function(res) {
                     if (typeof showAlert === 'function') showAlert('success', res.message);
                     assignmentsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    amFormValidation.requestError(scope, xhr, 'Error deleting assignment.');
                 }
             });
         });

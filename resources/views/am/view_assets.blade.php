@@ -56,34 +56,31 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="asset_name" id="add_asset_name" placeholder=" " required>
+                                <input type="text" class="form-control" name="asset_name" id="add_asset_name" maxlength="150" placeholder=" " required>
                                 <label class="form-label-joint">Asset / Machine Name*</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="add_asset_name_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="asset_code" id="add_asset_code" placeholder=" ">
+                                <input type="text" class="form-control" name="asset_code" id="add_asset_code" maxlength="60" placeholder=" ">
                                 <label class="form-label-joint">Asset Code / Tag (e.g. GRN-01)</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="add_asset_code_error"></small>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="category" id="add_category" placeholder=" ">
+                                <input type="text" class="form-control" name="category" id="add_category" maxlength="80" placeholder=" ">
                                 <label class="form-label-joint">Category (e.g. Grinder, Drill)</label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" step="1" class="form-control" name="total_qty" id="add_total_qty" value="1" placeholder=" " required>
+                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="add_total_qty" value="1" placeholder=" " required>
                                 <label class="form-label-joint">Initial Quantity*</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="add_total_qty_error"></small>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" step="0.01" class="form-control" name="purchase_cost" id="add_purchase_cost" placeholder=" ">
+                                <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="add_purchase_cost" placeholder=" ">
                                 <label class="form-label-joint">Purchase Cost (&#8377;)</label>
                             </div>
                         </div>
@@ -108,7 +105,7 @@
                         </div>
                         <div class="col-12">
                             <div class="input-floating-wrap">
-                                <textarea class="form-control" name="notes" id="add_notes" rows="2" placeholder=" "></textarea>
+                                <textarea class="form-control" name="notes" id="add_notes" maxlength="1000" rows="2" placeholder=" "></textarea>
                                 <label class="form-label-joint">Notes / Remarks</label>
                             </div>
                         </div>
@@ -141,32 +138,31 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="asset_name" id="edit_asset_name" placeholder=" " required>
+                                <input type="text" class="form-control" name="asset_name" id="edit_asset_name" maxlength="150" placeholder=" " required>
                                 <label class="form-label-joint">Asset / Machine Name*</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="edit_asset_name_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="asset_code" id="edit_asset_code" placeholder=" ">
+                                <input type="text" class="form-control" name="asset_code" id="edit_asset_code" maxlength="60" placeholder=" ">
                                 <label class="form-label-joint">Asset Code / Tag</label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="category" id="edit_category" placeholder=" ">
+                                <input type="text" class="form-control" name="category" id="edit_category" maxlength="80" placeholder=" ">
                                 <label class="form-label-joint">Category</label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" step="1" class="form-control" name="total_qty" id="edit_total_qty" placeholder=" " required>
+                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="edit_total_qty" placeholder=" " required>
                                 <label class="form-label-joint">Total Quantity*</label>
                             </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" step="0.01" class="form-control" name="purchase_cost" id="edit_purchase_cost" placeholder=" ">
+                                <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="edit_purchase_cost" placeholder=" ">
                                 <label class="form-label-joint">Purchase Cost (&#8377;)</label>
                             </div>
                         </div>
@@ -191,7 +187,7 @@
                         </div>
                         <div class="col-12">
                             <div class="input-floating-wrap">
-                                <textarea class="form-control" name="notes" id="edit_notes" rows="2" placeholder=" "></textarea>
+                                <textarea class="form-control" name="notes" id="edit_notes" maxlength="1000" rows="2" placeholder=" "></textarea>
                                 <label class="form-label-joint">Notes / Remarks</label>
                             </div>
                         </div>
@@ -210,7 +206,7 @@
 <div class="modal fade" id="addStockModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <form id="addStockForm">
+            <form id="addStockForm" novalidate>
                 @csrf
                 <input type="hidden" id="stock_asset_id">
                 <div class="modal-body p-4">
@@ -218,11 +214,11 @@
                     <p class="text-muted small mb-3" id="stockAssetName">Asset</p>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Quantity to Add*</label>
-                        <input type="number" min="1" step="1" class="form-control form-control-sm" name="add_qty" id="add_stock_qty" value="1" required>
+                        <input type="number" min="1" max="100000" step="1" class="form-control form-control-sm" name="add_qty" id="add_stock_qty" value="1" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Notes</label>
-                        <input type="text" class="form-control form-control-sm" name="notes" id="add_stock_notes" placeholder="Optional purchase/stock note">
+                        <input type="text" class="form-control form-control-sm" name="notes" id="add_stock_notes" maxlength="255" placeholder="Optional purchase/stock note">
                     </div>
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
@@ -261,6 +257,7 @@
 @endsection
 
 @section('scripts')
+@include('am.layouts.form_validation')
 <script>
     let assetsTable;
 
@@ -336,9 +333,9 @@
 
         $('#addAssetForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
             const btn = $('#saveAssetBtn');
             btn.prop('disabled', true).text('Saving...');
-            $('.error').text('');
 
             $.ajax({
                 url: "{{ route('am.assets.store') }}",
@@ -353,13 +350,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Asset');
-                    if (xhr.status === 422 && xhr.responseJSON?.errors) {
-                        $.each(xhr.responseJSON.errors, function(k, v) {
-                            $('#add_' + k + '_error').text(v[0]);
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error saving asset.');
-                    }
+                    amFormValidation.requestError(document.getElementById('addAssetForm'), xhr, 'Error saving asset.');
                 }
             });
         });
@@ -370,7 +361,7 @@
             $('#edit_asset_name').val(d.asset_name);
             $('#edit_asset_code').val(d.asset_code);
             $('#edit_category').val(d.category);
-            $('#edit_total_qty').val(d.total_qty);
+            $('#edit_total_qty').val(d.total_qty).attr('min', Math.max(0, d.total_qty - d.available_qty));
             $('#edit_purchase_cost').val(d.purchase_cost);
             $('#edit_condition_status').val(d.condition_status);
             $('#edit_status').val(d.status);
@@ -380,6 +371,7 @@
 
         $('#editAssetForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
             const id = $('#edit_asset_id').val();
             const btn = $('#updateAssetBtn');
             btn.prop('disabled', true).text('Updating...');
@@ -396,7 +388,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update Asset');
-                    alert(xhr.responseJSON?.message || 'Error updating asset.');
+                    amFormValidation.requestError(document.getElementById('editAssetForm'), xhr, 'Error updating asset.');
                 }
             });
         });
@@ -411,6 +403,7 @@
 
         $('#addStockForm').on('submit', function(e) {
             e.preventDefault();
+            if (!amFormValidation.validate(this)) return;
             const id = $('#stock_asset_id').val();
             const btn = $('#confirmAddStockBtn');
             btn.prop('disabled', true).text('Adding...');
@@ -427,14 +420,18 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Add Stock');
-                    alert(xhr.responseJSON?.message || 'Error adding stock.');
+                    amFormValidation.requestError(document.getElementById('addStockForm'), xhr, 'Error adding stock.');
                 }
             });
         });
 
         $(document).on('change', '.status-toggle', function() {
+            const toggle = this;
+            const scope = document.getElementById('assetsTable').closest('.card-soft');
             const id = $(this).data('id');
             const status = $(this).is(':checked') ? 1 : 0;
+            amFormValidation.clear(scope);
+            toggle.disabled = true;
             $.ajax({
                 url: "{{ route('am.assets.update-status') }}",
                 type: 'POST',
@@ -445,6 +442,13 @@
                 },
                 success: function(res) {
                     if (typeof showAlert === 'function') showAlert('success', res.message);
+                },
+                error: function(xhr) {
+                    toggle.checked = !status;
+                    amFormValidation.requestError(scope, xhr, 'Error updating asset status.');
+                },
+                complete: function() {
+                    toggle.disabled = false;
                 }
             });
         });
@@ -455,6 +459,8 @@
         });
 
         $('#confirmDeleteAssetBtn').on('click', function() {
+            const modal = document.getElementById('deleteAssetModal');
+            amFormValidation.clear(modal);
             const id = $('#delete_asset_id').val();
             const btn = $(this);
             btn.prop('disabled', true).text('Deleting...');
@@ -468,18 +474,17 @@
                 },
                 success: function(res) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteAssetModal').modal('hide');
                     if (res.status === 'success') {
+                        $('#deleteAssetModal').modal('hide');
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         assetsTable.ajax.reload(null, false);
                     } else {
-                        alert(res.message);
+                        amFormValidation.formError(modal, res.message || 'Error deleting asset.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteAssetModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting asset.');
+                    amFormValidation.requestError(modal, xhr, 'Error deleting asset.');
                 }
             });
         });
