@@ -120,7 +120,7 @@
 					@csrf
 
 					<div class="col-12">
-						<label class="form-label fw-semibold text-secondary small mb-1">Email or Phone Number</label>
+						<label for="login_identifier" class="form-label fw-semibold text-secondary small mb-1">Email or Phone Number</label>
 						<div class="input-group">
 							<span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 10px 0 0 10px;">
 								<i class="bi bi-person"></i>
@@ -132,7 +132,7 @@
 
 					<div class="col-12">
 						<div class="d-flex justify-content-between align-items-center mb-1">
-							<label class="form-label fw-semibold text-secondary small mb-0">Password</label>
+							<label for="password" class="form-label fw-semibold text-secondary small mb-0">Password</label>
 						</div>
 						<div class="input-group">
 							<span class="input-group-text bg-light border-end-0 text-muted" style="border-radius: 10px 0 0 10px;">
@@ -202,11 +202,11 @@
 				let isValid = true;
 
 				if (!loginIdentifier) {
-					$('#login_identifier_error').html('Please provide your email or phone number.');
+					$('#login_identifier_error').html('Email or Phone Number is required.');
 					isValid = false;
 				}
 				if (!password) {
-					$('#password_error').html('Please enter your password.');
+					$('#password_error').html('Password is required.');
 					isValid = false;
 				}
 

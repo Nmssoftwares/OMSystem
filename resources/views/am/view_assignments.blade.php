@@ -143,15 +143,15 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Returned Good</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="return_qty" id="ret_qty" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="return_qty" id="ret_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Damaged</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="damaged_qty" id="dmg_qty" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="damaged_qty" id="dmg_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Lost / Missing</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="lost_qty" id="lost_qty" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="lost_qty" id="lost_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Settlement Date*</label>
@@ -208,7 +208,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Qty*</label>
-                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="transfer_qty" id="trf_qty" value="1" required>
+                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="transfer_qty" id="trf_qty" data-max-unit="pending units" value="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Date*</label>
@@ -316,12 +316,12 @@
             const fields = this.elements;
             const available = Number(fields.asset_id.selectedOptions[0].dataset.available);
             if (fields.issued_qty.valueAsNumber > available) {
-                formValidation.fieldError(fields.issued_qty, 'Only ' + available + ' unit(s) are available.');
+                formValidation.fieldError(fields.issued_qty, 'Quantity to Issue cannot exceed the available quantity of ' + available + '.');
                 fields.issued_qty.focus();
                 return;
             }
             if (fields.expected_return_date.value && fields.expected_return_date.valueAsNumber < fields.issue_date.valueAsNumber) {
-                formValidation.fieldError(fields.expected_return_date, 'The expected return date must be on or after the issue date.');
+                formValidation.fieldError(fields.expected_return_date, 'Expected Return Date must be on or after Issue Date.');
                 fields.expected_return_date.focus();
                 return;
             }
@@ -366,8 +366,8 @@
             const pending = Number(fields.return_qty.max);
             if (total === 0 || total > pending) {
                 formValidation.formError(this, total === 0
-                    ? 'Enter at least one unit across Returned, Damaged, or Lost.'
-                    : 'The combined quantity cannot exceed ' + pending + ' pending unit(s).');
+                    ? 'Returned Good, Damaged, and Lost / Missing must add up to at least 1 unit.'
+                    : 'Returned Good, Damaged, and Lost / Missing cannot add up to more than ' + pending + ' pending units.');
                 fields.return_qty.focus();
                 return;
             }
@@ -411,7 +411,7 @@
 
             const fields = this.elements;
             if (fields.to_user_id.value === this.dataset.fromUser && fields.to_project_id.value === this.dataset.fromProject) {
-                formValidation.formError(this, 'Select a different worker or site for transfer.');
+                formValidation.formError(this, 'New Worker / Mason or New Project / Site must differ from the current assignment.');
                 fields.to_user_id.focus();
                 return;
             }

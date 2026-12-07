@@ -211,11 +211,11 @@
          }
 
          if (!confirmPassword) {
-            $('#confirm_password_error').html('Please confirm the password.');
+            $('#confirm_password_error').html('Confirm Password is required.');
             $('#confirm_password').addClass('is-invalid');
             isValid = false;
          } else if (password !== confirmPassword) {
-            $('#confirm_password_error').html('Passwords do not match.');
+            $('#confirm_password_error').html('Confirm Password must match New Password.');
             $('#confirm_password').addClass('is-invalid');
             isValid = false;
          }
@@ -347,7 +347,7 @@
       });
 
       if (modules.length === 0) {
-         formValidation.formError(modal, 'Please select at least one module.');
+         formValidation.formError(modal, 'Modules must include at least one selection.');
          return;
       }
 

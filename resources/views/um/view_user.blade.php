@@ -411,7 +411,7 @@
          $('#modal_modules_error').html('');
 
          if ($('.module-checkbox:checked').length === 0) {
-            $('#modal_modules_error').text('Please select at least one module.');
+            $('#modal_modules_error').text('Modules must include at least one selection.');
             btn.prop('disabled', false).text('Save Modules');
             return;
          }

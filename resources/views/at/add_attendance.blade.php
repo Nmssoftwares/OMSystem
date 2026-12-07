@@ -419,46 +419,10 @@
             e.preventDefault();
             const form = this;
             if (!formValidation.validate(form)) return;
-            $('.error').html('');
-            $('.form-control, .form-select').removeClass('is-invalid');
-
-            let isValid = true;
-            let selectedDate = $('#attendance_date').val();
-            let activeMode = $('input[name="entry_mode"]:checked').val();
-
-            if (!selectedDate) {
-                $('#attendance_date_error').text('Attendance date is required.');
-                $('#attendance_date').addClass('is-invalid');
-                isValid = false;
-            } else if (selectedDate < minDate || selectedDate > maxDate) {
-                $('#attendance_date_error').text('Only dates from the last 30 days up to today are allowed.');
-                $('#attendance_date').addClass('is-invalid');
-                isValid = false;
-            }
-
-            if (activeMode === 'all') {
-                if ($('#allWorkersTable tbody tr.all-worker-row').length === 0) {
-                    isValid = false;
-                }
-            } else {
-                $('.attendance-row').each(function() {
-                    let worker = $(this).find('.worker-select').val();
-                    let status = $(this).find('.status-select').val();
-
-                    if (!worker) {
-                        $(this).find('.worker-select').addClass('is-invalid');
-                        isValid = false;
-                    }
-                    if (status === '' || status === null) {
-                        $(this).find('.status-select').addClass('is-invalid');
-                        isValid = false;
-                    }
-                });
-            }
-
-            if (!isValid) {
-                formValidation.formError(form, 'Please fill out all required fields properly.');
-                return false;
+            const selectedDate = $('#attendance_date').val();
+            if ($('input[name="entry_mode"]:checked').val() === 'all' && !$('#allWorkersTable tbody tr.all-worker-row').length) {
+                formValidation.formError(form, 'Worker / Admin is required. Add an eligible worker or switch to selected workers.');
+                return;
             }
 
             const btn = $('#saveBtn');

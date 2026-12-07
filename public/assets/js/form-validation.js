@@ -60,17 +60,58 @@ const formValidation = (() => {
         feedback.focus();
     }
 
+    function nameFromKey(key) {
+        const name = key.split(/[.\[\]]+/).filter(part => part && !/^\d+$/.test(part)).at(-1) || '';
+        return name.replace(/[_-]+/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
+    }
+
+    function fieldName(field) {
+        const labelledBy = field.getAttribute('aria-labelledby')?.split(/\s+/)
+            .map(id => document.getElementById(id)?.textContent).filter(Boolean).join(' ');
+        const label = field.labels?.[0] || field.parentElement.querySelector(':scope > label') ||
+            field.closest('.input-group')?.parentElement.querySelector(':scope > label');
+        const name = labelledBy || field.getAttribute('aria-label') || label?.textContent;
+        return name?.replace(/\*/g, '').replace(/\s*\((?:optional|required)\)\s*$/i, '')
+            .replace(/:\s*$/, '').replace(/\s+/g, ' ').trim() || nameFromKey(field.name || field.id);
+    }
+
+    function validationText(field) {
+        const name = fieldName(field);
+        const validity = field.validity;
+        const calendar = ['date', 'datetime-local', 'month', 'time', 'week'].includes(field.type);
+
+        if (validity.badInput) {
+            return name + (field.type === 'number' ? ' must be a number.' : ' must contain a valid date or time.');
+        }
+        if (validity.valueMissing || (field.required && !field.value.trim())) return name + ' is required.';
+        if (validity.typeMismatch && field.type === 'email') return name + ' must be a valid email address.';
+        if (validity.typeMismatch && field.type === 'url') return name + ' must be a valid URL.';
+        if (validity.tooShort) return name + ' must be at least ' + field.minLength + ' characters.';
+        if (validity.tooLong) return name + ' cannot exceed ' + field.maxLength + ' characters.';
+        if (validity.rangeUnderflow) return name + (calendar ? ' must be on or after ' : ' must be at least ') + field.min + '.';
+        if (validity.rangeOverflow) {
+            const unit = field.dataset.maxUnit ? ' ' + field.dataset.maxUnit : '';
+            return name + (calendar ? ' must be on or before ' : ' cannot exceed ') + field.max + unit + '.';
+        }
+        if (validity.stepMismatch && field.type === 'number') {
+            return name + (Number(field.step || 1) === 1 && Number.isInteger(Number(field.min))
+                ? ' must be a whole number.'
+                : ' must use increments of ' + field.step + '.');
+        }
+        return name + ' must match the required format.';
+    }
+
     function validate(form) {
         clear(form);
         const invalid = Array.from(form.elements).filter(field =>
             field.willValidate && field.getClientRects().length > 0 &&
                 (!field.validity.valid || (field.required && !field.value.trim()))
         );
-        invalid.forEach(field => fieldError(field, field.validationMessage || 'Please fill out this field.'));
+        invalid.forEach(field => fieldError(field, validationText(field)));
         for (const field of form.querySelectorAll('[data-confirm-field]')) {
             const original = form.elements.namedItem(field.dataset.confirmField);
             if (field.value && original && field.value !== original.value && !invalid.includes(field)) {
-                fieldError(field, 'The passwords do not match.');
+                fieldError(field, fieldName(field) + ' must match ' + fieldName(original) + '.');
                 invalid.push(field);
             }
         }
@@ -89,9 +130,14 @@ const formValidation = (() => {
                 const [root, ...parts] = name.split('.');
                 const inputName = root + parts.map(part => '[' + part + ']').join('');
                 const field = scope.elements?.namedItem(inputName);
-                const message = messages[0];
+                const visible = field?.willValidate && field.getClientRects().length > 0;
+                const label = visible ? fieldName(field) : nameFromKey(name);
+                const message = (Array.isArray(messages) ? messages : [messages])
+                    .filter(value => typeof value === 'string' && value.trim())
+                    .map(value => label && !value.toLowerCase().includes(label.toLowerCase()) ? label + ': ' + value : value)
+                    .join(' ');
                 if (!message) continue;
-                if (field?.willValidate && field.getClientRects().length > 0) {
+                if (visible) {
                     fieldError(field, message);
                     firstField ??= field;
                 } else {

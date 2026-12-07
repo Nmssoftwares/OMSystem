@@ -122,25 +122,25 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             if (!$('#user_id').val()) {
-                $('#user_id_error').text('Please select a worker.');
+                $('#user_id_error').text('Worker is required.');
                 $('#user_id').addClass('is-invalid');
                 isValid = false;
             }
 
             if (!$('#transaction_type').val()) {
-                $('#transaction_type_error').text('Please select a transaction type.');
+                $('#transaction_type_error').text('Transaction Type is required.');
                 $('#transaction_type').addClass('is-invalid');
                 isValid = false;
             }
 
             if (!$('#payment_source').val()) {
-                $('#payment_source_error').text('Please select payment source.');
+                $('#payment_source_error').text('Payment Source is required.');
                 $('#payment_source').addClass('is-invalid');
                 isValid = false;
             }
 
             if (!$('#amount').val() || $('#amount').val() <= 0) {
-                $('#amount_error').text('Please enter a valid amount.');
+                $('#amount_error').text('Amount must be greater than zero.');
                 $('#amount').addClass('is-invalid');
                 isValid = false;
             }

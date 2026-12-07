@@ -241,45 +241,6 @@
             e.preventDefault();
             const form = this;
             if (!formValidation.validate(form)) return;
-            $('.error').html('');
-            $('.form-control, .form-select').removeClass('is-invalid');
-
-            let isValid = true;
-            if (!$('#common_transaction_date').val()) {
-                $('#common_transaction_date_error').text('Date is required.');
-                $('#common_transaction_date').addClass('is-invalid');
-                isValid = false;
-            }
-
-            $('.transaction-row').each(function() {
-                let worker = $(this).find('.worker-select').val();
-                let type = $(this).find('.type-select').val();
-                let account = $(this).find('.account-select').val();
-                let amount = $(this).find('input[name*="[amount]"]').val();
-
-                if (!worker) {
-                    $(this).find('.worker-select').addClass('is-invalid');
-                    isValid = false;
-                }
-                if (!type) {
-                    $(this).find('.type-select').addClass('is-invalid');
-                    isValid = false;
-                }
-                if (!account) {
-                    $(this).find('.account-select').addClass('is-invalid');
-                    isValid = false;
-                }
-                if (!amount || amount <= 0) {
-                    $(this).find('input[name*="[amount]"]').addClass('is-invalid');
-                    isValid = false;
-                }
-            });
-
-            if (!isValid) {
-                formValidation.formError(form, 'Please fill out all required fields properly.');
-                return false;
-            }
-
             const btn = $('#saveBtn');
             btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>SAVING ALL...');
             if (typeof $('#nms-loader-overlay').addClass === 'function') {

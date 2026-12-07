@@ -145,7 +145,7 @@
             const code = $('#attendance_code').val();
             if (code === '' || code === null) {
                 $('#attendance_code').addClass('is-invalid');
-                $('#attendance_code_error').text('Please select an attendance status.');
+                $('#attendance_code_error').text('Attendance Status is required.');
                 return false;
             }
 

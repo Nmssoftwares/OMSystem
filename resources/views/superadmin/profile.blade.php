@@ -565,13 +565,13 @@
          }
          let email = $('#email').val().trim();
          if (!email || !isValidEmail(email)) {
-            $('#email_error').text('Please enter a valid email address.');
+            $('#email_error').text('Email must be a valid email address.');
             $('#email').addClass('is-invalid');
             isValid = false;
          }
          let phone = $('#phone').val().replace(/\D/g, '');
          if (!phone || phone.length < 10) {
-            $('#phone_error').text('Please enter a valid 10-digit phone number.');
+            $('#phone_error').text('Phone must be a valid 10-digit phone number.');
             $('#phone').addClass('is-invalid');
             isValid = false;
          }
@@ -642,7 +642,7 @@
             isValid = false;
          }
          if (!confirmPassword || password !== confirmPassword) {
-            $('#confirm_password_error').html('Passwords do not match.');
+            $('#confirm_password_error').html('Confirm Password must match New Password.');
             $('#confirm_password').addClass('is-invalid');
             isValid = false;
          }

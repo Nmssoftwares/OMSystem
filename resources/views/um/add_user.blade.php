@@ -155,7 +155,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             if (!$('#role').val()) {
-                $('#role_error').text('Please select a role.');
+                $('#role_error').text('Role is required.');
                 $('#role').addClass('is-invalid');
                 isValid = false;
             }

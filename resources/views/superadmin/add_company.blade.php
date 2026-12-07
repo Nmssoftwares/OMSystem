@@ -220,7 +220,7 @@
             isValid = false;
          }
          if ($('.module-checkbox').length > 0 && $('.module-checkbox:checked').length === 0) {
-            $('#modules_error').text('Please select at least one module.');
+            $('#modules_error').text('Modules must include at least one selection.');
             isValid = false;
          }
 
