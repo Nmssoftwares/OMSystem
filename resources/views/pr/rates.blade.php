@@ -44,14 +44,14 @@
                     </button>
                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 250px;">
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select form-select-sm mb-2" id="roleFilter">
+                        <select class="form-select mb-2" id="roleFilter">
                             <option value="">All Roles</option>
                             <option value="2">Admin</option>
                             <option value="3">Worker / Employee</option>
                         </select>
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Rate Status:</label>
-                        <select class="form-select form-select-sm" id="rateStatusFilter">
+                        <select class="form-select" id="rateStatusFilter">
                             <option value="">All Staff</option>
                             <option value="set">Rate Configured (&gt; 0)</option>
                             <option value="unset">Not Set (0)</option>

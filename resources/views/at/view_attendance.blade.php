@@ -18,7 +18,7 @@
                             </button>
                             <input
                                 type="date"
-                                class="form-control form-control-sm no-type-date"
+                                class="form-control no-type-date"
                                 id="filter_attendance_date"
                                 value="{{ $selectedDate }}"
                                 min="{{ $minDate }}"
@@ -30,7 +30,7 @@
                         </div>
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Project / Site:</label>
-                        <select class="form-select form-select-sm mb-2" id="projectFilter">
+                        <select class="form-select mb-2" id="projectFilter">
                             <option value="">All Projects / Sites</option>
                             <option value="none">Unassigned / General</option>
                             @foreach(($projects ?? collect()) as $project)
@@ -39,7 +39,7 @@
                         </select>
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
-                        <select class="form-select form-select-sm mb-2" id="statusFilter">
+                        <select class="form-select mb-2" id="statusFilter">
                             <option value="">All Statuses</option>
                             @if(isset($statusMeta))
                             @foreach($statusMeta as $code => $meta)
@@ -49,7 +49,7 @@
                         </select>
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select form-select-sm" id="roleFilter">
+                        <select class="form-select" id="roleFilter">
                             <option value="">All Roles</option>
                             <option value="2">Admin</option>
                             <option value="3">Worker / Employee</option>

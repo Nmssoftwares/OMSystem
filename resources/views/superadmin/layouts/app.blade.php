@@ -35,7 +35,7 @@
    <link rel="icon" type="image/x-icon" href="/favicon.ico">
 
    <!-- Universal Custom Enterprise CSS -->
-   <link href="{{ asset('assets/css/custom.css') }}?v=3" rel="stylesheet">
+   <link href="{{ asset('assets/css/custom.css') }}?v=5" rel="stylesheet">
 
    @yield('styles')
 </head>
@@ -66,7 +66,7 @@
    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
    
    <!-- Sidebar Toggle Script -->
-   <script src="{{ asset('assets/js/custom.js') }}?v=3"></script>
+   <script src="{{ asset('assets/js/custom.js') }}?v=4"></script>
    <script src="{{ asset('assets/js/form-validation.js') }}"></script>
    @yield('scripts')
 </body>

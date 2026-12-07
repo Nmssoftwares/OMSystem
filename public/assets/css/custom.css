@@ -2,6 +2,8 @@
    HomeZen Enterprise Template - Universal Design System (custom.css)
    ========================================================================== */
 
+@import url("./form-focus.css");
+
 :root {
     --sidebar-width: 260px;
     --header-height: 60px;
@@ -382,22 +384,13 @@ body.toggle-sidebar #footer {
 
 .input-floating-wrap .form-control,
 .input-floating-wrap .form-select {
-    height: 48px;
-    padding-top: 14px;
-    padding-bottom: 14px;
+    min-height: 48px;
+    padding-block: 10px;
     border: 1px solid var(--border-color);
     border-radius: 6px;
-    font-size: 14px;
     color: var(--text-dark);
     background-color: #fff;
     transition: all 0.2s ease;
-}
-
-.input-floating-wrap .form-control:focus,
-.input-floating-wrap .form-select:focus {
-    border-color: var(--primary-color) !important;
-    box-shadow: 0 0 0 3px rgba(44, 111, 155, 0.15) !important;
-    outline: none;
 }
 
 .input-floating-wrap .form-control.is-invalid {
@@ -590,12 +583,6 @@ html[data-theme="dark"] .form-control::placeholder,
 html[data-theme="dark"] textarea::placeholder {
     color: #91a2b7 !important;
     opacity: 1;
-}
-
-html[data-theme="dark"] .form-control:focus,
-html[data-theme="dark"] .form-select:focus {
-    border-color: #69a5d2 !important;
-    box-shadow: 0 0 0 .2rem rgba(75, 145, 195, .24) !important;
 }
 
 html[data-theme="dark"] .form-check-input {
@@ -802,15 +789,7 @@ html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
 .dataTables_wrapper .dataTables_filter input {
     border: 1px solid var(--border-color);
     border-radius: 6px;
-    padding: 6px 12px;
-    font-size: 13px;
-    outline: none;
     transition: all 0.2s ease;
-}
-
-.dataTables_wrapper .dataTables_filter input:focus {
-    border-color: var(--primary-color);
-    box-shadow: 0 0 0 3px rgba(44, 111, 155, 0.15);
 }
 
 /* ==========================================================================

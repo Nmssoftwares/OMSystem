@@ -13,7 +13,7 @@
                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 260px;">
                         <form method="GET" action="{{ route('at.report.monthly') }}" id="monthlyFilterForm">
                             <label class="form-label small fw-semibold text-muted mb-1" for="filter_project">Project:</label>
-                            <select class="form-select form-select-sm mb-2" id="filter_project" name="project_id">
+                            <select class="form-select mb-2" id="filter_project" name="project_id">
                                 <option value="">All Projects</option>
                                 @foreach($projects as $project)
                                 <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>{{ $project->project_name }}</option>
@@ -22,7 +22,7 @@
                             <label class="form-label small fw-semibold text-muted mb-1">Select Month:</label>
                             <input
                                 type="month"
-                                class="form-control form-control-sm no-type-date mb-2"
+                                class="form-control no-type-date mb-2"
                                 id="filter_month"
                                 name="month"
                                 value="{{ $selectedMonth }}"
@@ -33,12 +33,12 @@
                         <label class="form-label small fw-semibold text-muted mb-1">Search Employee / Code:</label>
                         <input
                             type="text"
-                            class="form-control form-control-sm mb-2"
+                            class="form-control mb-2"
                             id="workerSearchInput"
                             placeholder="Type name or code...">
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select form-select-sm" id="roleFilter">
+                        <select class="form-select" id="roleFilter">
                             <option value="">All Roles</option>
                             <option value="2">Admin</option>
                             <option value="3">Worker / Employee</option>

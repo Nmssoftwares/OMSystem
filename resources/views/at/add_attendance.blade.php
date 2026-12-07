@@ -114,7 +114,7 @@
                                             @endif
                                         </td>
                                         <td>
-                                            <select name="entries[{{ $idx }}][attendance_code]" class="form-select form-select-sm status-select all-mode-input" required>
+                                            <select name="entries[{{ $idx }}][attendance_code]" class="form-select status-select all-mode-input" required>
                                                 @foreach($statusMeta as $code => $meta)
                                                 <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
                                                     {{ $meta['label'] }}
@@ -126,7 +126,7 @@
                                             <span class="fw-bold text-dark day-units-badge">1.0</span>
                                         </td>
                                         <td>
-                                            <input type="text" class="form-control form-control-sm all-mode-input" name="entries[{{ $idx }}][remarks]" maxlength="255" placeholder="Optional OT / note...">
+                                            <input type="text" class="form-control all-mode-input" name="entries[{{ $idx }}][remarks]" maxlength="255" placeholder="Optional OT / note...">
                                         </td>
                                     </tr>
                                     @endforeach

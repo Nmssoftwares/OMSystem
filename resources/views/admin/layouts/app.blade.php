@@ -24,7 +24,7 @@
    <link href="https://unpkg.com/boxicons@2.1.4/css/boxicons.min.css" rel="stylesheet">
    <link href="https://cdn.jsdelivr.net/npm/remixicon@4.1.0/fonts/remixicon.css" rel="stylesheet">
    <link rel="icon" type="image/x-icon" href="/favicon.ico">
-   <link href="{{ asset('assets/css/custom.css') }}?v=3" rel="stylesheet">
+   <link href="{{ asset('assets/css/custom.css') }}?v=5" rel="stylesheet">
    @yield('styles')
 </head>
 <body>
@@ -33,7 +33,7 @@
    <main id="main" class="main">@yield('content')</main>
    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-   <script src="{{ asset('assets/js/custom.js') }}?v=3"></script>
+   <script src="{{ asset('assets/js/custom.js') }}?v=4"></script>
    <script src="{{ asset('assets/js/form-validation.js') }}"></script>
    @yield('scripts')
 </body>

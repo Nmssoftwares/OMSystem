@@ -1,0 +1,22 @@
+:root {
+    --form-focus-blue: #3b82f6;
+    --form-focus-ring: 0 0 0 3px rgba(59, 130, 246, 0.35);
+    --form-focus-outline: transparent;
+}
+
+:is(input:not([type="hidden"]), select, textarea, form button, .form-control, .form-select,
+    [role="combobox"], [role="textbox"], [contenteditable="true"]):not(:disabled, [aria-disabled="true"]):is(:focus, :focus-visible, :active),
+.btn-check:not(:disabled):is(:focus, :focus-visible, :active) + .btn,
+input[type="file"].visually-hidden:not(:disabled):is(:focus, :focus-visible, :active) + label {
+    border-color: var(--form-focus-blue) !important;
+    box-shadow: var(--form-focus-ring) !important;
+    outline: 2px solid var(--form-focus-outline);
+    outline-offset: 2px;
+}
+
+@media (forced-colors: active) {
+    :root {
+        --form-focus-blue: Highlight;
+        --form-focus-outline: Highlight;
+    }
+}

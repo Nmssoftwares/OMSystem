@@ -11,7 +11,7 @@
                </button>
                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
                   <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
-                  <select class="form-select form-select-sm" id="groupFilter">
+                  <select class="form-select" id="groupFilter">
                      <option value="">All Groups</option>
                      @if(isset($groups) && count($groups) > 0)
                      @foreach($groups as $grp)

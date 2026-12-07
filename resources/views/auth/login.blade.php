@@ -10,6 +10,7 @@
 
 	<!-- Bootstrap 5 CSS CDN -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+	<link href="{{ asset('assets/css/form-focus.css') }}" rel="stylesheet">
 
 	<!-- Bootstrap Icons CDN -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
@@ -69,14 +70,8 @@
 			border: 1.5px solid #e2e8f0;
 			border-radius: 10px;
 			padding: 10px 14px;
-			font-size: 14px;
 			color: #1e293b;
 			transition: all 0.2s ease;
-		}
-
-		.form-control:focus {
-			border-color: #2c6f9b;
-			box-shadow: 0 0 0 4px rgba(44, 111, 155, 0.12);
 		}
 
 		.btn-primary {

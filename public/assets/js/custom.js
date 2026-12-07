@@ -1,3 +1,10 @@
+if ($.fn.dataTable) {
+    Object.assign($.fn.dataTable.ext.classes, {
+        sFilterInput: 'form-control',
+        sLengthSelect: 'form-select'
+    });
+}
+
 // Global Custom Alert Function for OMSystem Enterprise
 function showAlert(type, message) {
     $('.custom-alert').remove();

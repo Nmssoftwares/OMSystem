@@ -7,14 +7,14 @@
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <x-am.table-filter label="Filter Assets">
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_condition_status">Filter by Condition</label>
-                    <select class="form-select form-select-sm mb-2" id="filter_condition_status">
+                    <select class="form-select mb-2" id="filter_condition_status">
                         <option value="">All Conditions</option>
                         @foreach($conditionLabels as $value => $label)
                         <option value="{{ $value }}">{{ $label }}</option>
                         @endforeach
                     </select>
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
-                    <select class="form-select form-select-sm" id="filter_status">
+                    <select class="form-select" id="filter_status">
                         <option value="">All Statuses</option>
                         <option value="1">Active</option>
                         <option value="0">Inactive</option>
@@ -214,11 +214,11 @@
                     <p class="text-muted small mb-3" id="stockAssetName">Asset</p>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Quantity to Add*</label>
-                        <input type="number" min="1" max="100000" step="1" class="form-control form-control-sm" name="add_qty" id="add_stock_qty" value="1" required>
+                        <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="add_stock_qty" value="1" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Notes</label>
-                        <input type="text" class="form-control form-control-sm" name="notes" id="add_stock_notes" maxlength="255" placeholder="Optional purchase/stock note">
+                        <input type="text" class="form-control" name="notes" id="add_stock_notes" maxlength="255" placeholder="Optional purchase/stock note">
                     </div>
                     <div class="d-flex justify-content-end gap-2">
                         <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>

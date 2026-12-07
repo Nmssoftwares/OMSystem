@@ -12,7 +12,7 @@
                         type="month"
                         name="month"
                         id="filter_payroll_month"
-                        class="form-control form-control-sm no-type-date"
+                        class="form-control no-type-date"
                         value="{{ $selectedMonth }}"
                         max="{{ $maxMonth }}">
                 </form>
@@ -71,14 +71,14 @@
                     </button>
                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 250px;">
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select form-select-sm mb-2" id="roleFilter">
+                        <select class="form-select mb-2" id="roleFilter">
                             <option value="">All Roles</option>
                             <option value="2">Admin</option>
                             <option value="3">Worker / Employee</option>
                         </select>
 
                         <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
-                        <select class="form-select form-select-sm" id="statusFilter">
+                        <select class="form-select" id="statusFilter">
                             <option value="">All Statuses</option>
                             <option value="0">Pending</option>
                             <option value="1">Paid</option>
@@ -134,15 +134,15 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Advance Deducted (&#8377;)</label>
-                            <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="pay_advance" name="advance_deducted" value="0">
+                            <input type="number" step="0.01" min="0" class="form-control" id="pay_advance" name="advance_deducted" value="0">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Bonus / Allowance (&#8377;)</label>
-                            <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="pay_bonus" name="bonus_amount" value="0">
+                            <input type="number" step="0.01" min="0" class="form-control" id="pay_bonus" name="bonus_amount" value="0">
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Payment Mode*</label>
-                            <select class="form-select form-select-sm" id="pay_mode" name="payment_mode" required>
+                            <select class="form-select" id="pay_mode" name="payment_mode" required>
                                 @foreach($paymentModes ?? ['Cash', 'Bank Transfer', 'UPI', 'Cheque'] as $mode)
                                 <option value="{{ $mode }}">{{ $mode }}</option>
                                 @endforeach
@@ -150,7 +150,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Paid Date*</label>
-                            <input type="date" class="form-control form-control-sm" id="pay_date" name="paid_date" value="{{ now()->toDateString() }}" required>
+                            <input type="date" class="form-control" id="pay_date" name="paid_date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-12" id="payCashGallaWrap">
                             <div class="small text-muted bg-light border rounded px-2 py-1">
@@ -159,7 +159,7 @@
                         </div>
                         <div class="col-12" id="payBankAccountWrap" style="display: none;">
                             <label class="form-label small fw-semibold">Company Bank Account*</label>
-                            <select class="form-select form-select-sm" id="pay_bank_account_id" name="bank_account_id">
+                            <select class="form-select" id="pay_bank_account_id" name="bank_account_id">
                                 <option value="">Choose bank account...</option>
                                 @foreach($bankAccounts ?? [] as $acc)
                                 <option value="{{ $acc->id }}">
@@ -170,7 +170,7 @@
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" id="pay_remarks" name="remarks" placeholder="Optional note / voucher ref">
+                            <input type="text" class="form-control" id="pay_remarks" name="remarks" placeholder="Optional note / voucher ref">
                         </div>
                     </div>
 

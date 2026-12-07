@@ -182,7 +182,6 @@
 @endsection
 
 @section('content')
-<input type="file" id="profile_image_input" class="d-none" accept="image/png, image/jpeg, image/jpg, image/webp">
 <section class="section profile">
    <div class="row g-4">
       <!-- LEFT HERO PROFILE CARD -->
@@ -201,8 +200,10 @@
                   @endif
                </div>
 
+               <input type="file" id="profile_image_input" class="visually-hidden" accept="image/png, image/jpeg, image/jpg, image/webp">
                <label for="profile_image_input" class="avatar-edit-badge" title="Upload new photo">
-                  <i class="bi bi-camera-fill small"></i>
+                  <i class="bi bi-camera-fill small" aria-hidden="true"></i>
+                  <span class="visually-hidden">Upload new photo</span>
                </label>
             </div>
 

@@ -13,7 +13,7 @@
                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 260px;">
                         <div class="mb-2">
                             <label class="form-label small fw-semibold text-muted mb-1">Bank Account:</label>
-                            <select class="form-select form-select-sm" id="filter_bank_account_id">
+                            <select class="form-select" id="filter_bank_account_id">
                                 <option value="">All Accounts</option>
                                 @foreach($accounts as $acc)
                                 <option value="{{ $acc->id }}" {{ (string) $selectedAccountId === (string) $acc->id ? 'selected' : '' }}>
@@ -25,7 +25,7 @@
 
                         <div class="mb-2">
                             <label class="form-label small fw-semibold text-muted mb-1">Project / Site:</label>
-                            <select class="form-select form-select-sm" id="filter_project_id">
+                            <select class="form-select" id="filter_project_id">
                                 <option value="">All Projects / Sites</option>
                                 <option value="none">Unassigned / General</option>
                                 @foreach(($projects ?? collect()) as $project)
@@ -36,7 +36,7 @@
 
                         <div>
                             <label class="form-label small fw-semibold text-muted mb-1">Transaction Type:</label>
-                            <select class="form-select form-select-sm" id="filter_type">
+                            <select class="form-select" id="filter_type">
                                 <option value="">All Types</option>
                                 <option value="credit">Credit (+)</option>
                                 <option value="debit">Debit (-)</option>

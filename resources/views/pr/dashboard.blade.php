@@ -14,7 +14,7 @@
                <input
                   type="month"
                   name="month"
-                  class="form-control form-control-sm"
+                  class="form-control"
                   value="{{ $selectedMonth ?? now()->format('Y-m') }}"
                   max="{{ $maxMonth ?? now()->format('Y-m') }}"
                   onchange="this.form.requestSubmit()">

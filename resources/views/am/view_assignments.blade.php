@@ -7,14 +7,14 @@
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <x-am.table-filter label="Filter Assignments">
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_user_id">Filter by Worker / Mason</label>
-                    <select class="form-select form-select-sm mb-2" id="filter_user_id">
+                    <select class="form-select mb-2" id="filter_user_id">
                         <option value="">All Workers / Masons</option>
                         @foreach($workers ?? [] as $w)
                         <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
                         @endforeach
                     </select>
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_project_id">Filter by Project / Site</label>
-                    <select class="form-select form-select-sm mb-2" id="filter_project_id">
+                    <select class="form-select mb-2" id="filter_project_id">
                         <option value="">All Sites / Projects</option>
                         <option value="none">General (No Site)</option>
                         @foreach($projects ?? [] as $p)
@@ -22,7 +22,7 @@
                         @endforeach
                     </select>
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
-                    <select class="form-select form-select-sm" id="filter_status">
+                    <select class="form-select" id="filter_status">
                         <option value="">All Statuses</option>
                         @foreach($statusMeta ?? [] as $k => $m)
                         <option value="{{ $k }}">{{ $m['label'] }}</option>
@@ -66,7 +66,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Asset / Machine*</label>
-                            <select class="form-select form-select-sm" name="asset_id" required>
+                            <select class="form-select" name="asset_id" required>
                                 <option value="">Choose asset...</option>
                                 @foreach($assets ?? [] as $a)
                                 <option value="{{ $a->id }}" data-available="{{ $a->available_qty }}">
@@ -77,7 +77,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Worker / Mason*</label>
-                            <select class="form-select form-select-sm" name="user_id" required>
+                            <select class="form-select" name="user_id" required>
                                 <option value="">Choose worker / mason...</option>
                                 @foreach($workers ?? [] as $w)
                                 <option value="{{ $w->id }}">
@@ -88,7 +88,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Project / Site (Optional)</label>
-                            <select class="form-select form-select-sm" name="project_id">
+                            <select class="form-select" name="project_id">
                                 <option value="">General / Unassigned</option>
                                 @foreach($projects ?? [] as $p)
                                 <option value="{{ $p->id }}">{{ $p->project_name }}</option>
@@ -97,19 +97,19 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Quantity to Issue*</label>
-                            <input type="number" min="1" max="100000" step="1" class="form-control form-control-sm" name="issued_qty" value="1" required>
+                            <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" value="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Issue Date*</label>
-                            <input type="date" class="form-control form-control-sm" name="issue_date" value="{{ now()->toDateString() }}" required>
+                            <input type="date" class="form-control" name="issue_date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Expected Return Date</label>
-                            <input type="date" class="form-control form-control-sm" name="expected_return_date">
+                            <input type="date" class="form-control" name="expected_return_date">
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="Optional note">
+                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="Optional note">
                         </div>
                     </div>
                 </div>
@@ -143,23 +143,23 @@
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Returned Good</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="return_qty" id="ret_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="return_qty" id="ret_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Damaged</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="damaged_qty" id="dmg_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="damaged_qty" id="dmg_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Lost / Missing</label>
-                            <input type="number" min="0" step="1" class="form-control form-control-sm" name="lost_qty" id="lost_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="lost_qty" id="lost_qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Settlement Date*</label>
-                            <input type="date" class="form-control form-control-sm" name="action_date" value="{{ now()->toDateString() }}" required>
+                            <input type="date" class="form-control" name="action_date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks / Condition Note</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="e.g. Motor fault, returned ok">
+                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="e.g. Motor fault, returned ok">
                         </div>
                     </div>
                 </div>
@@ -190,7 +190,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">New Worker / Mason*</label>
-                            <select class="form-select form-select-sm" name="to_user_id" id="trf_to_user_id" required>
+                            <select class="form-select" name="to_user_id" id="trf_to_user_id" required>
                                 <option value="">Choose worker...</option>
                                 @foreach($workers ?? [] as $w)
                                 <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
@@ -199,7 +199,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">New Project / Site</label>
-                            <select class="form-select form-select-sm" name="to_project_id" id="trf_to_project_id">
+                            <select class="form-select" name="to_project_id" id="trf_to_project_id">
                                 <option value="">General / Unassigned</option>
                                 @foreach($projects ?? [] as $p)
                                 <option value="{{ $p->id }}">{{ $p->project_name }}</option>
@@ -208,15 +208,15 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Qty*</label>
-                            <input type="number" min="1" step="1" class="form-control form-control-sm" name="transfer_qty" id="trf_qty" data-max-unit="pending units" value="1" required>
+                            <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="trf_qty" data-max-unit="pending units" value="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Date*</label>
-                            <input type="date" class="form-control form-control-sm" name="transfer_date" value="{{ now()->toDateString() }}" required>
+                            <input type="date" class="form-control" name="transfer_date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control form-control-sm" name="remarks" maxlength="1000" placeholder="Optional transfer note">
+                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="Optional transfer note">
                         </div>
                     </div>
                 </div>

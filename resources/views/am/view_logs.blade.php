@@ -7,7 +7,7 @@
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <x-am.table-filter label="Filter Audit Logs">
                     <label class="form-label small fw-semibold text-muted mb-1" for="filter_action_type">Filter by Action</label>
-                    <select class="form-select form-select-sm" id="filter_action_type">
+                    <select class="form-select" id="filter_action_type">
                         <option value="">All Actions</option>
                         <option value="stock_in">Stock In</option>
                         <option value="issue">Issue</option>
