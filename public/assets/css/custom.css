@@ -980,11 +980,16 @@ html[data-theme="dark"] .section-title {
 
 .view-page-search {
     position: relative;
-    width: 210px;
+    width: min(210px, 100%);
     max-width: 100%;
 }
 
-.view-page-search i {
+.view-page-search-label {
+    display: inline-block;
+    font-size: 0;
+}
+
+.view-page-search > .bi-search {
     position: absolute;
     inset-inline-start: 10px;
     top: 50%;
@@ -994,23 +999,43 @@ html[data-theme="dark"] .section-title {
     pointer-events: none;
 }
 
-.view-page-header .view-page-search input,
-.view-page-header .dataTables_filter input,
+.view-page-search .form-control,
 .view-page-header input[type="month"] {
     height: 32px;
-    border: 1px solid var(--bs-border-color);
+    border: 1px solid #cbd5e1;
     border-radius: 9px;
-    background-color: var(--bs-tertiary-bg);
+    background-color: #f8fafc;
     font-size: .8rem;
 }
 
-.view-page-header .view-page-search input {
+.view-page-search .form-control {
+    width: 100%;
+    margin: 0;
     padding-inline-start: 30px;
+    padding-inline-end: 10px;
+    transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
 
-.view-page-header input:focus {
-    border-color: #6a8db1;
-    box-shadow: 0 0 0 3px rgba(29, 53, 87, .15);
+.view-page-search .form-control::placeholder {
+    color: var(--bs-secondary-color);
+    opacity: 1;
+}
+
+.view-page-search .form-control:focus,
+.view-page-header input[type="month"]:focus {
+    background-color: var(--bs-body-bg);
+    border-color: #1d3557;
+    box-shadow: 0 0 0 3px rgba(29, 53, 87, .1);
+}
+
+html[data-theme="dark"] .view-page-search .form-control {
+    border-color: #50627a;
+    background-color: var(--bs-tertiary-bg);
+}
+
+html[data-theme="dark"] .view-page-search .form-control:focus {
+    border-color: #7ca5d2;
+    box-shadow: 0 0 0 3px rgba(124, 165, 210, .2);
 }
 
 .view-page-header .dataTables_filter,
@@ -1019,9 +1044,10 @@ html[data-theme="dark"] .section-title {
     margin: 0;
 }
 
-.view-page-header .dataTables_filter input {
-    width: min(210px, 55vw);
-    margin-inline-start: .5rem;
+.view-page-header .dataTables_filter {
+    flex: 0 1 210px;
+    max-width: 100%;
+    text-align: start;
 }
 
 .view-page-header .view-page-exports > .btn,

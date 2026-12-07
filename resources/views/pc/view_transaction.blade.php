@@ -227,8 +227,8 @@
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="view-page-search">
-                            <i class="bi bi-search"></i>
-                            <input type="text" class="form-control form-control-sm" id="customTransactionSearch" placeholder="Search entries..." aria-label="Search entries">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTransactionSearch" placeholder="Search entries..." aria-label="Search entries">
                         </div>
                         <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transactions">
                             <button type="button" class="btn" id="customTransactionExcelBtn" title="Download Excel">

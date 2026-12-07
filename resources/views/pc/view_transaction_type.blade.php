@@ -263,8 +263,8 @@
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="view-page-search">
-                            <i class="bi bi-search"></i>
-                            <input type="text" class="form-control form-control-sm" id="customTransactionTypeSearch" placeholder="Search types..." aria-label="Search transaction types">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTransactionTypeSearch" placeholder="Search types..." aria-label="Search transaction types">
                         </div>
                         <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transaction types">
                             <button type="button" class="btn" id="customTransactionTypeExcelBtn" title="Download Excel">

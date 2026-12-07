@@ -3,6 +3,24 @@ if ($.fn.dataTable) {
         sFilterInput: 'form-control',
         sLengthSelect: 'form-select'
     });
+
+    $(document).on('preInit.dt', function (event, settings) {
+        const table = new $.fn.dataTable.Api(settings);
+        const search = $(table.table().container()).find('.dataTables_filter');
+        const label = search.children('label');
+        const input = label.children('input[type="search"]');
+
+        if (!input.length) {
+            return;
+        }
+
+        label.addClass('view-page-search view-page-search-label')
+            .prepend('<i class="bi bi-search" aria-hidden="true"></i>');
+
+        if (!input.attr('placeholder')) {
+            input.attr('placeholder', 'Search…');
+        }
+    });
 }
 
 // Global Custom Alert Function for OMSystem Enterprise

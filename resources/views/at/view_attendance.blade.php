@@ -261,8 +261,8 @@
                     <!-- Right: Search + Excel/PDF + Monthly Sheet + Take Attendance -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="view-page-search">
-                            <i class="bi bi-search"></i>
-                            <input type="text" class="form-control form-control-sm" id="customTableSearch" placeholder="Search worker...">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search worker..." aria-label="Search workers">
                         </div>
 
                         <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">

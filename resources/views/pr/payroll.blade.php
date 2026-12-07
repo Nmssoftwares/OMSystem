@@ -5,6 +5,7 @@
     <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h1 class="view-page-title mb-0"><i class="bi bi-cash-coin text-primary me-1" aria-hidden="true"></i>Payroll</h1>
         <div class="d-flex flex-wrap align-items-center gap-2">
+            <div id="payrollSearchControl"></div>
             <form method="GET" action="{{ route('pr.payroll.index') }}" id="payrollMonthForm" class="d-flex align-items-center gap-2">
                 <label class="small fw-semibold text-muted mb-0">Month:</label>
                 <input
@@ -222,6 +223,10 @@
         payrollTable = $('#payrollTable').DataTable({
             processing: true,
             serverSide: true,
+            initComplete: function () {
+                const wrapper = $(this.api().table().container());
+                $('#payrollSearchControl').replaceWith(wrapper.find('.dataTables_filter'));
+            },
             ajax: {
                 url: "{{ route('pr.payroll.datatable') }}",
                 data: function(d) {

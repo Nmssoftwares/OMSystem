@@ -367,9 +367,9 @@
                         @endforeach
                     </select>
 
-                    <div class="at-nav-search" id="allWorkersSearchWrap">
-                        <i class="bi bi-search"></i>
-                        <input type="text" class="form-control form-control-sm" id="quickWorkerSearch" placeholder="Find worker...">
+                    <div class="view-page-search" id="allWorkersSearchWrap">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="text" class="form-control" id="quickWorkerSearch" placeholder="Find worker..." aria-label="Find workers">
                     </div>
 
                     <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-2" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
