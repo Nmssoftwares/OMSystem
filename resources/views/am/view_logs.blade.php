@@ -42,6 +42,7 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        const excelCell = document.createElement('textarea');
         const logsTable = $('#logsTable').DataTable({
             processing: true,
             serverSide: true,
@@ -54,6 +55,19 @@
             },
             dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
             buttons: [{
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3, 4, 5, 6],
+                    format: {
+                        body: function(data) {
+                            excelCell.innerHTML = String(data ?? '').replace(/<[^>]*>/g, ' ');
+                            return excelCell.value.replace(/\s+/g, ' ').trim();
+                        }
+                    }
+                }
+            }, {
                 text: 'PDF',
                 className: 'buttons-pdf dt-button',
                 action: function() {
