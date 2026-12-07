@@ -226,19 +226,21 @@
                         <i class="bi bi-wallet2 text-primary me-1"></i>Petty Cash Entries
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="view-page-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <input type="text" class="form-control" id="customTransactionSearch" placeholder="Search entries..." aria-label="Search entries">
-                        </div>
-                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transactions">
-                            <button type="button" class="btn" id="customTransactionExcelBtn" title="Download Excel">
-                                <i class="bi bi-file-earmark-excel text-success"></i>
-                                <span class="d-none d-sm-inline">Excel</span>
-                            </button>
-                            <button type="button" class="btn" id="customTransactionPdfBtn" title="Download PDF">
-                                <i class="bi bi-file-earmark-pdf text-danger"></i>
-                                <span class="d-none d-sm-inline">PDF</span>
-                            </button>
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="customTransactionSearch" placeholder="Search entries..." aria-label="Search entries">
+                            </div>
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transactions">
+                                <button type="button" class="btn" id="customTransactionExcelBtn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <span class="d-none d-sm-inline">Excel</span>
+                                </button>
+                                <button type="button" class="btn" id="customTransactionPdfBtn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <span class="d-none d-sm-inline">PDF</span>
+                                </button>
+                            </div>
                         </div>
                         <a href="{{ route('pc.transactions.create') }}" title="Add New Entry" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Entry</a>
                     </div>

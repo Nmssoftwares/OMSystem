@@ -260,20 +260,46 @@
 
                     <!-- Right: Search + Excel/PDF + Monthly Sheet + Take Attendance -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="view-page-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search worker..." aria-label="Search workers">
-                        </div>
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="customTableSearch" placeholder="Search worker..." aria-label="Search workers">
+                            </div>
 
-                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
-                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                                <i class="bi bi-file-earmark-excel text-success"></i>
-                                <span class="d-none d-xl-inline">Excel</span>
-                            </button>
-                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                                <i class="bi bi-file-earmark-pdf text-danger"></i>
-                                <span class="d-none d-xl-inline">PDF</span>
-                            </button>
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                                <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <span class="d-none d-xl-inline">Excel</span>
+                                </button>
+                                <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <span class="d-none d-xl-inline">PDF</span>
+                                </button>
+                            </div>
+                            <div class="dropdown flex-shrink-0">
+                                <button type="button" class="btn card-edge-filter-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Filter attendance" title="Filter attendance">
+                                    <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end p-3">
+                                    <select class="form-select form-select-sm mb-2" id="projectFilter">
+                                        <option value="">All Sites</option>
+                                        <option value="none">General / Unassigned</option>
+                                        @foreach(($projects ?? collect()) as $project)
+                                            <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                        @endforeach
+                                    </select>
+
+                                    <select class="form-select form-select-sm mb-2" id="roleFilter">
+                                        <option value="">All Roles</option>
+                                        <option value="2">Admin</option>
+                                        <option value="3">Worker</option>
+                                    </select>
+
+                                    <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="resetFiltersBtn" title="Reset Filters" style="border-radius: 8px; font-size: 0.76rem; display: none;">
+                                        <i class="bi bi-x-circle me-1"></i>Clear
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <a href="{{ route('at.report.monthly') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
@@ -337,25 +363,6 @@
                         </div>
                     </div>
 
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <select class="form-select form-select-sm" id="projectFilter" style="width: 170px; border-radius: 8px; font-size: 0.78rem;">
-                            <option value="">All Sites</option>
-                            <option value="none">General / Unassigned</option>
-                            @foreach(($projects ?? collect()) as $project)
-                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                            @endforeach
-                        </select>
-
-                        <select class="form-select form-select-sm" id="roleFilter" style="width: 115px; border-radius: 8px; font-size: 0.78rem;">
-                            <option value="">All Roles</option>
-                            <option value="2">Admin</option>
-                            <option value="3">Worker</option>
-                        </select>
-
-                        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="resetFiltersBtn" title="Reset Filters" style="border-radius: 8px; font-size: 0.76rem; display: none;">
-                            <i class="bi bi-x-circle me-1"></i>Clear
-                        </button>
-                    </div>
                 </div>
             </div>
 

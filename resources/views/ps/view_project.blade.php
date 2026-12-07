@@ -199,20 +199,22 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="view-page-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search project or owner..." aria-label="Search projects or owners">
-                        </div>
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="customTableSearch" placeholder="Search project or owner..." aria-label="Search projects or owners">
+                            </div>
 
-                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
-                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                                <i class="bi bi-file-earmark-excel text-success"></i>
-                                <span class="d-none d-sm-inline">Excel</span>
-                            </button>
-                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                                <i class="bi bi-file-earmark-pdf text-danger"></i>
-                                <span class="d-none d-sm-inline">PDF</span>
-                            </button>
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                                <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <span class="d-none d-sm-inline">Excel</span>
+                                </button>
+                                <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <span class="d-none d-sm-inline">PDF</span>
+                                </button>
+                            </div>
                         </div>
                         <a href="{{ route('ps.projects.create') }}" class="btn view-page-action" title="Add Project" aria-label="Add Project"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Project</a>
                     </div>

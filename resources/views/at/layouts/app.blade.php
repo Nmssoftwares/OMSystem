@@ -35,7 +35,7 @@
    <link rel="icon" type="image/x-icon" href="/favicon.ico">
 
    <!-- Universal Custom Enterprise CSS -->
-   <link href="{{ asset('assets/css/custom.css') }}?v=5" rel="stylesheet">
+   <link href="{{ asset('assets/css/custom.css') }}?v=7" rel="stylesheet">
 
    <!-- Attendance Module Light/Dark Polish -->
    <style>

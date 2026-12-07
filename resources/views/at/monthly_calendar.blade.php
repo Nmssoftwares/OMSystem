@@ -244,20 +244,47 @@
 
                     <!-- Right: Search + Excel/PDF + Daily List + Take Attendance -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="view-page-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <input type="text" class="form-control" id="workerSearchInput" placeholder="Search worker..." aria-label="Search workers">
-                        </div>
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="workerSearchInput" placeholder="Search worker..." aria-label="Search workers">
+                            </div>
 
-                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
-                            <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="btn" title="Download Excel">
-                                <i class="bi bi-file-earmark-excel text-success"></i>
-                                <span class="d-none d-xl-inline">Excel</span>
-                            </a>
-                            <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="btn" title="Download PDF">
-                                <i class="bi bi-file-earmark-pdf text-danger"></i>
-                                <span class="d-none d-xl-inline">PDF</span>
-                            </a>
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                                <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="btn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <span class="d-none d-xl-inline">Excel</span>
+                                </a>
+                                <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="btn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <span class="d-none d-xl-inline">PDF</span>
+                                </a>
+                            </div>
+                            <div class="dropdown flex-shrink-0">
+                                <button type="button" class="btn card-edge-filter-btn" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" aria-label="Filter attendance" title="Filter attendance">
+                                    <i class="bi bi-funnel-fill" aria-hidden="true"></i>
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end p-3">
+                                    <select class="form-select form-select-sm mb-2" id="filter_project">
+                                        <option value="">All Sites</option>
+                                        @foreach($projects as $project)
+                                            <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>
+                                                {{ $project->project_name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+
+                                    <select class="form-select form-select-sm mb-2" id="roleFilter">
+                                        <option value="">All Roles</option>
+                                        <option value="2">Admin</option>
+                                        <option value="3">Worker</option>
+                                    </select>
+
+                                    <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="resetFiltersBtn" title="Clear Filters" style="border-radius: 8px; font-size: 0.76rem; display: none;">
+                                        <i class="bi bi-x-circle me-1"></i>Clear
+                                    </button>
+                                </div>
+                            </div>
                         </div>
 
                         <a href="{{ route('at.attendance.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
@@ -283,26 +310,6 @@
                         @endforeach
                     </div>
 
-                    <div class="d-flex flex-wrap align-items-center gap-2">
-                        <select class="form-select form-select-sm" id="filter_project" style="width: 170px; border-radius: 8px; font-size: 0.78rem;">
-                            <option value="">All Sites</option>
-                            @foreach($projects as $project)
-                                <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>
-                                    {{ $project->project_name }}
-                                </option>
-                            @endforeach
-                        </select>
-
-                        <select class="form-select form-select-sm" id="roleFilter" style="width: 115px; border-radius: 8px; font-size: 0.78rem;">
-                            <option value="">All Roles</option>
-                            <option value="2">Admin</option>
-                            <option value="3">Worker</option>
-                        </select>
-
-                        <button type="button" class="btn btn-outline-secondary btn-sm px-2" id="resetFiltersBtn" title="Clear Filters" style="border-radius: 8px; font-size: 0.76rem; display: none;">
-                            <i class="bi bi-x-circle me-1"></i>Clear
-                        </button>
-                    </div>
                 </div>
             </div>
 

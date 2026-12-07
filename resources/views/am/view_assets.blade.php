@@ -7,21 +7,23 @@
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h1 class="view-page-title mb-0"><i class="bi bi-tools text-primary me-1" aria-hidden="true"></i>Assets / Machinery</h1>
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                    <x-am.table-filter label="Filter Assets">
-            <label class="form-label small fw-semibold text-muted mb-1" for="filter_condition_status">Filter by Condition</label>
-            <select class="form-select mb-2" id="filter_condition_status">
-                <option value="">All Conditions</option>
-                @foreach($conditionLabels as $value => $label)
-                <option value="{{ $value }}">{{ $label }}</option>
-                @endforeach
-            </select>
-            <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
-            <select class="form-select" id="filter_status">
-                <option value="">All Statuses</option>
-                <option value="1">Active</option>
-                <option value="0">Inactive</option>
-            </select>
-        </x-am.table-filter>
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                        <x-am.table-filter label="Filter Assets">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_condition_status">Filter by Condition</label>
+                            <select class="form-select mb-2" id="filter_condition_status">
+                                <option value="">All Conditions</option>
+                                @foreach($conditionLabels as $value => $label)
+                                <option value="{{ $value }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
+                            <select class="form-select" id="filter_status">
+                                <option value="">All Statuses</option>
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </x-am.table-filter>
+                    </div>
                     <button type="button" title="Add Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addAssetModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Asset</button>
                 </div>
             </header>
@@ -281,7 +283,7 @@
                const exports = table.buttons().container();
                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-               $('#viewPageActions').prepend(search, exports);
+               $('#viewPageActions .view-page-tools').prepend(search, exports);
             },
             buttons: [{
                 extend: 'excel',

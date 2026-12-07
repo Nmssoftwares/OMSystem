@@ -1050,6 +1050,28 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
     text-align: start;
 }
 
+.view-page-tools {
+    display: flex;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: .5rem;
+    min-width: 0;
+    max-width: 100%;
+}
+
+.view-page-tools > .dataTables_filter,
+.view-page-tools > .view-page-search {
+    flex: 0 1 210px;
+    min-width: 0;
+}
+
+.view-page-tools > .dt-buttons,
+.view-page-tools > .view-page-exports,
+.view-page-tools > .card-edge-filter-wrap {
+    flex: 0 0 auto;
+    white-space: nowrap;
+}
+
 .view-page-header .view-page-exports > .btn,
 .view-page-header .dt-buttons .btn {
     display: inline-flex;

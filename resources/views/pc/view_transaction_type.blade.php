@@ -262,19 +262,21 @@
                         <i class="bi bi-tags text-primary me-1"></i>Transaction Types
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="view-page-search">
-                            <i class="bi bi-search" aria-hidden="true"></i>
-                            <input type="text" class="form-control" id="customTransactionTypeSearch" placeholder="Search types..." aria-label="Search transaction types">
-                        </div>
-                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transaction types">
-                            <button type="button" class="btn" id="customTransactionTypeExcelBtn" title="Download Excel">
-                                <i class="bi bi-file-earmark-excel text-success"></i>
-                                <span class="d-none d-sm-inline">Excel</span>
-                            </button>
-                            <button type="button" class="btn" id="customTransactionTypePdfBtn" title="Download PDF">
-                                <i class="bi bi-file-earmark-pdf text-danger"></i>
-                                <span class="d-none d-sm-inline">PDF</span>
-                            </button>
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="customTransactionTypeSearch" placeholder="Search types..." aria-label="Search transaction types">
+                            </div>
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transaction types">
+                                <button type="button" class="btn" id="customTransactionTypeExcelBtn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <span class="d-none d-sm-inline">Excel</span>
+                                </button>
+                                <button type="button" class="btn" id="customTransactionTypePdfBtn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <span class="d-none d-sm-inline">PDF</span>
+                                </button>
+                            </div>
                         </div>
                         <a href="javascript:void(0)" id="openAddModalBtn" title="Add Transaction Type" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Transaction Type</a>
                     </div>

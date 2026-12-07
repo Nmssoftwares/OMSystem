@@ -5,7 +5,37 @@
     <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <h1 class="view-page-title mb-0"><i class="bi bi-cash-coin text-primary me-1" aria-hidden="true"></i>Payroll</h1>
         <div class="d-flex flex-wrap align-items-center gap-2">
-            <div id="payrollSearchControl"></div>
+            <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                <div id="payrollSearchControl"></div>
+                <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export payroll">
+                    <a href="{{ route('pr.payroll.export.excel', ['month' => $selectedMonth]) }}" class="btn">
+                        <i class="bi bi-file-earmark-excel text-success"></i> Excel
+                    </a>
+                    <a href="{{ route('pr.payroll.export.pdf', ['month' => $selectedMonth]) }}" class="btn">
+                        <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                    </a>
+                </div>
+                <div class="card-edge-filter-wrap">
+                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Payroll">
+                        <i class="bi bi-funnel-fill fs-5"></i>
+                    </button>
+                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 250px;">
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
+                        <select class="form-select mb-2" id="roleFilter">
+                            <option value="">All Roles</option>
+                            <option value="2">Admin</option>
+                            <option value="3">Worker / Employee</option>
+                        </select>
+
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
+                        <select class="form-select" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="0">Pending</option>
+                            <option value="1">Paid</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
             <form method="GET" action="{{ route('pr.payroll.index') }}" id="payrollMonthForm" class="d-flex align-items-center gap-2">
                 <label class="small fw-semibold text-muted mb-0">Month:</label>
                 <input
@@ -16,14 +46,6 @@
                     value="{{ $selectedMonth }}"
                     max="{{ $maxMonth }}">
             </form>
-            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export payroll">
-                <a href="{{ route('pr.payroll.export.excel', ['month' => $selectedMonth]) }}" class="btn">
-                    <i class="bi bi-file-earmark-excel text-success"></i> Excel
-                </a>
-                <a href="{{ route('pr.payroll.export.pdf', ['month' => $selectedMonth]) }}" class="btn">
-                    <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
-                </a>
-            </div>
             <button type="button" class="btn view-page-action" id="generatePayrollBtn">
                 <i class="bi bi-calculator me-1"></i> Generate / Sync ({{ $monthLabel }})
             </button>
@@ -62,28 +84,6 @@
     <div class="row">
         <div class="col-lg-12">
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
-                <!-- Card Edge Filter -->
-                <div class="card-edge-filter-wrap">
-                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Payroll">
-                        <i class="bi bi-funnel-fill fs-5"></i>
-                    </button>
-                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 250px;">
-                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select mb-2" id="roleFilter">
-                            <option value="">All Roles</option>
-                            <option value="2">Admin</option>
-                            <option value="3">Worker / Employee</option>
-                        </select>
-
-                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
-                        <select class="form-select" id="statusFilter">
-                            <option value="">All Statuses</option>
-                            <option value="0">Pending</option>
-                            <option value="1">Paid</option>
-                        </select>
-                    </div>
-                </div>
-
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="payrollTable">
                         <thead>

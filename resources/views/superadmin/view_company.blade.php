@@ -7,6 +7,7 @@
          <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
              <h1 class="view-page-title mb-0"><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Companies</h1>
              <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                 <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2"></div>
                  <a href="{{ route('superadmin.companies.create') }}" title="Add New Company" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Company</a>
              </div>
          </header>
@@ -128,7 +129,7 @@
             const exports = table.buttons().container();
             exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
             exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-            $('#viewPageActions').prepend(search, exports);
+            $('#viewPageActions .view-page-tools').prepend(search, exports);
          },
          buttons: [{
             extend: 'excel',

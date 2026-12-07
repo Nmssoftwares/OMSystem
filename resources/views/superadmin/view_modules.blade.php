@@ -7,21 +7,23 @@
          <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
              <h1 class="view-page-title mb-0"><i class="bi bi-grid text-primary me-1" aria-hidden="true"></i>Modules</h1>
              <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                 <div class="card-edge-filter-wrap">
-                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
-                       <i class="bi bi-funnel-fill fs-5"></i>
-                    </button>
-                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                       <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
-                       <select class="form-select" id="groupFilter">
-                          <option value="">All Groups</option>
-                          @if(isset($groups) && count($groups) > 0)
-                          @foreach($groups as $grp)
-                          <option value="{{ $grp }}">{{ $grp }}</option>
-                          @endforeach
-                          @endif
-                       </select>
-                    </div>
+                 <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                     <div class="card-edge-filter-wrap">
+                        <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
+                           <i class="bi bi-funnel-fill fs-5"></i>
+                        </button>
+                        <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
+                           <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
+                           <select class="form-select" id="groupFilter">
+                              <option value="">All Groups</option>
+                              @if(isset($groups) && count($groups) > 0)
+                              @foreach($groups as $grp)
+                              <option value="{{ $grp }}">{{ $grp }}</option>
+                              @endforeach
+                              @endif
+                           </select>
+                        </div>
+                     </div>
                  </div>
              </div>
          </header>
@@ -69,7 +71,7 @@
             const exports = table.buttons().container();
             exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
             exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-            $('#viewPageActions').prepend(search, exports);
+            $('#viewPageActions .view-page-tools').prepend(search, exports);
          },
          buttons: [{
             extend: 'excel',
