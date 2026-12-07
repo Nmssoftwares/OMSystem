@@ -38,7 +38,7 @@ class LoginController extends Controller
 
       $cleanDigits = preg_replace('/\D/', '', $identifier);
 
-      // Formatted version agar database me hyphens ke sath save hota hai (e.g. 555-555-5555)
+      // Build the hyphenated phone number used by some stored records (e.g. 555-555-5555)
       $formattedPhone = '';
       if (strlen($cleanDigits) >= 10) {
          $formattedPhone = substr($cleanDigits, 0, 3) . '-' . substr($cleanDigits, 3, 3) . '-' . substr($cleanDigits, 6, 4);

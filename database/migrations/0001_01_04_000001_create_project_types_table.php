@@ -15,7 +15,7 @@ return new class extends Migration
             $table->tinyInteger('status')->default(1)->comment('1: Active, 0: Inactive');
             $table->timestamps();
 
-            // Foreign key relation agar companies table exist karti hai
+            // Link each project type to its company.
             $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
         });
     }

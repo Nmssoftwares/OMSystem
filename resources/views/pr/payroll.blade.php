@@ -127,7 +127,7 @@
                         <strong id="payGrossDisplay">&#8377;0.00</strong>
                     </div>
                     <div class="d-flex justify-content-between small mb-3 p-2 bg-warning-subtle rounded" id="payCarryForwardRow" style="display: none !important;">
-                        <span class="text-dark fw-semibold">Carried Forward (Baki / Jama):</span>
+                        <span class="text-dark fw-semibold">Balance Carried Forward:</span>
                         <strong class="text-danger" id="payCarryForwardDisplay">&#8377;0.00</strong>
                     </div>
 
@@ -152,9 +152,9 @@
                             <label class="form-label small fw-semibold">Paid Date*</label>
                             <input type="date" class="form-control" id="pay_date" name="paid_date" value="{{ now()->toDateString() }}" required>
                         </div>
-                        <div class="col-12" id="payCashGallaWrap">
+                        <div class="col-12" id="payCashBalanceWrap">
                             <div class="small text-muted bg-light border rounded px-2 py-1">
-                                Cash in Hand (Galla): <strong class="text-success">&#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong>
+                                Cash on Hand: <strong class="text-success">&#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong>
                             </div>
                         </div>
                         <div class="col-12" id="payBankAccountWrap" style="display: none;">
@@ -205,7 +205,7 @@
             const mode = $('#pay_mode').val();
             const needsBank = ['Bank Transfer', 'UPI', 'Cheque'].includes(mode);
             $('#payBankAccountWrap').toggle(needsBank);
-            $('#payCashGallaWrap').toggle(!needsBank);
+            $('#payCashBalanceWrap').toggle(!needsBank);
             $('#pay_bank_account_id').prop('required', needsBank);
             if (!needsBank) {
                 $('#pay_bank_account_id').val('');

@@ -70,7 +70,7 @@
                                 <option value="">Choose asset...</option>
                                 @foreach($assets ?? [] as $a)
                                 <option value="{{ $a->id }}" data-available="{{ $a->available_qty }}">
-                                    {{ $a->asset_name }} {{ $a->asset_code ? '(' . $a->asset_code . ')' : '' }} — Avail: {{ $a->available_qty }}
+                                    {{ $a->asset_name }} {{ $a->asset_code ? '(' . $a->asset_code . ')' : '' }} — Available: {{ $a->available_qty }}
                                 </option>
                                 @endforeach
                             </select>
@@ -138,7 +138,7 @@
                 </div>
                 <div class="modal-body p-4">
                     <div class="alert alert-light border small py-2 mb-3">
-                        In Hand Pending: <strong id="retPendingQty">0</strong> unit(s)
+                        Pending Units: <strong id="retPendingQty">0</strong> unit(s)
                     </div>
                     <div class="row g-3">
                         <div class="col-md-4">
@@ -207,7 +207,7 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Transfer Qty*</label>
+                            <label class="form-label small fw-semibold">Transfer Quantity*</label>
                             <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="trf_qty" data-max-unit="pending units" value="1" required>
                         </div>
                         <div class="col-md-6">

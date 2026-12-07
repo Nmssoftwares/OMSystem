@@ -23,7 +23,7 @@ return new class extends Migration
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
             $table->foreign('module_id')->references('id')->on('modules')->onDelete('cascade');
 
-            // Unique constraint taaki ek user ko same module duplicate assign na ho
+            // Prevent duplicate module assignments for each user.
             $table->unique(['user_id', 'module_id'], 'user_module_unique');
         });
     }

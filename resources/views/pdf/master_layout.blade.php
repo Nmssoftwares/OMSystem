@@ -11,7 +11,7 @@
             color: #333;
         }
 
-        /* DomPDF me header/footer fixed karne ka tareeka */
+        /* Keep the header and footer fixed in DomPDF. */
         @page {
             margin: 100px 25px 50px 25px;
         }
@@ -81,7 +81,7 @@
 
 <body>
 
-    <!-- Har page pe same Header aayega -->
+    <!-- Repeat the header on every page. -->
     <header>
         <div style="float: left; width: 50%;">
             <!-- Dynamic Logo with Safety Check -->
@@ -97,16 +97,16 @@
             <small style="color: #666;">Generated: {{ date('d-M-Y H:i A') }}</small>
         </div>
 
-        <!-- Floats clear karna DOMPDF me zaroori hai -->
+        <!-- Clear the floated header elements for DomPDF. -->
         <div style="clear: both;"></div>
     </header>
 
-    <!-- Har page pe same Footer aayega -->
+    <!-- Repeat the footer on every page. -->
     <footer>
         OMSystem &copy; {{ date('Y') }} | Page <span class="page-number"></span>
     </footer>
 
-    <!-- Main Content Yahan Aayega -->
+    <!-- Report content -->
     <main>
         @yield('content')
     </main>

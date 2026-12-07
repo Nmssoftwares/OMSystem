@@ -19,8 +19,8 @@
             <th width="15%">Project / Site</th>
             <th width="12%">Issue Date</th>
             <th width="8%" style="text-align: center;">Issued</th>
-            <th width="7%" style="text-align: center;">Ret</th>
-            <th width="9%" style="text-align: center;">Dmg / Lost</th>
+            <th width="7%" style="text-align: center;">Returned</th>
+            <th width="9%" style="text-align: center;">Damaged / Lost</th>
             <th width="6%" style="text-align: center;">Status</th>
         </tr>
     </thead>
@@ -71,7 +71,7 @@
                 <span style="color: #991b1b; font-weight: bold;">{{ $dmgLostQty }}</span>
             </td>
             <td style="text-align: center;">
-                <span style="font-size: 10px; font-weight: bold;">{{ strtoupper((string) $item->status) }}</span>
+                <span style="font-size: 10px; font-weight: bold;">{{ \App\Models\AmAssetAssignment::STATUS_META[$item->status]['label'] ?? ucwords(str_replace('_', ' ', (string) $item->status)) }}</span>
             </td>
         </tr>
         @empty

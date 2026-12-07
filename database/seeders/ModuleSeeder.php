@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Module;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -44,7 +45,7 @@ class ModuleSeeder extends Seeder
                 'short_name'    => 'AT',
                 'group_name'    => 'Construction & Operations',
                 'group_order'   => 3,
-                'description'   => 'Track daily labour attendance, daily wage rates, and site hazri records.',
+                'description'   => Module::ATTENDANCE_DESCRIPTION,
                 'icon'          => 'bi bi-calendar-check-fill',
                 'dashboard_url' => 'at/dashboard',
                 'status'        => 1,

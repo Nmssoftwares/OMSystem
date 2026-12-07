@@ -16,7 +16,7 @@
             <th width="5%" style="text-align: center;">#</th>
             <th width="19%">Asset / Machine</th>
             <th width="11%" style="text-align: center;">Action</th>
-            <th width="7%" style="text-align: center;">Qty</th>
+            <th width="7%" style="text-align: center;">Quantity</th>
             <th width="15%">Worker / Mason</th>
             <th width="13%">Project / Site</th>
             <th width="15%">Note</th>
@@ -73,7 +73,7 @@
     <tfoot>
         <tr>
             <td colspan="3" style="text-align: right; font-weight: bold; color: #334e68;">
-                Total Qty ({{ $logs->count() }} {{ $logs->count() === 1 ? 'Log' : 'Logs' }}):
+                Total Quantity ({{ $logs->count() }} {{ $logs->count() === 1 ? 'Log' : 'Logs' }}):
             </td>
             <td style="text-align: center; font-weight: bold; color: #065f46;">
                 {{ $totalQty }}

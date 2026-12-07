@@ -26,7 +26,7 @@
                         <thead>
                             <tr>
                                 <th>Asset / Machine</th>
-                                <th>Stock (Total / Avail)</th>
+                                <th>Stock (Total / Available)</th>
                                 <th class="text-end">Purchase Cost</th>
                                 <th class="text-center">Condition</th>
                                 <th class="text-center">Status</th>

@@ -111,8 +111,7 @@ class PayrollController extends Controller
     }
 
     /**
-     * Carry-forward "Baki / Jama" helper: returns any negative net_payable (worker advance/baki)
-     * from previous payroll months for a user.
+     * Return the total advance balance carried forward from earlier payroll months.
      */
     private function getCarriedForwardBalance(int $companyId, int $userId, string $beforeMonth): float
     {
@@ -131,16 +130,16 @@ class PayrollController extends Controller
             return $existingRemarks;
         }
 
-        $cfTag = 'Baki/Jama C/F: ₹' . number_format($carryForward, 2) . ' (' . $monthLabel . ')';
+        $cfTag = PrPayroll::CARRY_FORWARD_REMARK_PREFIX . number_format($carryForward, 2) . ' (' . $monthLabel . ')';
         if (empty($existingRemarks)) {
             return $cfTag;
         }
 
-        if (str_contains($existingRemarks, 'Baki/Jama C/F:')) {
+        if (str_contains($existingRemarks, PrPayroll::CARRY_FORWARD_REMARK_PREFIX)) {
             return $existingRemarks;
         }
 
-        return trim($existingRemarks) . ' \vert{} ' . $cfTag;
+        return trim($existingRemarks) . ' | ' . $cfTag;
     }
 
     /**
@@ -297,7 +296,7 @@ class PayrollController extends Controller
             ->addColumn('net_formatted', function ($row) {
                 $net = (float) $row->net_payable;
                 $cls = $net < 0 ? 'text-danger' : 'text-success';
-                $label = $net < 0 ? '<small class="text-danger d-block">Baki / Jama C/F</small>' : '';
+                $label = $net < 0 ? '<small class="text-danger d-block">Balance to Carry Forward</small>' : '';
                 return '<span class="fw-bold ' . $cls . '">&#8377;' . number_format($net, 2) . '</span>' . $label;
             })
             ->addColumn('status_badge', function ($row) use ($statusMeta) {
@@ -593,7 +592,7 @@ class PayrollController extends Controller
                         return [
                             'ok'      => false,
                             'status'  => 422,
-                            'message' => 'Insufficient Cash in Hand (Galla) for cash payout. Available cash: ₹ ' . number_format($cashInHand, 2),
+                            'message' => 'Insufficient cash on hand for this payout. Available cash: ₹ ' . number_format($cashInHand, 2),
                         ];
                     }
                 }

@@ -13,6 +13,7 @@ class PrPayroll extends Model
 
     public const STATUS_PENDING = 0;
     public const STATUS_PAID = 1;
+    public const CARRY_FORWARD_REMARK_PREFIX = 'Carry-forward: ₹';
 
     public const STATUS_META = [
         self::STATUS_PENDING => [
@@ -60,6 +61,19 @@ class PrPayroll extends Model
         'status'           => 'integer',
         'paid_date'        => 'date',
     ];
+
+    public function getRemarksAttribute(?string $remarks): ?string
+    {
+        if ($remarks === null) {
+            return null;
+        }
+
+        return str_replace(
+            ['Baki/Jama C/F: ₹', ' \vert{} '.self::CARRY_FORWARD_REMARK_PREFIX],
+            [self::CARRY_FORWARD_REMARK_PREFIX, ' | '.self::CARRY_FORWARD_REMARK_PREFIX],
+            $remarks,
+        );
+    }
 
     public function company()
     {

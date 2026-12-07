@@ -9,7 +9,7 @@
                     @csrf
                     @method('PUT')
                     <div class="row g-4 mb-4">
-                        <!-- Select Worker / Labour -->
+                        <!-- Select Worker -->
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="user_id" id="user_id" class="form-select" required>
@@ -20,7 +20,7 @@
                                     </option>
                                     @endforeach
                                 </select>
-                                <label class="form-label-joint">Select Worker / Labour*</label>
+                                <label class="form-label-joint">Select Worker*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="user_id_error"></small>
                         </div>
@@ -50,7 +50,7 @@
                             @endphp
                             <div class="input-floating-wrap">
                                 <select name="payment_source" id="payment_source" class="form-select" required>
-                                    <option value="cash" {{ $selectedPaymentSource === 'cash' ? 'selected' : '' }}>Cash (Galla: &#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
+                                    <option value="cash" {{ $selectedPaymentSource === 'cash' ? 'selected' : '' }}>Cash (Available: &#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
                                     @foreach($bankAccounts as $acc)
                                     <option value="{{ $acc->id }}" {{ $selectedPaymentSource === (string) $acc->id ? 'selected' : '' }}>
                                         {{ $acc->bank_name }} ({{ $acc->account_number }}) — &#8377;{{ number_format((float) $acc->current_balance, 0) }}

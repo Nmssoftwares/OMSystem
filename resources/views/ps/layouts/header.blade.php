@@ -38,7 +38,7 @@
                     <li class="py-1">
                         <a href="{{ route('language.change', 'hi') }}" class="d-flex align-items-center px-3 py-2 text-decoration-none rounded text-dark" style="transition: background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">HI</span>
-                            <span class="small fw-semibold">हिन्दी</span>
+                            <span class="small fw-semibold">Hindi</span>
                         </a>
                     </li>
                     <li>
@@ -47,7 +47,7 @@
                     <li class="py-1">
                         <a href="{{ route('language.change', 'gu') }}" class="d-flex align-items-center px-3 py-2 text-decoration-none rounded text-dark" style="transition: background 0.2s;" onmouseover="this.style.background='#f8fafc'" onmouseout="this.style.background='transparent'">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">GU</span>
-                            <span class="small fw-semibold">ગુજરાતી</span>
+                            <span class="small fw-semibold">Gujarati</span>
                         </a>
                     </li>
                 </ul>

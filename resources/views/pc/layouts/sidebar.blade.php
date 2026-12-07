@@ -24,7 +24,7 @@
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('pc.transactions.*') ? '' : 'collapsed' }}" href="{{ route('pc.transactions.index') }}">
                 <i class="bi bi-wallet2"></i>
-                <span>Petty Cash / Kharcha</span>
+                <span>Petty Cash</span>
             </a>
         </li>
     </ul>

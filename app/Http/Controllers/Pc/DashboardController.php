@@ -14,14 +14,14 @@ class DashboardController extends Controller
 
         $data['title'] = 'Petty Cash - Dashboard';
 
-        // Metrics calculations (Aap apne table structure ke anusar inhe adjust kar sakte hain)
+        // Calculate the dashboard totals.
         $data['totalDisbursed'] = PettyCashTransaction::where('company_id', $companyId)->sum('amount') ?? 0;
         $data['totalAmount'] = $data['totalDisbursed'];
         $data['cashInHandBalance'] = PettyCashController::getCashInHandBalance((int) $companyId);
         $data['activeWorkersCount'] = PettyCashTransaction::where('company_id', $companyId)->distinct('user_id')->count('user_id');
         $data['totalTransactions'] = PettyCashTransaction::where('company_id', $companyId)->count();
 
-        // Recent Petty Cash / Labour Kharcha list
+        // Load recent petty cash and labour expense transactions.
         $data['recentTransactions'] = PettyCashTransaction::with(['user', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId)
             ->latest()

@@ -12,7 +12,7 @@
       </div>
       <div class="col-md-3 col-6">
          <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
-            <small class="text-muted text-uppercase fw-bold d-block">Cash in Hand (Galla)</small>
+            <small class="text-muted text-uppercase fw-bold d-block">Cash on Hand</small>
             <h4 class="fw-bold text-success mb-0 mt-1">&#8377;{{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</h4>
          </div>
       </div>
@@ -24,7 +24,7 @@
       </div>
       <div class="col-md-3 col-6">
          <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
-            <small class="text-muted text-uppercase fw-bold d-block">Non-Deductible Kharcha</small>
+            <small class="text-muted text-uppercase fw-bold d-block">Non-Deductible Expenses</small>
             <h4 class="fw-bold text-primary mb-0 mt-1">&#8377;{{ number_format((float) ($nonDeductibleAmount ?? 0), 2) }}</h4>
          </div>
       </div>
@@ -50,7 +50,7 @@
                <table class="table table-hover align-middle mb-0">
                   <thead>
                      <tr>
-                        <th>Worker / Labour</th>
+                        <th>Worker</th>
                         <th>Type</th>
                         <th>Paid From</th>
                         <th>Date</th>
@@ -63,7 +63,7 @@
                         <td class="fw-semibold text-dark">
                            {{ $tx->user ? trim($tx->user->first_name . ' ' . ($tx->user->last_name ?? '')) : 'General Expense' }}
                         </td>
-                        <td>{{ $tx->transactionType->type_name ?? 'Labour Kharcha' }}</td>
+                        <td>{{ $tx->transactionType->type_name ?? 'Labour Expense' }}</td>
                         <td>
                            @if($tx->payment_mode === 'bank' && $tx->bankAccount)
                            {{ $tx->bankAccount->bank_name }} ({{ $tx->bankAccount->account_number }})

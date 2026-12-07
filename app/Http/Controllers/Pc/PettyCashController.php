@@ -39,7 +39,7 @@ class PettyCashController extends Controller
     }
 
     /**
-     * Calculate live Cash-in-Hand (Galla) balance for a company:
+     * Calculate live cash on hand balance for a company:
      * Bank debit entries with payment_mode = 'Cash' (or source_module = 'cash_withdrawal')
      * minus Petty Cash entries paid via 'cash'.
      */
@@ -62,7 +62,7 @@ class PettyCashController extends Controller
 
     public function index(Request $request)
     {
-        $data['title'] = 'Petty Cash - Labour Advances & Kharcha';
+        $data['title'] = 'Petty Cash - Labour Advances & Expenses';
         $data['cashInHandBalance'] = self::getCashInHandBalance((int) auth()->user()->company_id);
         return view('pc.view_transaction', $data);
     }
@@ -189,7 +189,7 @@ class PettyCashController extends Controller
                         DB::rollBack();
                         return response()->json([
                             'status'  => 'error',
-                            'message' => 'Insufficient Cash in Hand (Galla). Available cash: ₹ ' . number_format($runningCashInHand, 2),
+                            'message' => 'Insufficient cash on hand. Available cash: ₹ ' . number_format($runningCashInHand, 2),
                         ], 422);
                     }
                     $runningCashInHand -= $amount;
@@ -356,7 +356,7 @@ class PettyCashController extends Controller
                     DB::rollBack();
                     return response()->json([
                         'status'  => 'error',
-                        'message' => 'Insufficient Cash in Hand (Galla). Available cash: ₹ ' . number_format($currentCashInHand, 2),
+                        'message' => 'Insufficient cash on hand. Available cash: ₹ ' . number_format($currentCashInHand, 2),
                     ], 422);
                 }
             }

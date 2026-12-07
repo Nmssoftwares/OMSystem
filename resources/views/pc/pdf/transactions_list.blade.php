@@ -32,7 +32,7 @@
                 @if($tx->transaction_type == 1)
                 <span>Advance</span>
                 @elseif($tx->transaction_type == 2)
-                <span>Daily Kharcha</span>
+                <span>Daily Expense</span>
                 @else
                 <span>Other</span>
                 @endif

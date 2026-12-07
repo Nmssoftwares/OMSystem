@@ -18,7 +18,7 @@
             <th width="25%">Asset / Machine</th>
             <th width="15%">Category</th>
             <th width="10%" style="text-align: center;">Total</th>
-            <th width="10%" style="text-align: center;">Avail</th>
+            <th width="10%" style="text-align: center;">Available</th>
             <th width="14%" style="text-align: right;">Cost (&#8377;)</th>
             <th width="12%" style="text-align: center;">Condition</th>
         </tr>
@@ -63,7 +63,7 @@
                 {{ $asset->purchase_cost !== null ? number_format($costVal, 2) : '-' }}
             </td>
             <td style="text-align: center;">
-                <strong>{{ strtoupper((string) ($asset->condition_status ?? 'active')) }}</strong>
+                <strong>{{ \App\Models\AmAsset::CONDITION_LABELS[$asset->condition_status ?? 'active'] ?? ucfirst($asset->condition_status) }}</strong>
             </td>
         </tr>
         @empty

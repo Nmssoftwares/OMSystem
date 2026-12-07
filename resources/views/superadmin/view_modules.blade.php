@@ -122,12 +122,12 @@
          $('#customFilterMenu').toggleClass('show');
       });
 
-      // Dropdown ke andar click karne par box band na ho
+      // Keep the filter open when the user clicks inside it.
       $('#customFilterMenu').on('click', function(e) {
          e.stopPropagation();
       });
 
-      // Kahin aur click karne par dropdown band ho jaye
+      // Close the filter when the user clicks outside it.
       $(document).on('click', function() {
          $('#customFilterMenu').removeClass('show');
       });

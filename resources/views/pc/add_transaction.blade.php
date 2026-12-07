@@ -8,7 +8,7 @@
                 <div class="d-flex justify-content-between align-items-center mb-4">
                     <div>
                         <h5 class="fw-bold text-dark mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Record Multi-Worker Cash / Advance</h5>
-                        <small class="text-muted">Cash in Hand (Galla): <strong class="text-success">₹ {{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong></small>
+                        <small class="text-muted">Cash on Hand: <strong class="text-success">₹ {{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong></small>
                     </div>
                     <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;">
                         <i class="bi bi-arrow-left me-1"></i> Back to List
@@ -32,7 +32,7 @@
                     <div id="transactionRowsContainer">
                         <!-- Initial Row -->
                         <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
-                            <!-- Select Worker / Labour -->
+                            <!-- Select Worker -->
                             <div class="col-md-3">
                                 <div class="input-floating-wrap">
                                     <select name="entries[0][user_id]" class="form-select worker-select" required>
@@ -41,7 +41,7 @@
                                         <option value="{{ $worker->id }}">{{ $worker->first_name }} {{ $worker->last_name }} ({{ $worker->phone }})</option>
                                         @endforeach
                                     </select>
-                                    <label class="form-label-joint">Worker / Labour*</label>
+                                    <label class="form-label-joint">Worker*</label>
                                 </div>
                             </div>
 
@@ -62,7 +62,7 @@
                             <div class="col-md-3">
                                 <div class="input-floating-wrap">
                                     <select name="entries[0][payment_source]" class="form-select account-select" required>
-                                        <option value="cash">Cash (Galla: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
+                                        <option value="cash">Cash (Available: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>
                                         @foreach($bankAccounts as $acc)
                                         <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>
                                         @endforeach
@@ -131,7 +131,7 @@
     typeOptions += `<option value="{{ $type->id }}">{{ $type->type_name }}</option>`;
     @endforeach
 
-    let accountOptions = `<option value="cash">Cash (Galla: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>`;
+    let accountOptions = `<option value="cash">Cash (Available: ₹{{ number_format((float) ($cashInHandBalance ?? 0), 0) }})</option>`;
     @foreach($bankAccounts as $acc)
     accountOptions += `<option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹{{ number_format($acc->current_balance, 0) }}</option>`;
     @endforeach
@@ -181,7 +181,7 @@
                             <select name="entries[${rowIndex}][user_id]" class="form-select worker-select" required>
                                 ${workerOptions}
                             </select>
-                            <label class="form-label-joint">Worker / Labour*</label>
+                            <label class="form-label-joint">Worker*</label>
                         </div>
                     </div>
                     <div class="col-md-2">

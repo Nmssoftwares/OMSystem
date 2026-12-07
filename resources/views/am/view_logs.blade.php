@@ -24,7 +24,7 @@
                             <tr>
                                 <th>Asset / Machine</th>
                                 <th class="text-center">Action</th>
-                                <th class="text-center">Qty</th>
+                                <th class="text-center">Quantity</th>
                                 <th>Worker / Mason</th>
                                 <th>Project / Site</th>
                                 <th>By</th>
