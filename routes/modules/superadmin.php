@@ -5,15 +5,11 @@ use App\Http\Controllers\SuperAdmin\DashboardController as SuperAdminDashboardCo
 use App\Http\Controllers\SuperAdmin\ModuleController as SuperAdminModuleController;
 use App\Http\Controllers\SuperAdmin\CompanyController as SuperAdminCompanyController;
 use App\Http\Controllers\SuperAdmin\ProfileController as SuperAdminProfileController;
-use App\Http\Controllers\SuperAdmin\AdminController as SuperAdminAdminController;
 
 // Dashboard
 Route::controller(SuperAdminDashboardController::class)->group(function () {
     Route::get('/dashboard', 'index')->name('dashboard');
 });
-
-// Company Admin Accounts
-Route::resource('admins', SuperAdminAdminController::class)->only(['index', 'create', 'store', 'edit', 'update']);
 
 // Modules
 Route::controller(SuperAdminModuleController::class)->group(function () {
