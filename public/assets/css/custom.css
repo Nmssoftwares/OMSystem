@@ -1050,6 +1050,11 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
     text-align: start;
 }
 
+.view-page-header :has(> .view-page-tools) {
+    min-width: 0;
+    max-width: 100%;
+}
+
 .view-page-tools {
     display: flex;
     flex-wrap: nowrap;
@@ -1063,6 +1068,10 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
 .view-page-tools > .view-page-search {
     flex: 0 1 210px;
     min-width: 0;
+}
+
+.view-page-tools .view-page-search-label {
+    width: 100%;
 }
 
 .view-page-tools > .dt-buttons,

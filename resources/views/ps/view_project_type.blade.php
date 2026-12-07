@@ -119,16 +119,6 @@
         margin-bottom: 3px;
         display: block;
     }
-    .ps-input-sm {
-        height: 34px;
-        font-size: 0.82rem;
-        border-radius: 8px;
-        border-color: #cbd5e1;
-    }
-    .ps-input-sm:focus {
-        border-color: #1d3557;
-        box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
-    }
 
     /* Dark Mode Support */
     [data-theme="dark"] .ps-slim-bar,
@@ -148,12 +138,6 @@
     }
     [data-theme="dark"] .ps-nav-search input::placeholder {
         color: #94a3b8;
-    }
-    [data-theme="dark"] .ps-nav-search input:focus,
-    [data-theme="dark"] .ps-input-sm:focus {
-        background: #1e293b;
-        border-color: #6b8eb5;
-        box-shadow: 0 0 0 3px rgba(107, 142, 181, 0.2);
     }
     [data-theme="dark"] .ps-export-group .btn:hover {
         background: #334155;
@@ -189,14 +173,6 @@
     }
     [data-theme="dark"] .ps-field-label {
         color: #cbd5e1;
-    }
-    [data-theme="dark"] .ps-input-sm {
-        background-color: #1e293b;
-        border-color: #475569;
-        color: #f1f5f9;
-    }
-    [data-theme="dark"] .ps-input-sm::placeholder {
-        color: #94a3b8;
     }
     [data-theme="dark"] .modal-content {
         background: var(--bs-body-bg);
@@ -291,7 +267,7 @@
                 </div>
                 <div class="modal-body p-3">
                     <label for="add_type_name" class="ps-field-label">Project Type Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm ps-input-sm" name="type_name" id="add_type_name" placeholder="e.g. Residential, Commercial" required>
+                    <input type="text" class="form-control" name="type_name" id="add_type_name" placeholder="e.g. Residential, Commercial" required>
                     <small class="text-danger error mt-1 d-block" id="add_type_name_error" style="font-size: 0.72rem;"></small>
                 </div>
                 <div class="modal-footer bg-light py-2 px-3">
@@ -319,7 +295,7 @@
                 </div>
                 <div class="modal-body p-3">
                     <label for="edit_type_name" class="ps-field-label">Project Type Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control form-control-sm ps-input-sm" name="type_name" id="edit_type_name" placeholder="Enter project type name" required>
+                    <input type="text" class="form-control" name="type_name" id="edit_type_name" placeholder="Enter project type name" required>
                     <small class="text-danger error mt-1 d-block" id="edit_type_name_error" style="font-size: 0.72rem;"></small>
                 </div>
                 <div class="modal-footer bg-light py-2 px-3">
