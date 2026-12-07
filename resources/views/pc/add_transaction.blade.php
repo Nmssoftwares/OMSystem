@@ -239,6 +239,8 @@
 
         $('#addTransactionForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
 
@@ -274,9 +276,7 @@
             });
 
             if (!isValid) {
-                if (typeof showAlert === 'function') {
-                    showAlert('danger', 'Please fill out all required fields properly.');
-                }
+                formValidation.formError(form, 'Please fill out all required fields properly.');
                 return false;
             }
 
@@ -300,31 +300,19 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         setTimeout(() => {
                             window.location.href = "{{ route('pc.transactions.index') }}";
                         }, 1000);
                     } else {
                         btn.prop('disabled', false).text('SAVE ALL ENTRIES');
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message || 'Something went wrong.');
-                        }
+                        formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('SAVE ALL ENTRIES');
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
-
-                    let errorMsg = xhr.responseJSON?.message || 'Error recording transactions.';
-                    if (typeof showAlert === 'function') {
-                        showAlert('danger', errorMsg);
-                    } else {
-                        alert(errorMsg);
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
+                    formValidation.requestError(form, xhr, 'Error recording transactions.');
                 }
             });
         });

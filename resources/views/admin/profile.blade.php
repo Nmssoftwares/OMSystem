@@ -36,8 +36,8 @@
                <form method="POST" action="{{ route('admin.profile.password') }}">
                   @csrf @method('PUT')
                   <div class="mb-3"><label class="form-label">Current password</label><input class="form-control @error('current_password') is-invalid @enderror" type="password" name="current_password" required>@error('current_password')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                  <div class="mb-3"><label class="form-label">New password</label><input class="form-control @error('password') is-invalid @enderror" type="password" name="password" required>@error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
-                  <div class="mb-3"><label class="form-label">Confirm new password</label><input class="form-control" type="password" name="password_confirmation" required></div>
+                  <div class="mb-3"><label class="form-label">New password</label><input class="form-control @error('password') is-invalid @enderror" type="password" name="password" minlength="8" required>@error('password')<div class="invalid-feedback">{{ $message }}</div>@enderror</div>
+                  <div class="mb-3"><label class="form-label">Confirm new password</label><input class="form-control" type="password" name="password_confirmation" data-confirm-field="password" required></div>
                   <button class="btn btn-primary" type="submit">Update password</button>
                </form>
             </div>

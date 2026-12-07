@@ -314,6 +314,8 @@
 
         $('#addTransactionForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
 
@@ -333,28 +335,16 @@
                         $('#addTransactionModal').modal('hide');
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         transactionsTable.ajax.reload(null, false);
                     } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message || 'Something went wrong.');
-                        }
+                        formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Entry');
                     $('#nms-loader-overlay').removeClass('active');
-
-                    if (xhr.status === 422 && xhr.responseJSON?.errors) {
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#' + key + '_error').html(val[0]);
-                            $('#' + key).addClass('is-invalid');
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error saving transaction.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error saving transaction.');
                 }
             });
         });
@@ -385,21 +375,16 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         transactionsTable.ajax.reload(null, false);
                     } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message);
-                        }
+                        formValidation.formError(document.getElementById('transactionsTable').closest('.card-soft'), response.message);
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
                     $('#nms-loader-overlay').removeClass('active');
-                    $('#deleteTxModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting transaction.');
+                    formValidation.requestError(document.getElementById('deleteTxModal'), xhr, 'Error deleting transaction.');
                 }
             });
         });

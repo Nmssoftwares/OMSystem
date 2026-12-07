@@ -38,7 +38,7 @@
             <div class="modal-body p-4">
                <div class="mb-3">
                   <label class="form-label fw-semibold small">New Password*</label>
-                  <input type="password" class="form-control" name="password" id="modal_password" placeholder="Min. 6 characters" required>
+                  <input type="password" class="form-control" name="password" id="modal_password" minlength="6" placeholder="Min. 6 characters" required>
                   <small class="text-danger error mt-1 d-block" id="modal_password_error"></small>
                </div>
             </div>
@@ -234,7 +234,7 @@
             error: function(xhr) {
                toggle.prop('checked', !status);
                $('#nms-loader-overlay').removeClass('active');
-               alert(xhr.responseJSON?.message || 'Error updating status.');
+               formValidation.requestError(document.getElementById('usersTable').closest('.card-soft'), xhr, 'Error updating status.');
             }
          });
       });
@@ -250,6 +250,8 @@
       // Submit Password Change
       $('#changePasswordForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let btn = $('#savePasswordBtn');
          btn.prop('disabled', true).text('Updating...');
 
@@ -263,12 +265,8 @@
                if (typeof showAlert === 'function') showAlert('success', response.message);
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Update Password');
-               if (xhr.status === 422 && xhr.responseJSON.errors?.password) {
-                  $('#modal_password_error').text(xhr.responseJSON.errors.password[0]);
-               } else {
-                  alert(xhr.responseJSON?.message || 'Failed to update password.');
-               }
+                btn.prop('disabled', false).text('Update Password');
+                formValidation.requestError(form, xhr, 'Failed to update password.');
             }
          });
       });
@@ -285,6 +283,8 @@
       // Submit Wage Update
       $('#updateWageForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let btn = $('#saveWageBtn');
          btn.prop('disabled', true).text('Updating...');
          $('#modal_wage_error').html('');
@@ -300,12 +300,8 @@
                dataTable.ajax.reload(null, false);
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Update Wage');
-               if (xhr.status === 422 && xhr.responseJSON.errors?.current_wage) {
-                  $('#modal_wage_error').text(xhr.responseJSON.errors.current_wage[0]);
-               } else {
-                  alert(xhr.responseJSON?.message || 'Failed to update wage.');
-               }
+                btn.prop('disabled', false).text('Update Wage');
+                formValidation.requestError(form, xhr, 'Failed to update wage.');
             }
          });
       });
@@ -408,6 +404,8 @@
       // Submit Manage Modules Form
       $('#manageModulesForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let btn = $('#saveModulesBtn');
          btn.prop('disabled', true).text('Saving...');
          $('#modal_modules_error').html('');
@@ -428,8 +426,8 @@
                if (typeof showAlert === 'function') showAlert('success', response.message);
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Save Modules');
-               alert(xhr.responseJSON?.message || 'Failed to update modules.');
+                btn.prop('disabled', false).text('Save Modules');
+                formValidation.requestError(form, xhr, 'Failed to update modules.');
             }
          });
       });

@@ -161,7 +161,7 @@
             error: function(xhr) {
                toggle.prop('checked', !status);
                $('#nms-loader-overlay').removeClass('active');
-               alert(xhr.responseJSON && xhr.responseJSON.message ? xhr.responseJSON.message : 'Error updating module status.');
+               formValidation.requestError(document.getElementById('modulesTable').closest('.card-soft'), xhr, 'Error updating module status.');
             }
          });
       });

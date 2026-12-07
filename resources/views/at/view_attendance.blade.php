@@ -343,14 +343,10 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         attendanceTable.ajax.reload(null, false);
                     } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message);
-                        }
+                        formValidation.formError(document.getElementById('attendanceTable').closest('.card-soft'), response.message);
                     }
                 },
                 error: function(xhr) {
@@ -358,8 +354,7 @@
                     if (typeof $('#nms-loader-overlay').removeClass === 'function') {
                         $('#nms-loader-overlay').removeClass('active');
                     }
-                    $('#deleteAttendanceModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting attendance.');
+                    formValidation.requestError(document.getElementById('deleteAttendanceModal'), xhr, 'Error deleting attendance.');
                 }
             });
         });

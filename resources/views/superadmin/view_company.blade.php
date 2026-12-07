@@ -191,6 +191,8 @@
 
       $('#passwordModalForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let isValid = true;
          $('.error').html('');
          $('#password, #confirm_password').removeClass('is-invalid');
@@ -240,16 +242,9 @@
                if (typeof showAlert === 'function') showAlert('success', response.message);
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Update Password');
-               $('#nms-loader-overlay').removeClass('active');
-               if (xhr.status === 422 && xhr.responseJSON.errors) {
-                  $.each(xhr.responseJSON.errors, function(key, val) {
-                     $('#' + key + '_error').html(val[0]);
-                     $('#' + key).addClass('is-invalid');
-                  });
-               } else {
-                  alert(xhr.responseJSON?.message || 'Error updating password.');
-               }
+                btn.prop('disabled', false).text('Update Password');
+                $('#nms-loader-overlay').removeClass('active');
+                formValidation.requestError(form, xhr, 'Error updating password.');
             }
          });
       });
@@ -343,6 +338,8 @@
    });
 
    $('#saveModules').on('click', function() {
+      const modal = document.getElementById('changeCompanyModule');
+      formValidation.clear(modal);
       const companyId = $('#company_id').val();
       let modules = [];
       $('input[name="modal_modules[]"]:checked').each(function() {
@@ -350,8 +347,7 @@
       });
 
       if (modules.length === 0) {
-         if (typeof showAlert === 'function') showAlert('danger', 'Please select at least one module.');
-         else alert('Please select at least one module.');
+         formValidation.formError(modal, 'Please select at least one module.');
          return;
       }
 
@@ -374,10 +370,9 @@
             dataTable.ajax.reload(null, false);
             $('#nms-loader-overlay').removeClass('active');
          },
-         error: function() {
+         error: function(xhr) {
             btn.prop('disabled', false).text('Save Changes');
-            if (typeof showAlert === 'function') showAlert('danger', 'Error updating modules.');
-            else alert('Error updating modules.');
+            formValidation.requestError(modal, xhr, 'Error updating modules.');
             $('#nms-loader-overlay').removeClass('active');
          }
       });

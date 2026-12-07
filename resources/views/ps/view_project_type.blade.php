@@ -157,6 +157,8 @@
         // 1. Add Type Form Submit
         $('#addTypeForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let btn = $('#saveTypeBtn');
             btn.prop('disabled', true).text('Saving...');
             $('#add_type_name_error').text('');
@@ -177,11 +179,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Type');
-                    if (xhr.status === 422 && xhr.responseJSON.errors?.type_name) {
-                        $('#add_type_name_error').text(xhr.responseJSON.errors.type_name[0]);
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error adding project type.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error adding project type.');
                 }
             });
         });
@@ -199,6 +197,8 @@
         // Edit Type Form Submit
         $('#editTypeForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let id = $('#edit_type_id').val();
             let btn = $('#updateTypeBtn');
             btn.prop('disabled', true).text('Updating...');
@@ -219,11 +219,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update Type');
-                    if (xhr.status === 422 && xhr.responseJSON.errors?.type_name) {
-                        $('#edit_type_name_error').text(xhr.responseJSON.errors.type_name[0]);
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error updating project type.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error updating project type.');
                 }
             });
         });
@@ -248,7 +244,7 @@
                 },
                 error: function(xhr) {
                     toggle.prop('checked', !status);
-                    alert(xhr.responseJSON?.message || 'Error updating status.');
+                    formValidation.requestError(document.getElementById('projectTypesTable').closest('.card-soft'), xhr, 'Error updating status.');
                 }
             });
         });
@@ -281,8 +277,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteTypeModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting project type.');
+                    formValidation.requestError(document.getElementById('deleteTypeModal'), xhr, 'Error deleting project type.');
                 }
             });
         });

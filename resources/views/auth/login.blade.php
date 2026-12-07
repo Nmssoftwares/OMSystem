@@ -170,6 +170,7 @@
 	<!-- Vendor JS CDN Files -->
 	<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 	<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+	<script src="{{ asset('assets/js/form-validation.js') }}"></script>
 
 	<script>
 		$(document).ready(function() {
@@ -192,6 +193,8 @@
 
 			$('#loginForm').on('submit', function(e) {
 				e.preventDefault();
+				const form = this;
+				if (!formValidation.validate(form)) return;
 				$('.text-danger').html('');
 
 				const loginIdentifier = $('#login_identifier').val().trim();
@@ -228,13 +231,13 @@
 								window.location.href = response.redirect;
 							}, 800);
 						} else {
-							showAlert('danger', response.message);
+							formValidation.formError(form, response.message);
 							btn.prop('disabled', false).html('<i class="bi bi-box-arrow-in-right me-1"></i> Sign In');
 						}
 					},
-					error: function() {
-						showAlert('danger', 'Unable to process request. Please try again.');
-						btn.prop('disabled', false).html('<i class="bi bi-box-arrow-in-right me-1"></i> Sign In');
+					error: function(xhr) {
+					    btn.prop('disabled', false).html('<i class="bi bi-box-arrow-in-right me-1"></i> Sign In');
+					    formValidation.requestError(form, xhr, 'Unable to process request. Please try again.');
 					}
 				});
 			});

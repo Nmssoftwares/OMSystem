@@ -270,13 +270,13 @@
         // Submit Edit Rate AJAX
         $('#editRateForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             const id = $('#rate_user_id').val();
             const wage = parseInt($('#current_wage_input').val(), 10);
 
             if (isNaN(wage) || wage < 1) {
-                if (typeof showAlert === 'function') {
-                    showAlert('warning', 'Daily wage rate must be at least ₹1.');
-                }
+                formValidation.fieldError(document.getElementById('current_wage_input'), 'Daily wage rate must be at least ₹1.');
                 return;
             }
 
@@ -306,18 +306,13 @@
                             showAlert('success', response.message);
                         }
                         wageRatesTable.ajax.reload(null, false);
-                    } else if (typeof showAlert === 'function') {
-                        showAlert('danger', response.message || 'Unable to update rate.');
+                    } else {
+                        formValidation.formError(form, response.message || 'Unable to update rate.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Rate');
-                    const msg = xhr.responseJSON?.message || 'Error updating wage rate.';
-                    if (typeof showAlert === 'function') {
-                        showAlert('danger', msg);
-                    } else {
-                        alert(msg);
-                    }
+                    formValidation.requestError(form, xhr, 'Error updating wage rate.');
                 }
             });
         });

@@ -137,6 +137,8 @@
 
         $('#editAttendanceForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
 
@@ -168,47 +170,19 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         setTimeout(() => {
                             window.location.href = "{{ route('at.attendance.index') }}?date=" + encodeURIComponent(redirectDate);
                         }, 800);
                     } else {
                         btn.prop('disabled', false).text('UPDATE ENTRY');
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message || 'Failed to update attendance.');
-                        }
+                        formValidation.formError(form, response.message || 'Failed to update attendance.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('UPDATE ENTRY');
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
-
-                    if (xhr.status === 422 && xhr.responseJSON?.errors) {
-                        const errors = xhr.responseJSON.errors;
-                        if (errors.project_id) {
-                            $('#project_id').addClass('is-invalid');
-                            $('#project_id_error').text(errors.project_id[0]);
-                        }
-                        if (errors.attendance_code) {
-                            $('#attendance_code').addClass('is-invalid');
-                            $('#attendance_code_error').text(errors.attendance_code[0]);
-                        }
-                        if (errors.remarks) {
-                            $('#remarks').addClass('is-invalid');
-                            $('#remarks_error').text(errors.remarks[0]);
-                        }
-                    }
-
-                    const errorMsg = xhr.responseJSON?.message || 'Error updating attendance.';
-                    if (typeof showAlert === 'function') {
-                        showAlert('danger', errorMsg);
-                    } else {
-                        alert(errorMsg);
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
+                    formValidation.requestError(form, xhr, 'Error updating attendance.');
                 }
             });
         });
