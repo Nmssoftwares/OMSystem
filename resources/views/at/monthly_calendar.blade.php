@@ -12,6 +12,13 @@
                     </button>
                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 260px;">
                         <form method="GET" action="{{ route('at.report.monthly') }}" id="monthlyFilterForm">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_project">Project:</label>
+                            <select class="form-select form-select-sm mb-2" id="filter_project" name="project_id">
+                                <option value="">All Projects</option>
+                                @foreach($projects as $project)
+                                <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>{{ $project->project_name }}</option>
+                                @endforeach
+                            </select>
                             <label class="form-label small fw-semibold text-muted mb-1">Select Month:</label>
                             <input
                                 type="month"
@@ -47,10 +54,10 @@
                         </h6>
                     </div>
                     <div class="dt-buttons d-inline-flex gap-1">
-                        <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth]) }}" class="buttons-excel dt-button">
+                        <a href="{{ route('at.report.monthly.excel', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="buttons-excel dt-button">
                             <span>Excel</span>
                         </a>
-                        <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth]) }}" class="buttons-pdf dt-button">
+                        <a href="{{ route('at.report.monthly.pdf', ['month' => $selectedMonth, 'project_id' => $selectedProjectId]) }}" class="buttons-pdf dt-button">
                             <span>PDF</span>
                         </a>
                     </div>
@@ -177,6 +184,7 @@
 
         function syncFilterActiveState() {
             const hasActive = ($('#filter_month').val() !== maxMonth) ||
+                ($('#filter_project').val() !== '') ||
                 ($('#workerSearchInput').val().trim() !== '') ||
                 ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null);
             $('#customFilterToggleBtn').toggleClass('active', hasActive);
@@ -235,6 +243,10 @@
             if ($(this).val()) {
                 document.getElementById('monthlyFilterForm').requestSubmit();
             }
+        });
+
+        $('#filter_project').on('change', function() {
+            $('#monthlyFilterForm').submit();
         });
 
         $('#workerSearchInput').on('keyup input', applyCalendarFilters);

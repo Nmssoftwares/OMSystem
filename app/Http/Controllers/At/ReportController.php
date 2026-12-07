@@ -5,6 +5,7 @@ namespace App\Http\Controllers\At;
 use App\Http\Controllers\Controller;
 use App\Models\AtAttendance;
 use App\Models\Company;
+use App\Models\Project;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
@@ -47,21 +48,31 @@ class ReportController extends Controller
     /**
      * Build monthly calendar matrix data for active company users (role 2 & 3).
      */
-    private function buildMonthlyData(int $companyId, Carbon $monthCarbon): array
+    private function buildMonthlyData(int $companyId, Carbon $monthCarbon, ?int $projectId = null): array
     {
         $startDate = $monthCarbon->copy()->startOfMonth()->toDateString();
         $endDate = $monthCarbon->copy()->endOfMonth()->toDateString();
         $daysInMonth = $monthCarbon->daysInMonth;
 
-        $users = User::where('company_id', $companyId)
+        $usersQuery = User::where('company_id', $companyId)
             ->whereIn('role', [self::ADMIN_ROLE, self::EMPLOYEE_ROLE])
-            ->where('status', 1)
+            ->where('status', 1);
+
+        if ($projectId) {
+            $usersQuery->whereIn('id', AtAttendance::where('company_id', $companyId)
+                ->where('project_id', $projectId)
+                ->whereBetween('attendance_date', [$startDate, $endDate])
+                ->select('user_id'));
+        }
+
+        $users = $usersQuery
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get(['id', 'first_name', 'last_name', 'employee_code', 'designation', 'role']);
 
         $records = AtAttendance::where('company_id', $companyId)
             ->whereIn('user_id', $users->pluck('id'))
+            ->when($projectId, fn ($query) => $query->where('project_id', $projectId))
             ->whereBetween('attendance_date', [$startDate, $endDate])
             ->get(['user_id', 'attendance_date', 'attendance_code', 'day_units', 'remarks']);
 
@@ -99,13 +110,18 @@ class ReportController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $monthCarbon = $this->resolveMonth($request->query('month'));
+        $projectId = $request->query('project_id');
+        $projects = Project::where('company_id', $companyId)->where('status', 1)->orderBy('project_name')->get(['id', 'project_name']);
+        abort_if($projectId && !$projects->contains('id', (int) $projectId), 404);
         $maxMonth = Carbon::today()->startOfMonth();
 
-        $report = $this->buildMonthlyData($companyId, $monthCarbon);
+        $report = $this->buildMonthlyData($companyId, $monthCarbon, $projectId ? (int) $projectId : null);
 
         return view('at.monthly_calendar', [
             'title'         => 'AT - Monthly Attendance Calendar',
             'selectedMonth' => $monthCarbon->format('Y-m'),
+            'selectedProjectId' => $projectId ? (int) $projectId : null,
+            'projects' => $projects,
             'maxMonth'      => $maxMonth->format('Y-m'),
             'monthLabel'    => $monthCarbon->format('F Y'),
             'monthCarbon'   => $monthCarbon,
@@ -125,7 +141,9 @@ class ReportController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $monthCarbon = $this->resolveMonth($request->query('month'));
-        $report = $this->buildMonthlyData($companyId, $monthCarbon);
+        $projectId = $request->query('project_id');
+        abort_if($projectId && !Project::where('company_id', $companyId)->whereKey($projectId)->exists(), 404);
+        $report = $this->buildMonthlyData($companyId, $monthCarbon, $projectId ? (int) $projectId : null);
 
         $daysInMonth = $report['daysInMonth'];
         $users = $report['users'];
@@ -194,7 +212,9 @@ class ReportController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $monthCarbon = $this->resolveMonth($request->query('month'));
-        $report = $this->buildMonthlyData($companyId, $monthCarbon);
+        $projectId = $request->query('project_id');
+        abort_if($projectId && !Project::where('company_id', $companyId)->whereKey($projectId)->exists(), 404);
+        $report = $this->buildMonthlyData($companyId, $monthCarbon, $projectId ? (int) $projectId : null);
         $company = Company::find($companyId);
 
         $data = [
