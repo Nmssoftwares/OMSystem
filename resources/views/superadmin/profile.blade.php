@@ -502,6 +502,13 @@
       $('#profile_image_input').on('change', function() {
          let file = this.files[0];
          if (!file) return;
+         const scope = document.getElementById('avatarContainerInner').parentElement;
+         formValidation.clear(scope);
+         if (file.size > 2 * 1024 * 1024 || (file.type && !['image/jpeg', 'image/png', 'image/webp'].includes(file.type))) {
+            formValidation.formError(scope, 'Choose a JPEG, PNG, or WebP photo no larger than 2 MB.');
+            this.value = '';
+            return;
+         }
 
          let formData = new FormData();
          formData.append('profile_image', file);
@@ -528,20 +535,20 @@
                   reader.readAsDataURL(file);
                   $('#removePhotoWrapper').removeClass('d-none');
                } else {
-                  if (typeof showAlert === 'function') showAlert('danger', res.message || 'Something went wrong.');
+                  formValidation.formError(scope, res.message || 'Something went wrong.');
                }
             },
             error: function(xhr) {
                $('#nms-loader-overlay').removeClass('active');
-               let msg = xhr.responseJSON?.errors?.profile_image?.[0] || 'Failed to upload photo.';
-               if (typeof showAlert === 'function') showAlert('danger', msg);
-               else alert(msg);
+               formValidation.requestError(scope, xhr, 'Failed to upload photo.');
             }
          });
       });
 
       $('#profileForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let isValid = true;
          $('#profileForm .error').html('');
          $('#profileForm .form-control').removeClass('is-invalid');
@@ -590,21 +597,9 @@
                }
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Save Changes');
-               $('#nms-loader-overlay').removeClass('active');
-               if (xhr.status === 422 && xhr.responseJSON.errors) {
-                  let firstErr = '';
-                  $.each(xhr.responseJSON.errors, function(key, val) {
-                     $('#' + key + '_error').html(val[0]);
-                     $('#' + key).addClass('is-invalid');
-                     if (!firstErr) firstErr = val[0];
-                  });
-                  if (typeof showAlert === 'function') showAlert('danger', firstErr);
-               } else {
-                  let errText = xhr.responseJSON?.message || 'Error updating profile.';
-                  if (typeof showAlert === 'function') showAlert('danger', errText);
-                  else alert(errText);
-               }
+                btn.prop('disabled', false).text('Save Changes');
+                $('#nms-loader-overlay').removeClass('active');
+                formValidation.requestError(form, xhr, 'Error updating profile.');
             }
          });
       });
@@ -632,6 +627,8 @@
 
       $('#passwordForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let isValid = true;
          $('#passwordForm .error').html('');
          $('#passwordForm .form-control').removeClass('is-invalid');
@@ -674,23 +671,13 @@
                      'width': '0%'
                   });
                } else {
-                  if (typeof showAlert === 'function') showAlert('danger', response.message);
+                  formValidation.formError(form, response.message);
                }
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Update Password');
-               $('#nms-loader-overlay').removeClass('active');
-               if (xhr.status === 422 && xhr.responseJSON.errors) {
-                  let firstErr = '';
-                  $.each(xhr.responseJSON.errors, function(key, val) {
-                     $('#' + key + '_error').html(val[0]);
-                     $('#' + key).addClass('is-invalid');
-                     if (!firstErr) firstErr = val[0];
-                  });
-                  if (typeof showAlert === 'function') showAlert('danger', firstErr);
-               } else {
-                  if (typeof showAlert === 'function') showAlert('danger', 'Error updating password.');
-               }
+                btn.prop('disabled', false).text('Update Password');
+                $('#nms-loader-overlay').removeClass('active');
+                formValidation.requestError(form, xhr, 'Error updating password.');
             }
          });
       });
@@ -713,9 +700,9 @@
                   setTimeout(() => window.location.reload(), 600);
                }
             },
-            error: function() {
+            error: function(xhr) {
                $('#nms-loader-overlay').removeClass('active');
-               if (typeof showAlert === 'function') showAlert('danger', 'Failed to remove photo.');
+               formValidation.requestError(document.getElementById('avatarContainerInner').parentElement, xhr, 'Failed to remove photo.');
             }
          });
       });

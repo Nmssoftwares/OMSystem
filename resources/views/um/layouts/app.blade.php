@@ -67,6 +67,7 @@
 
    <!-- Sidebar Toggle Script -->
    <script src="{{ asset('assets/js/custom.js') }}?v=3"></script>
+   <script src="{{ asset('assets/js/form-validation.js') }}"></script>
    @yield('scripts')
 </body>
 

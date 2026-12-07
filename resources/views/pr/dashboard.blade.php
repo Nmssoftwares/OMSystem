@@ -17,7 +17,7 @@
                   class="form-control form-control-sm"
                   value="{{ $selectedMonth ?? now()->format('Y-m') }}"
                   max="{{ $maxMonth ?? now()->format('Y-m') }}"
-                  onchange="this.form.submit()">
+                  onchange="this.form.requestSubmit()">
             </form>
          </div>
       </div>

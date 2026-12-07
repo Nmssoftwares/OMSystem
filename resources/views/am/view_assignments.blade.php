@@ -235,7 +235,6 @@
 @endsection
 
 @section('scripts')
-@include('am.layouts.form_validation')
 <script>
     let assignmentsTable;
 
@@ -312,17 +311,17 @@
 
         $('#issueAssetForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
             const available = Number(fields.asset_id.selectedOptions[0].dataset.available);
             if (fields.issued_qty.valueAsNumber > available) {
-                amFormValidation.fieldError(fields.issued_qty, 'Only ' + available + ' unit(s) are available.');
+                formValidation.fieldError(fields.issued_qty, 'Only ' + available + ' unit(s) are available.');
                 fields.issued_qty.focus();
                 return;
             }
             if (fields.expected_return_date.value && fields.expected_return_date.valueAsNumber < fields.issue_date.valueAsNumber) {
-                amFormValidation.fieldError(fields.expected_return_date, 'The expected return date must be on or after the issue date.');
+                formValidation.fieldError(fields.expected_return_date, 'The expected return date must be on or after the issue date.');
                 fields.expected_return_date.focus();
                 return;
             }
@@ -342,7 +341,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Issue Asset');
-                    amFormValidation.requestError(document.getElementById('issueAssetForm'), xhr, 'Error issuing asset.');
+                    formValidation.requestError(document.getElementById('issueAssetForm'), xhr, 'Error issuing asset.');
                 }
             });
         });
@@ -360,13 +359,13 @@
 
         $('#returnAssetForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
             const total = fields.return_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
             const pending = Number(fields.return_qty.max);
             if (total === 0 || total > pending) {
-                amFormValidation.formError(this, total === 0
+                formValidation.formError(this, total === 0
                     ? 'Enter at least one unit across Returned, Damaged, or Lost.'
                     : 'The combined quantity cannot exceed ' + pending + ' pending unit(s).');
                 fields.return_qty.focus();
@@ -388,7 +387,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Settlement');
-                    amFormValidation.requestError(document.getElementById('returnAssetForm'), xhr, 'Error saving return.');
+                    formValidation.requestError(document.getElementById('returnAssetForm'), xhr, 'Error saving return.');
                 }
             });
         });
@@ -408,11 +407,11 @@
 
         $('#transferAssetForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
             if (fields.to_user_id.value === this.dataset.fromUser && fields.to_project_id.value === this.dataset.fromProject) {
-                amFormValidation.formError(this, 'Select a different worker or site for transfer.');
+                formValidation.formError(this, 'Select a different worker or site for transfer.');
                 fields.to_user_id.focus();
                 return;
             }
@@ -432,7 +431,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Transfer');
-                    amFormValidation.requestError(document.getElementById('transferAssetForm'), xhr, 'Error transferring asset.');
+                    formValidation.requestError(document.getElementById('transferAssetForm'), xhr, 'Error transferring asset.');
                 }
             });
         });
@@ -440,7 +439,7 @@
         $(document).on('click', '.deleteAssignmentBtn', function() {
             if (!confirm('Delete this assignment record?')) return;
             const scope = document.getElementById('assignmentsTable').closest('.card-soft');
-            amFormValidation.clear(scope);
+            formValidation.clear(scope);
             const id = $(this).data('id');
             $.ajax({
                 url: "{{ url('am/assignments/delete') }}/" + id,
@@ -454,7 +453,7 @@
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    amFormValidation.requestError(scope, xhr, 'Error deleting assignment.');
+                    formValidation.requestError(scope, xhr, 'Error deleting assignment.');
                 }
             });
         });

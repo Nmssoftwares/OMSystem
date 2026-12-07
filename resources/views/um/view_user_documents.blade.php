@@ -276,6 +276,8 @@
         // Add Form Submit with File Upload
         $('#addDocForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let formData = new FormData(this);
             let btn = $('#saveDocBtn');
             btn.prop('disabled', true).text('Uploading...');
@@ -300,14 +302,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Upload Document');
-                    if (xhr.status === 422 && xhr.responseJSON.errors) {
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#add_' + key + '_error').html(val[0]);
-                            $('#add_' + key).addClass('is-invalid');
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error uploading document.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error uploading document.');
                 }
             });
         });
@@ -326,6 +321,8 @@
         // Edit Form Submit with File Upload
         $('#editDocForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let id = $('#edit_doc_id').val();
             let formData = new FormData(this);
             let btn = $('#updateDocBtn');
@@ -350,14 +347,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update Document');
-                    if (xhr.status === 422 && xhr.responseJSON.errors) {
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#edit_' + key + '_error').html(val[0]);
-                            $('#edit_' + key).addClass('is-invalid');
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error updating document.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error updating document.');
                 }
             });
         });
@@ -382,7 +372,7 @@
                 },
                 error: function(xhr) {
                     toggle.prop('checked', !is_verified);
-                    alert(xhr.responseJSON?.message || 'Error updating status.');
+                    formValidation.requestError(document.getElementById('userDocumentsTable').closest('.card-soft'), xhr, 'Error updating status.');
                 }
             });
         });
@@ -414,8 +404,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteDocModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting record.');
+                    formValidation.requestError(document.getElementById('deleteDocModal'), xhr, 'Error deleting record.');
                 }
             });
         });

@@ -193,6 +193,8 @@
         // Add Form Submit
         $('#addTypeForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('#add_type_name').removeClass('is-invalid');
             $('#add_type_name_error').html('');
 
@@ -225,9 +227,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save');
-                    let msg = xhr.responseJSON?.errors?.type_name?.[0] || xhr.responseJSON?.message || 'Error saving type.';
-                    $('#add_type_name').addClass('is-invalid');
-                    $('#add_type_name_error').text(msg);
+                    formValidation.requestError(form, xhr, 'Error saving type.');
                 }
             });
         });
@@ -249,6 +249,8 @@
         // Edit Form Submit
         $('#editTypeForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('#edit_type_name').removeClass('is-invalid');
             $('#edit_type_name_error').html('');
 
@@ -285,9 +287,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update');
-                    let msg = xhr.responseJSON?.errors?.type_name?.[0] || xhr.responseJSON?.message || 'Error updating type.';
-                    $('#edit_type_name').addClass('is-invalid');
-                    $('#edit_type_name_error').text(msg);
+                    formValidation.requestError(form, xhr, 'Error updating type.');
                 }
             });
         });
@@ -310,7 +310,7 @@
                 },
                 error: function() {
                     table.ajax.reload(null, false);
-                    if (typeof showAlert === 'function') showAlert('danger', 'Failed to update deduction setting.');
+                    formValidation.formError(document.getElementById('transactionTypesTable').closest('.card-soft'), 'Failed to update deduction setting.');
                 }
             });
         });
@@ -333,7 +333,7 @@
                 },
                 error: function() {
                     table.ajax.reload(null, false);
-                    if (typeof showAlert === 'function') showAlert('danger', 'Failed to update status.');
+                    formValidation.formError(document.getElementById('transactionTypesTable').closest('.card-soft'), 'Failed to update status.');
                 }
             });
         });
@@ -374,7 +374,7 @@
                         table.ajax.reload(null, false);
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                     } else {
-                        if (typeof showAlert === 'function') showAlert('danger', res.message);
+                        formValidation.formError(document.getElementById('transactionTypesTable').closest('.card-soft'), res.message);
                     }
                 },
                 error: function(xhr) {
@@ -382,13 +382,7 @@
                     if (typeof $('#nms-loader-overlay').removeClass === 'function') {
                         $('#nms-loader-overlay').removeClass('active');
                     }
-                    deleteModal.hide();
-                    let msg = xhr.responseJSON?.message || 'Failed to delete transaction type.';
-                    if (typeof showAlert === 'function') {
-                        showAlert('danger', msg);
-                    } else {
-                        alert(msg);
-                    }
+                    formValidation.requestError(document.getElementById('deleteTypeModal'), xhr, 'Failed to delete transaction type.');
                 }
             });
         });

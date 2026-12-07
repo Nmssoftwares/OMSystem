@@ -371,6 +371,8 @@
         // Add Form Submit with File Upload
         $('#addBankForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let formData = new FormData(this);
             let btn = $('#saveBankBtn');
             btn.prop('disabled', true).text('Saving...');
@@ -395,14 +397,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Details');
-                    if (xhr.status === 422 && xhr.responseJSON.errors) {
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#add_' + key + '_error').html(val[0]);
-                            $('#add_' + key).addClass('is-invalid');
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error saving details.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error saving details.');
                 }
             });
         });
@@ -426,6 +421,8 @@
         // Edit Form Submit with File Upload
         $('#editBankForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let id = $('#edit_bank_id').val();
             let formData = new FormData(this);
             let btn = $('#updateBankBtn');
@@ -450,14 +447,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update Details');
-                    if (xhr.status === 422 && xhr.responseJSON.errors) {
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#edit_' + key + '_error').html(val[0]);
-                            $('#edit_' + key).addClass('is-invalid');
-                        });
-                    } else {
-                        alert(xhr.responseJSON?.message || 'Error updating details.');
-                    }
+                    formValidation.requestError(form, xhr, 'Error updating details.');
                 }
             });
         });
@@ -482,7 +472,7 @@
                 },
                 error: function(xhr) {
                     toggle.prop('checked', !is_verified);
-                    alert(xhr.responseJSON?.message || 'Error updating status.');
+                    formValidation.requestError(document.getElementById('userBanksTable').closest('.card-soft'), xhr, 'Error updating status.');
                 }
             });
         });
@@ -514,8 +504,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteBankModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting record.');
+                    formValidation.requestError(document.getElementById('deleteBankModal'), xhr, 'Error deleting record.');
                 }
             });
         });

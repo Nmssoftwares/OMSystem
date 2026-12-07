@@ -149,6 +149,8 @@
 
       $('#editForm').on('submit', function(e) {
          e.preventDefault();
+         const form = this;
+         if (!formValidation.validate(form)) return;
          let isValid = true;
          $('.error').html('');
          $('.form-control').removeClass('is-invalid');
@@ -208,19 +210,9 @@
                }
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('UPDATE');
-               $('#nms-loader-overlay').removeClass('active');
-               if (xhr.status === 422 && xhr.responseJSON.errors) {
-                  $.each(xhr.responseJSON.errors, function(key, val) {
-                     $('#' + key + '_error').html(val[0]);
-                     $('#' + key).addClass('is-invalid');
-                  });
-                  $('html, body').animate({
-                     scrollTop: $('.is-invalid').first().offset().top - 100
-                  }, 300);
-               } else {
-                  alert(xhr.responseJSON?.message || 'Error updating company.');
-               }
+                btn.prop('disabled', false).text('UPDATE');
+                $('#nms-loader-overlay').removeClass('active');
+                formValidation.requestError(form, xhr, 'Error updating company.');
             }
          });
       });

@@ -279,7 +279,7 @@
 
         $('#filter_payroll_month').on('change', function() {
             if ($(this).val()) {
-                $('#payrollMonthForm').submit();
+                document.getElementById('payrollMonthForm').requestSubmit();
             }
         });
 
@@ -326,15 +326,13 @@
                     if (res.status === 'success') {
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         window.location.reload();
-                    } else if (typeof showAlert === 'function') {
-                        showAlert('danger', res.message || 'Unable to generate payroll.');
+                    } else {
+                        formValidation.formError(document.getElementById('payrollTable').closest('.card-soft'), res.message || 'Unable to generate payroll.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false);
-                    const msg = xhr.responseJSON?.message || 'Error generating payroll.';
-                    if (typeof showAlert === 'function') showAlert('danger', msg);
-                    else alert(msg);
+                    formValidation.requestError(document.getElementById('payrollTable').closest('.card-soft'), xhr, 'Error generating payroll.');
                 }
             });
         });
@@ -386,6 +384,8 @@
         // Submit Pay Form
         $('#payPayrollForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             const id = $('#pay_payroll_id').val();
             const btn = $('#confirmPayBtn');
             btn.prop('disabled', true).text('Saving...');
@@ -404,7 +404,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Mark Paid');
-                    alert(xhr.responseJSON?.message || 'Error settling payroll.');
+                    formValidation.requestError(form, xhr, 'Error settling payroll.');
                 }
             });
         });

@@ -417,6 +417,8 @@
         // Submit Form (Works seamlessly for both Mode 1 and Mode 2)
         $('#addAttendanceForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
 
@@ -455,9 +457,7 @@
             }
 
             if (!isValid) {
-                if (typeof showAlert === 'function') {
-                    showAlert('danger', 'Please fill out all required fields properly.');
-                }
+                formValidation.formError(form, 'Please fill out all required fields properly.');
                 return false;
             }
 
@@ -481,36 +481,19 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         setTimeout(() => {
                             window.location.href = "{{ route('at.attendance.index') }}?date=" + encodeURIComponent(selectedDate);
                         }, 1000);
                     } else {
                         btn.prop('disabled', false).text('SAVE ALL ENTRIES');
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message || 'Something went wrong.');
-                        }
+                        formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('SAVE ALL ENTRIES');
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
-
-                    if (xhr.status === 422 && xhr.responseJSON?.errors?.project_id) {
-                        $('#project_id').addClass('is-invalid');
-                        $('#project_id_error').text(xhr.responseJSON.errors.project_id[0]);
-                    }
-
-                    let errorMsg = xhr.responseJSON?.message || 'Error saving attendance.';
-                    if (typeof showAlert === 'function') {
-                        showAlert('danger', errorMsg);
-                    } else {
-                        alert(errorMsg);
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
+                    formValidation.requestError(form, xhr, 'Error saving attendance.');
                 }
             });
         });

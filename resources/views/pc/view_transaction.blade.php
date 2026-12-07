@@ -146,8 +146,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteTxModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting entry.');
+                    formValidation.requestError(document.getElementById('deleteTxModal'), xhr, 'Error deleting entry.');
                 }
             });
         });

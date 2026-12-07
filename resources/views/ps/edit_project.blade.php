@@ -137,6 +137,8 @@
 
         $('#editProjectForm').on('submit', function(e) {
             e.preventDefault();
+            const form = this;
+            if (!formValidation.validate(form)) return;
             let isValid = true;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
@@ -174,48 +176,19 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         setTimeout(() => {
                             window.location.href = "{{ route('ps.projects.index') }}";
                         }, 1000);
                     } else {
                         btn.prop('disabled', false).text('UPDATE PROJECT');
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message || 'Something went wrong.');
-                        }
+                        formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('UPDATE PROJECT');
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
-
-                    if (xhr.status === 422 && xhr.responseJSON.errors) {
-                        let firstError = '';
-                        $.each(xhr.responseJSON.errors, function(key, val) {
-                            $('#' + key + '_error').html(val[0]);
-                            $('#' + key).addClass('is-invalid');
-                            if (!firstError) firstError = val[0];
-                        });
-
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', firstError || 'Please fix the validation errors below.');
-                        }
-
-                        $('html, body').animate({
-                            scrollTop: $('.is-invalid').first().offset().top - 100
-                        }, 300);
-                    } else {
-                        let errorMsg = xhr.responseJSON?.message || 'Error updating project.';
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', errorMsg);
-                        } else {
-                            alert(errorMsg);
-                        }
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
+                    formValidation.requestError(form, xhr, 'Error updating project.');
                 }
             });
         });

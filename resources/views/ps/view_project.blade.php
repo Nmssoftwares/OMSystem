@@ -147,21 +147,16 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         projectsTable.ajax.reload(null, false);
                     } else {
-                        if (typeof showAlert === 'function') {
-                            showAlert('danger', response.message);
-                        }
+                        formValidation.formError(document.getElementById('projectsTable').closest('.card-soft'), response.message);
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
                     $('#nms-loader-overlay').removeClass('active');
-                    $('#deleteProjectModal').modal('hide');
-                    alert(xhr.responseJSON?.message || 'Error deleting project.');
+                    formValidation.requestError(document.getElementById('deleteProjectModal'), xhr, 'Error deleting project.');
                 }
             });
         });
@@ -187,8 +182,6 @@
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
-                        } else {
-                            alert(response.message);
                         }
                         projectsTable.ajax.reload(null, false);
                     }
@@ -196,7 +189,7 @@
                 error: function(xhr) {
                     $('#nms-loader-overlay').removeClass('active');
                     toggle.prop('checked', !status);
-                    alert(xhr.responseJSON?.message || 'Error updating status.');
+                    formValidation.requestError(document.getElementById('projectsTable').closest('.card-soft'), xhr, 'Error updating status.');
                 }
             });
         });

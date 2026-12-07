@@ -257,7 +257,6 @@
 @endsection
 
 @section('scripts')
-@include('am.layouts.form_validation')
 <script>
     let assetsTable;
 
@@ -333,7 +332,7 @@
 
         $('#addAssetForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
             const btn = $('#saveAssetBtn');
             btn.prop('disabled', true).text('Saving...');
 
@@ -350,7 +349,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Asset');
-                    amFormValidation.requestError(document.getElementById('addAssetForm'), xhr, 'Error saving asset.');
+                    formValidation.requestError(document.getElementById('addAssetForm'), xhr, 'Error saving asset.');
                 }
             });
         });
@@ -371,7 +370,7 @@
 
         $('#editAssetForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
             const id = $('#edit_asset_id').val();
             const btn = $('#updateAssetBtn');
             btn.prop('disabled', true).text('Updating...');
@@ -388,7 +387,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Update Asset');
-                    amFormValidation.requestError(document.getElementById('editAssetForm'), xhr, 'Error updating asset.');
+                    formValidation.requestError(document.getElementById('editAssetForm'), xhr, 'Error updating asset.');
                 }
             });
         });
@@ -403,7 +402,7 @@
 
         $('#addStockForm').on('submit', function(e) {
             e.preventDefault();
-            if (!amFormValidation.validate(this)) return;
+            if (!formValidation.validate(this)) return;
             const id = $('#stock_asset_id').val();
             const btn = $('#confirmAddStockBtn');
             btn.prop('disabled', true).text('Adding...');
@@ -420,7 +419,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Add Stock');
-                    amFormValidation.requestError(document.getElementById('addStockForm'), xhr, 'Error adding stock.');
+                    formValidation.requestError(document.getElementById('addStockForm'), xhr, 'Error adding stock.');
                 }
             });
         });
@@ -430,7 +429,7 @@
             const scope = document.getElementById('assetsTable').closest('.card-soft');
             const id = $(this).data('id');
             const status = $(this).is(':checked') ? 1 : 0;
-            amFormValidation.clear(scope);
+            formValidation.clear(scope);
             toggle.disabled = true;
             $.ajax({
                 url: "{{ route('am.assets.update-status') }}",
@@ -445,7 +444,7 @@
                 },
                 error: function(xhr) {
                     toggle.checked = !status;
-                    amFormValidation.requestError(scope, xhr, 'Error updating asset status.');
+                    formValidation.requestError(scope, xhr, 'Error updating asset status.');
                 },
                 complete: function() {
                     toggle.disabled = false;
@@ -460,7 +459,7 @@
 
         $('#confirmDeleteAssetBtn').on('click', function() {
             const modal = document.getElementById('deleteAssetModal');
-            amFormValidation.clear(modal);
+            formValidation.clear(modal);
             const id = $('#delete_asset_id').val();
             const btn = $(this);
             btn.prop('disabled', true).text('Deleting...');
@@ -479,12 +478,12 @@
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         assetsTable.ajax.reload(null, false);
                     } else {
-                        amFormValidation.formError(modal, res.message || 'Error deleting asset.');
+                        formValidation.formError(modal, res.message || 'Error deleting asset.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    amFormValidation.requestError(modal, xhr, 'Error deleting asset.');
+                    formValidation.requestError(modal, xhr, 'Error deleting asset.');
                 }
             });
         });

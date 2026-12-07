@@ -233,7 +233,7 @@
 
         $('#filter_month').on('change', function() {
             if ($(this).val()) {
-                $('#monthlyFilterForm').submit();
+                document.getElementById('monthlyFilterForm').requestSubmit();
             }
         });
 
