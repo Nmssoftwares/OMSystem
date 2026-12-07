@@ -2,35 +2,32 @@
 
 @section('content')
 <section class="section">
-    <!-- Top Controls & Summary -->
-    <div class="row g-3 mb-3">
-        <div class="col-12">
-            <div class="card-soft p-3 bg-white shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2" style="border-radius: 12px;">
-                <form method="GET" action="{{ route('pr.payroll.index') }}" id="payrollMonthForm" class="d-flex align-items-center gap-2">
-                    <label class="small fw-semibold text-muted mb-0">Month:</label>
-                    <input
-                        type="month"
-                        name="month"
-                        id="filter_payroll_month"
-                        class="form-control no-type-date"
-                        value="{{ $selectedMonth }}"
-                        max="{{ $maxMonth }}">
-                </form>
-
-                <div class="d-flex flex-wrap gap-2">
-                    <button type="button" class="btn btn-sm px-3" id="generatePayrollBtn" style="background-color: #334e68; color: #fff; border-radius: 6px; font-weight: 600;">
-                        <i class="bi bi-calculator me-1"></i> Generate / Sync ({{ $monthLabel }})
-                    </button>
-                    <a href="{{ route('pr.payroll.export.excel', ['month' => $selectedMonth]) }}" class="btn btn-sm btn-outline-success px-3" style="border-radius: 6px; font-weight: 600;">
-                        <i class="bi bi-file-earmark-excel me-1"></i> Excel
-                    </a>
-                    <a href="{{ route('pr.payroll.export.pdf', ['month' => $selectedMonth]) }}" class="btn btn-sm btn-outline-danger px-3" style="border-radius: 6px; font-weight: 600;">
-                        <i class="bi bi-file-earmark-pdf me-1"></i> PDF
-                    </a>
-                </div>
+    <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <h1 class="view-page-title mb-0"><i class="bi bi-cash-coin text-primary me-1" aria-hidden="true"></i>Payroll</h1>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <form method="GET" action="{{ route('pr.payroll.index') }}" id="payrollMonthForm" class="d-flex align-items-center gap-2">
+                <label class="small fw-semibold text-muted mb-0">Month:</label>
+                <input
+                    type="month"
+                    name="month"
+                    id="filter_payroll_month"
+                    class="form-control no-type-date"
+                    value="{{ $selectedMonth }}"
+                    max="{{ $maxMonth }}">
+            </form>
+            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export payroll">
+                <a href="{{ route('pr.payroll.export.excel', ['month' => $selectedMonth]) }}" class="btn">
+                    <i class="bi bi-file-earmark-excel text-success"></i> Excel
+                </a>
+                <a href="{{ route('pr.payroll.export.pdf', ['month' => $selectedMonth]) }}" class="btn">
+                    <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
+                </a>
             </div>
+            <button type="button" class="btn view-page-action" id="generatePayrollBtn">
+                <i class="bi bi-calculator me-1"></i> Generate / Sync ({{ $monthLabel }})
+            </button>
         </div>
-    </div>
+    </header>
 
     <!-- Summary Strip -->
     <div class="row g-3 mb-3">

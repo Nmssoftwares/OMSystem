@@ -225,37 +225,37 @@
     <div class="row">
         <div class="col-lg-12">
             <!-- Row 1: Unified Top Navbar -->
-            <div class="ps-slim-bar shadow-sm mb-3">
+            <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
-                        <h5 class="fw-bold text-dark mb-0" style="font-size: 1.02rem;">
+                        <h1 class="view-page-title mb-0">
                             <i class="bi bi-tags-fill text-primary me-1"></i>Project Types
-                        </h5>
+                        </h1>
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="ps-nav-search">
+                        <div class="view-page-search">
                             <i class="bi bi-search"></i>
                             <input type="text" class="form-control form-control-sm" id="customTableSearch" placeholder="Search project type...">
                         </div>
 
-                        <div class="btn-group btn-group-sm ps-export-group" role="group" aria-label="Export">
-                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel" style="border-radius: 8px 0 0 8px;">
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
                                 <i class="bi bi-file-earmark-excel text-success"></i>
                                 <span class="d-none d-sm-inline">Excel</span>
                             </button>
-                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF" style="border-radius: 0 8px 8px 0;">
+                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
                                 <i class="bi bi-file-earmark-pdf text-danger"></i>
                                 <span class="d-none d-sm-inline">PDF</span>
                             </button>
                         </div>
 
-                        <button type="button" class="btn btn-sm px-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#addTypeModal" style="height: 32px; display: inline-flex; align-items: center; background-color: #1d3557; color: #fff; border-radius: 8px; font-size: 0.78rem;">
+                        <button type="button" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addTypeModal">
                             <i class="bi bi-plus-circle-fill me-1"></i>Add Type
                         </button>
                     </div>
                 </div>
-            </div>
+            </header>
 
             <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
             <div class="card-soft ps-table-card shadow-sm position-relative">

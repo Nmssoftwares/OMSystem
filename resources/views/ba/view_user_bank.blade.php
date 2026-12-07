@@ -4,6 +4,12 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
+            <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h1 class="view-page-title mb-0"><i class="bi bi-credit-card text-primary me-1" aria-hidden="true"></i>User Bank Details</h1>
+                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                    <button type="button" title="Add Bank Details" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addBankModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Details</button>
+                </div>
+            </header>
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="userBanksTable">
@@ -26,9 +32,6 @@
 </section>
 
 <!-- Floating Add Button -->
-<button type="button" title="Add Bank Details" class="floating-action-btn floating-btn-add border-0" data-bs-toggle="modal" data-bs-target="#addBankModal" style="cursor: pointer; display: flex; align-items: center; justify-content: center;">
-    <i class="bi bi-plus-lg"></i>
-</button>
 
 <!-- ADD MODAL -->
 <div class="modal fade" id="addBankModal" tabindex="-1" aria-hidden="true">
@@ -269,6 +272,14 @@
                 url: "{{ route('ba.user-banks.datatable') }}",
             },
             dom: 'Bfrtip',
+            initComplete: function () {
+               const table = this.api();
+               const search = $(table.table().container()).find('.dataTables_filter');
+               const exports = table.buttons().container();
+               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+               $('#viewPageActions').prepend(search, exports);
+            },
             buttons: [{
                 extend: 'excel',
                 text: 'Excel',

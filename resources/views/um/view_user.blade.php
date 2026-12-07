@@ -224,34 +224,34 @@
    <div class="row">
       <div class="col-lg-12">
          <!-- Row 1: Unified Top Navbar -->
-         <div class="um-slim-bar shadow-sm mb-3">
+         <header class="view-page-header shadow-sm mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                <div class="d-flex align-items-center gap-2">
-                  <h5 class="fw-bold text-dark mb-0" style="font-size: 1.02rem;">
+                  <h1 class="view-page-title mb-0">
                      <i class="bi {{ $pageIcon }} text-primary me-1"></i>{{ $pageLabel }}
-                  </h5>
+                  </h1>
                </div>
 
                <div class="d-flex flex-wrap align-items-center gap-2">
-                  <div class="um-nav-search">
+                  <div class="view-page-search">
                      <i class="bi bi-search"></i>
                      <input type="text" class="form-control form-control-sm" id="customTableSearch" placeholder="Search {{ strtolower($pageLabel) }}...">
                   </div>
 
-                  <div class="btn-group btn-group-sm um-export-group" role="group" aria-label="Export">
-                     <button type="button" class="btn" id="customExcelBtn" title="Download Excel" style="border-radius: 8px 0 0 8px;">
+                  <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                     <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
                         <i class="bi bi-file-earmark-excel text-success"></i>
                         <span class="d-none d-sm-inline">Excel</span>
                      </button>
-                     <button type="button" class="btn" id="customPdfBtn" title="Download PDF" style="border-radius: 0 8px 8px 0;">
+                     <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
                         <i class="bi bi-file-earmark-pdf text-danger"></i>
                         <span class="d-none d-sm-inline">PDF</span>
                      </button>
                   </div>
-
+                   <a href="{{ route('um.users.create', ['role' => $role ?? 3]) }}" class="btn view-page-action" title="{{ $addLabel }}" aria-label="{{ $addLabel }}"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>{{ $addLabel }}</a>
                </div>
             </div>
-         </div>
+         </header>
 
          <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
          <div class="card-soft um-table-card shadow-sm position-relative">
@@ -395,9 +395,6 @@
    </div>
 </div>
 
-<a href="{{ route('um.users.create', ['role' => $role ?? 3]) }}" class="floating-action-btn" title="{{ $addLabel }}" aria-label="{{ $addLabel }}">
-   <i class="bi bi-plus-lg" aria-hidden="true"></i>
-</a>
 @endsection
 
 @section('scripts')

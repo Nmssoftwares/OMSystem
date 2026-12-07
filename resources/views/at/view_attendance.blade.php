@@ -229,13 +229,13 @@
     <div class="row">
         <div class="col-lg-12">
             <!-- Row 1: Unified Top Navbar (Title + Date + Search + Excel/PDF + Monthly + Take Attendance) -->
-            <div class="at-slim-bar shadow-sm mb-2">
+            <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <!-- Left: Title & Date Switcher -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <h5 class="fw-bold text-dark mb-0 me-1" style="font-size: 1.02rem;">
+                        <h1 class="view-page-title mb-0">
                             <i class="bi bi-list-check text-primary me-1"></i>Daily List
-                        </h5>
+                        </h1>
 
                         <div class="at-date-group" title="Select date (last 30 days)">
                             <button type="button" class="at-date-nav-btn" id="prevDateBtn" title="Previous Day">
@@ -260,17 +260,17 @@
 
                     <!-- Right: Search + Excel/PDF + Monthly Sheet + Take Attendance -->
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="at-nav-search">
+                        <div class="view-page-search">
                             <i class="bi bi-search"></i>
                             <input type="text" class="form-control form-control-sm" id="customTableSearch" placeholder="Search worker...">
                         </div>
 
-                        <div class="btn-group btn-group-sm at-export-group" role="group" aria-label="Export">
-                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel" style="border-radius: 8px 0 0 8px;">
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
                                 <i class="bi bi-file-earmark-excel text-success"></i>
                                 <span class="d-none d-xl-inline">Excel</span>
                             </button>
-                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF" style="border-radius: 0 8px 8px 0;">
+                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
                                 <i class="bi bi-file-earmark-pdf text-danger"></i>
                                 <span class="d-none d-xl-inline">PDF</span>
                             </button>
@@ -280,12 +280,12 @@
                             <i class="bi bi-calendar3 me-1"></i>Monthly Sheet
                         </a>
 
-                        <a href="{{ route('at.attendance.create') }}" class="btn btn-sm px-3 fw-bold shadow-sm" style="height: 32px; display: inline-flex; align-items: center; background-color: #1d3557; color: #fff; border-radius: 8px; font-size: 0.78rem;">
+                        <a href="{{ route('at.attendance.create') }}" class="btn view-page-action">
                             <i class="bi bi-plus-circle-fill me-1"></i>Take Attendance
                         </a>
                     </div>
                 </div>
-            </div>
+            </header>
 
             <!-- Row 2: Quick Status Chips + Site & Role Filters -->
             <div class="at-slim-bar shadow-sm mb-3">

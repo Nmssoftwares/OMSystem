@@ -256,17 +256,17 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="pc-slim-bar">
+            <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h5 class="fw-bold text-dark mb-0" style="font-size: 1rem;">
+                    <h1 class="view-page-title mb-0">
                         <i class="bi bi-tags text-primary me-1"></i>Transaction Types
-                    </h5>
+                    </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="pc-nav-search">
+                        <div class="view-page-search">
                             <i class="bi bi-search"></i>
                             <input type="text" class="form-control form-control-sm" id="customTransactionTypeSearch" placeholder="Search types..." aria-label="Search transaction types">
                         </div>
-                        <div class="btn-group btn-group-sm pc-export-group" role="group" aria-label="Export transaction types">
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transaction types">
                             <button type="button" class="btn" id="customTransactionTypeExcelBtn" title="Download Excel">
                                 <i class="bi bi-file-earmark-excel text-success"></i>
                                 <span class="d-none d-sm-inline">Excel</span>
@@ -276,9 +276,10 @@
                                 <span class="d-none d-sm-inline">PDF</span>
                             </button>
                         </div>
+                        <a href="javascript:void(0)" id="openAddModalBtn" title="Add Transaction Type" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Transaction Type</a>
                     </div>
                 </div>
-            </div>
+            </header>
             <div class="card-soft pc-list-card">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="transactionTypesTable">
@@ -389,9 +390,6 @@
     </div>
 </div>
 
-<a href="javascript:void(0)" id="openAddModalBtn" title="Add Transaction Type" class="floating-action-btn">
-    <i class="bi bi-plus-lg"></i>
-</a>
 @endsection
 
 @section('scripts')

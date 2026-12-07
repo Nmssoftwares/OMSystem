@@ -4,6 +4,12 @@
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
+         <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+             <h1 class="view-page-title mb-0"><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Companies</h1>
+             <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                 <a href="{{ route('superadmin.companies.create') }}" title="Add New Company" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Company</a>
+             </div>
+         </header>
          <div class="card-soft p-4">
             <div class="table-responsive">
                <table class="table table-hover align-middle w-100" id="companiesTable">
@@ -104,9 +110,6 @@
    </div>
 </div>
 
-<a href="{{ route('superadmin.companies.create') }}" title="Add New Company" class="floating-action-btn">
-   <i class="bi bi-plus-lg"></i>
-</a>
 @endsection
 
 @section('scripts')
@@ -119,6 +122,14 @@
          serverSide: true,
          ajax: "{{ route('superadmin.companies.datatable') }}",
          dom: 'Bfrtip',
+         initComplete: function () {
+            const table = this.api();
+            const search = $(table.table().container()).find('.dataTables_filter');
+            const exports = table.buttons().container();
+            exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+            exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+            $('#viewPageActions').prepend(search, exports);
+         },
          buttons: [{
             extend: 'excel',
             text: 'Excel',

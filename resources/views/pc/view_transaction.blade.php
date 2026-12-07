@@ -220,17 +220,17 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="pc-slim-bar">
+            <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <h5 class="fw-bold text-dark mb-0" style="font-size: 1rem;">
+                    <h1 class="view-page-title mb-0">
                         <i class="bi bi-wallet2 text-primary me-1"></i>Petty Cash Entries
-                    </h5>
+                    </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
-                        <div class="pc-nav-search">
+                        <div class="view-page-search">
                             <i class="bi bi-search"></i>
                             <input type="text" class="form-control form-control-sm" id="customTransactionSearch" placeholder="Search entries..." aria-label="Search entries">
                         </div>
-                        <div class="btn-group btn-group-sm pc-export-group" role="group" aria-label="Export transactions">
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transactions">
                             <button type="button" class="btn" id="customTransactionExcelBtn" title="Download Excel">
                                 <i class="bi bi-file-earmark-excel text-success"></i>
                                 <span class="d-none d-sm-inline">Excel</span>
@@ -240,9 +240,10 @@
                                 <span class="d-none d-sm-inline">PDF</span>
                             </button>
                         </div>
+                        <a href="{{ route('pc.transactions.create') }}" title="Add New Entry" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Entry</a>
                     </div>
                 </div>
-            </div>
+            </header>
             <div class="pc-list-card position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="transactionsTable">
@@ -266,9 +267,6 @@
 </section>
 
 <!-- Floating Add Button -->
-<a href="{{ route('pc.transactions.create') }}" title="Add New Entry" class="floating-action-btn floating-btn-add">
-    <i class="bi bi-plus-lg"></i>
-</a>
 
 <!-- Delete Modal -->
 <div class="modal fade" id="deleteTxModal" tabindex="-1" aria-hidden="true">

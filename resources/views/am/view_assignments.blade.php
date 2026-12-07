@@ -4,31 +4,37 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
+            <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h1 class="view-page-title mb-0"><i class="bi bi-box-arrow-up-right text-primary me-1" aria-hidden="true"></i>Asset Assignments</h1>
+                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                    <x-am.table-filter label="Filter Assignments">
+            <label class="form-label small fw-semibold text-muted mb-1" for="filter_user_id">Filter by Worker / Mason</label>
+            <select class="form-select mb-2" id="filter_user_id">
+                <option value="">All Workers / Masons</option>
+                @foreach($workers ?? [] as $w)
+                <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
+                @endforeach
+            </select>
+            <label class="form-label small fw-semibold text-muted mb-1" for="filter_project_id">Filter by Project / Site</label>
+            <select class="form-select mb-2" id="filter_project_id">
+                <option value="">All Sites / Projects</option>
+                <option value="none">General (No Site)</option>
+                @foreach($projects ?? [] as $p)
+                <option value="{{ $p->id }}">{{ $p->project_name }}</option>
+                @endforeach
+            </select>
+            <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
+            <select class="form-select" id="filter_status">
+                <option value="">All Statuses</option>
+                @foreach($statusMeta ?? [] as $k => $m)
+                <option value="{{ $k }}">{{ $m['label'] }}</option>
+                @endforeach
+            </select>
+        </x-am.table-filter>
+                    <button type="button" title="Issue Asset" aria-label="Issue Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#issueAssetModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Issue Asset</button>
+                </div>
+            </header>
             <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
-                <x-am.table-filter label="Filter Assignments">
-                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_user_id">Filter by Worker / Mason</label>
-                    <select class="form-select mb-2" id="filter_user_id">
-                        <option value="">All Workers / Masons</option>
-                        @foreach($workers ?? [] as $w)
-                        <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
-                        @endforeach
-                    </select>
-                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_project_id">Filter by Project / Site</label>
-                    <select class="form-select mb-2" id="filter_project_id">
-                        <option value="">All Sites / Projects</option>
-                        <option value="none">General (No Site)</option>
-                        @foreach($projects ?? [] as $p)
-                        <option value="{{ $p->id }}">{{ $p->project_name }}</option>
-                        @endforeach
-                    </select>
-                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
-                    <select class="form-select" id="filter_status">
-                        <option value="">All Statuses</option>
-                        @foreach($statusMeta ?? [] as $k => $m)
-                        <option value="{{ $k }}">{{ $m['label'] }}</option>
-                        @endforeach
-                    </select>
-                </x-am.table-filter>
 
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="assignmentsTable">
@@ -229,9 +235,6 @@
     </div>
 </div>
 
-<button type="button" title="Issue Asset" aria-label="Issue Asset" class="floating-action-btn floating-btn-add border-0" data-bs-toggle="modal" data-bs-target="#issueAssetModal">
-    <i class="bi bi-plus-lg" aria-hidden="true"></i>
-</button>
 @endsection
 
 @section('scripts')
@@ -251,6 +254,14 @@
                 }
             },
             dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
+            initComplete: function () {
+               const table = this.api();
+               const search = $(table.table().container()).find('.dataTables_filter');
+               const exports = table.buttons().container();
+               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+               $('#viewPageActions').prepend(search, exports);
+            },
             buttons: [{
                 extend: 'excel',
                 text: 'Excel',

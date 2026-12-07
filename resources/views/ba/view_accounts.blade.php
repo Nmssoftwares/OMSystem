@@ -4,6 +4,12 @@
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
+            <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h1 class="view-page-title mb-0"><i class="bi bi-bank text-primary me-1" aria-hidden="true"></i>Bank Accounts</h1>
+                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                    <button type="button" class="btn view-page-action" id="openAddAccountModalBtn" title="Add New Bank Account"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Bank Account</button>
+                </div>
+            </header>
             <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="bankAccountsTable">
@@ -142,9 +148,6 @@
     </div>
 </div>
 
-<button type="button" class="floating-action-btn border-0" id="openAddAccountModalBtn" title="Add New Bank Account">
-    <i class="bi bi-plus-lg"></i>
-</button>
 @endsection
 
 @section('scripts')
@@ -159,6 +162,14 @@
                 url: "{{ route('ba.accounts.datatable') }}"
             },
             dom: 'Bfrtip',
+            initComplete: function () {
+               const table = this.api();
+               const search = $(table.table().container()).find('.dataTables_filter');
+               const exports = table.buttons().container();
+               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+               $('#viewPageActions').prepend(search, exports);
+            },
             buttons: [{
                     extend: 'excel',
                     text: 'Excel',
