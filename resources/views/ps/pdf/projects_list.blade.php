@@ -3,17 +3,89 @@
 @section('title', 'Construction Projects Directory')
 
 @section('content')
-<h3 style="color: #334e68; margin-bottom: 15px; text-transform: uppercase; font-size: 14px;">Construction Projects Directory</h3>
+<style>
+    .ps-pdf-title {
+        margin: 0 0 8px;
+        padding: 0 0 7px;
+        border-bottom: 2px solid #1d3557;
+        color: #1d3557;
+        font-size: 14px;
+        font-weight: bold;
+        letter-spacing: 0.3px;
+        text-transform: uppercase;
+    }
 
-<table class="report-table">
+    table.ps-pdf-table {
+        width: 100%;
+        margin-top: 6px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    table.ps-pdf-table thead {
+        display: table-header-group;
+    }
+
+    table.ps-pdf-table tr {
+        page-break-inside: avoid;
+    }
+
+    table.ps-pdf-table th,
+    table.ps-pdf-table td {
+        padding: 5px 6px;
+        border: 1px solid #cbd5e1;
+        font-size: 9px;
+        line-height: 1.3;
+        vertical-align: top;
+        overflow-wrap: break-word;
+        word-wrap: break-word;
+    }
+
+    table.ps-pdf-table th {
+        background-color: #1d3557;
+        color: #ffffff;
+        font-size: 8px;
+        letter-spacing: 0.25px;
+        text-transform: uppercase;
+    }
+
+    table.ps-pdf-table tr:nth-child(even) {
+        background-color: #f8fafc;
+    }
+
+    .ps-pdf-muted {
+        color: #64748b;
+        font-size: 8px;
+    }
+
+    .ps-pdf-active {
+        color: #047857;
+        font-weight: bold;
+    }
+
+    .ps-pdf-inactive {
+        color: #b91c1c;
+        font-weight: bold;
+    }
+
+    .ps-pdf-empty {
+        padding: 12px 6px !important;
+        color: #64748b;
+        text-align: center;
+    }
+</style>
+
+<h3 class="ps-pdf-title">Construction Projects Directory</h3>
+
+<table class="report-table ps-pdf-table">
     <thead>
         <tr>
             <th width="5%">#</th>
-            <th width="25%">Project Name</th>
-            <th width="20%">Owner Name</th>
-            <th width="15%">Type</th>
-            <th width="15%">Timeline</th>
-            <th width="10%" style="text-align: center;">Status</th>
+            <th width="29%">Project Name</th>
+            <th width="19%">Owner Name</th>
+            <th width="14%">Type</th>
+            <th width="18%">Timeline</th>
+            <th width="15%" style="text-align: center;">Status</th>
         </tr>
     </thead>
     <tbody>
@@ -23,37 +95,37 @@
             <td>
                 <strong>{{ $project->project_name }}</strong>
                 @if($project->project_label)
-                <span style="color: #0d6efd;">({{ $project->project_label }})</span>
+                <span class="ps-pdf-muted">({{ $project->project_label }})</span>
                 @endif
                 @if($project->project_address)
-                <br><span style="color: #666; font-size: 10px;">{{ $project->project_address }}</span>
+                <br><span class="ps-pdf-muted">{{ $project->project_address }}</span>
                 @endif
             </td>
             <td>
                 {{ $project->owner_name ?? 'NA' }}
                 @if($project->owner_label)
-                <br><span style="color: #666; font-size: 10px;">Label: {{ $project->owner_label }}</span>
+                <br><span class="ps-pdf-muted">Label: {{ $project->owner_label }}</span>
                 @endif
             </td>
             <td>{{ $project->project_type ?? 'NA' }}</td>
             <td>
-                <small style="color: #666;">
+                <span class="ps-pdf-muted">
                     {{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '-' }}
                     <br>to
                     {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-m-Y') : '-' }}
-                </small>
+                </span>
             </td>
             <td style="text-align: center;">
                 @if((int)$project->status === 1)
-                <span style="color: #065f46; font-weight: bold;">Active</span>
+                <span class="ps-pdf-active">Active</span>
                 @else
-                <span style="color: #991b1b; font-weight: bold;">Inactive</span>
+                <span class="ps-pdf-inactive">Inactive</span>
                 @endif
             </td>
         </tr>
         @empty
         <tr>
-            <td colspan="6" style="text-align: center; color: #777; padding: 20px;">No projects found.</td>
+            <td colspan="6" class="ps-pdf-empty">No projects found.</td>
         </tr>
         @endforelse
     </tbody>

@@ -1,16 +1,109 @@
 @extends('pc.layouts.app')
 
 @section('content')
+<style>
+    .pc-form-card {
+        padding: 16px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .pc-form-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .pc-form-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+    .pc-balance-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        margin-top: 4px;
+        color: #15803d;
+        font-size: 0.78rem;
+        font-weight: 700;
+    }
+    .pc-entry-row {
+        margin-right: 0;
+        margin-left: 0;
+        padding: 8px 4px 12px;
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 10px;
+        background: #f8fafc;
+    }
+    .pc-add-row-btn {
+        border-color: #1d3557;
+        color: #1d3557;
+        border-radius: 8px;
+        font-weight: 600;
+    }
+    .pc-add-row-btn:hover {
+        background: #1d3557;
+        color: #ffffff;
+    }
+    [data-theme="dark"] .pc-form-card {
+        background: var(--bs-body-bg) !important;
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+    [data-theme="dark"] .pc-form-title {
+        color: #f1f5f9;
+    }
+    [data-theme="dark"] .pc-form-head {
+        border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    [data-theme="dark"] .pc-entry-row {
+        background: rgba(255, 255, 255, 0.03);
+        border-color: rgba(255, 255, 255, 0.12) !important;
+    }
+    [data-theme="dark"] .pc-add-row-btn {
+        border-color: #6b8eb5;
+        color: #cbd5e1;
+    }
+    [data-theme="dark"] .pc-add-row-btn:hover {
+        background: #263d55;
+        color: #ffffff;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-control,
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-select {
+        background-color: #1e293b;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-label-joint {
+        background: var(--bs-body-bg);
+        color: #cbd5e1;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-control:focus,
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-select:focus {
+        border-color: #6b8eb5;
+        box-shadow: 0 0 0 3px rgba(107, 142, 181, 0.2);
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap textarea::placeholder {
+        color: #94a3b8;
+    }
+</style>
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
-                <div class="d-flex justify-content-between align-items-center mb-4">
+            <div class="pc-form-card position-relative">
+                <div class="pc-form-head">
                     <div>
-                        <h5 class="fw-bold text-dark mb-0"><i class="bi bi-wallet2 text-primary me-2"></i>Record Multi-Worker Cash / Advance</h5>
-                        <small class="text-muted">Cash on Hand: <strong class="text-success">₹ {{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</strong></small>
+                        <h5 class="pc-form-title"><i class="bi bi-wallet2 text-primary me-1"></i>Record Multi-Worker Cash / Advance</h5>
+                        <span class="pc-balance-pill"><i class="bi bi-cash-stack"></i>Cash on Hand: ₹ {{ number_format((float) ($cashInHandBalance ?? 0), 2) }}</span>
                     </div>
-                    <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;">
+                    <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="border-radius: 8px;">
                         <i class="bi bi-arrow-left me-1"></i> Back to List
                     </a>
                 </div>
@@ -19,8 +112,8 @@
                     @csrf
 
                     <!-- Common Date Selection -->
-                    <div class="row mb-4">
-                        <div class="col-md-3">
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="date" class="form-control" id="common_transaction_date" name="common_transaction_date" value="{{ date('Y-m-d') }}" required>
                                 <label class="form-label-joint">Common Transaction Date*</label>
@@ -31,7 +124,7 @@
 
                     <div id="transactionRowsContainer">
                         <!-- Initial Row -->
-                        <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
+                        <div class="transaction-row pc-entry-row row g-2 align-items-center mb-2 position-relative">
                             <!-- Select Worker -->
                             <div class="col-md-3">
                                 <div class="input-floating-wrap">
@@ -95,8 +188,8 @@
                     </div>
 
                     <!-- Add More Row Button -->
-                    <div class="mb-4 mt-2">
-                        <button type="button" class="btn btn-outline-primary btn-sm px-3" id="addRowBtn" style="border-radius: 6px; font-weight: 600;">
+                    <div class="mb-3 mt-2">
+                        <button type="button" class="btn btn-outline-primary btn-sm px-3 pc-add-row-btn" id="addRowBtn">
                             <i class="bi bi-plus-lg me-1"></i> Add Another Worker
                         </button>
                     </div>
@@ -104,7 +197,7 @@
                     <!-- Action Buttons -->
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">
                         <button type="button" class="btn btn-danger px-4 py-2" id="clearBtn" style="border-radius:6px; font-weight:600; font-size:13px;">CLEAR</button>
-                        <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">SAVE ALL ENTRIES</button>
+                        <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #1d3557; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;">SAVE ALL ENTRIES</button>
                     </div>
                 </form>
             </div>
@@ -175,7 +268,7 @@
         $('#addRowBtn').on('click', function() {
             rowIndex++;
             let newRow = `
-                <div class="transaction-row row g-3 align-items-center mb-3 pb-3 border-bottom position-relative">
+                <div class="transaction-row pc-entry-row row g-2 align-items-center mb-2 position-relative">
                     <div class="col-md-3">
                         <div class="input-floating-wrap">
                             <select name="entries[${rowIndex}][user_id]" class="form-select worker-select" required>

@@ -1,5 +1,5 @@
 @if ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN)
-   @include('admin.layouts.sidebar')
+    @include('admin.layouts.sidebar')
 @else
 <aside id="sidebar" class="sidebar">
     <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
@@ -10,13 +10,12 @@
             </a>
         </li>
 
-        <!-- Dashboard -->
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('um.dashboard') && request()->query('tab') !== 'home' ? '' : 'collapsed' }}" href="{{ route('um.dashboard') }}">
-                <i class="bi bi-speedometer2"></i>
-                <span>Dashboard</span>
+                <i class="bi bi-grid-fill"></i>
+                <span>Overview</span>
             </a>
-        </li><!-- End Dashboard Nav -->
+        </li>
 
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('um.admins*') ? '' : 'collapsed' }}" href="{{ route('um.admins.index') }}">
@@ -26,7 +25,7 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('um.users.index') ? '' : 'collapsed' }}" href="{{ route('um.users.index') }}">
+            <a class="nav-link {{ request()->routeIs('um.users.*') ? '' : 'collapsed' }}" href="{{ route('um.users.index') }}">
                 <i class="bi bi-people-fill"></i>
                 <span>Users</span>
             </a>
@@ -34,7 +33,7 @@
 
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('um.user-documents.*') ? '' : 'collapsed' }}" href="{{ route('um.user-documents.index') }}">
-                <i class="bi bi-file-earmark-text"></i>
+                <i class="bi bi-file-earmark-text-fill"></i>
                 <span>Documents</span>
             </a>
         </li>

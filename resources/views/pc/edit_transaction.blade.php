@@ -1,16 +1,73 @@
 @extends('pc.layouts.app')
 
 @section('content')
+<style>
+    .pc-form-card {
+        padding: 16px;
+        background: #ffffff;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 14px;
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+    .pc-form-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 14px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #e2e8f0;
+    }
+    .pc-form-title {
+        margin: 0;
+        color: #0f172a;
+        font-size: 1rem;
+        font-weight: 800;
+    }
+    [data-theme="dark"] .pc-form-card {
+        background: var(--bs-body-bg) !important;
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+    [data-theme="dark"] .pc-form-head {
+        border-bottom-color: rgba(255, 255, 255, 0.12);
+    }
+    [data-theme="dark"] .pc-form-title {
+        color: #f1f5f9;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-control,
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-select {
+        background-color: #1e293b;
+        border-color: #475569;
+        color: #f1f5f9;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-label-joint {
+        background: var(--bs-body-bg);
+        color: #cbd5e1;
+    }
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-control:focus,
+    [data-theme="dark"] .pc-form-card .input-floating-wrap .form-select:focus {
+        border-color: #6b8eb5;
+        box-shadow: 0 0 0 3px rgba(107, 142, 181, 0.2);
+    }
+</style>
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+            <div class="pc-form-card position-relative">
+                <div class="pc-form-head">
+                    <h5 class="pc-form-title"><i class="bi bi-pencil-square text-primary me-1"></i>Edit Petty Cash Entry</h5>
+                    <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="border-radius: 8px;">
+                        <i class="bi bi-arrow-left me-1"></i>Back to List
+                    </a>
+                </div>
                 <form id="editTransactionForm" novalidate>
                     @csrf
                     @method('PUT')
-                    <div class="row g-4 mb-4">
+                    <div class="row g-2 mb-3">
                         <!-- Select Worker -->
-                        <div class="col-md-6">
+                        <div class="col-lg-4">
                             <div class="input-floating-wrap">
                                 <select name="user_id" id="user_id" class="form-select" required>
                                     <option value="">Choose worker...</option>
@@ -26,7 +83,7 @@
                         </div>
 
                         <!-- Transaction Type (From DB) -->
-                        <div class="col-md-6">
+                        <div class="col-lg-4">
                             <div class="input-floating-wrap">
                                 <select name="transaction_type" id="transaction_type" class="form-select" required>
                                     <option value="">Select type...</option>
@@ -42,7 +99,7 @@
                         </div>
 
                         <!-- Paid From (Cash or Bank Account) -->
-                        <div class="col-md-6">
+                        <div class="col-lg-4">
                             @php
                             $selectedPaymentSource = ($transaction->payment_mode === 'bank' && $transaction->bank_account_id)
                             ? (string) $transaction->bank_account_id
@@ -63,7 +120,7 @@
                         </div>
 
                         <!-- Amount -->
-                        <div class="col-md-6">
+                        <div class="col-lg-4">
                             <div class="input-floating-wrap">
                                 <input type="number" step="1" min="1" class="form-control" id="amount" name="amount" value="{{ (int) $transaction->amount }}" placeholder=" " required>
                                 <label class="form-label-joint">Amount (₹)*</label>
@@ -72,7 +129,7 @@
                         </div>
 
                         <!-- Transaction Date -->
-                        <div class="col-md-6">
+                        <div class="col-lg-4">
                             <div class="input-floating-wrap">
                                 <input type="date" class="form-control" id="transaction_date" name="transaction_date" value="{{ $transaction->transaction_date ? \Carbon\Carbon::parse($transaction->transaction_date)->format('Y-m-d') : '' }}" required>
                                 <label class="form-label-joint">Transaction Date*</label>
@@ -81,9 +138,9 @@
                         </div>
 
                         <!-- Notes / Remarks -->
-                        <div class="col-md-12">
+                        <div class="col-lg-4">
                             <div class="input-floating-wrap">
-                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder=" ">{{ $transaction->notes }}</textarea>
+                                <textarea class="form-control" id="notes" name="notes" rows="1" placeholder=" ">{{ $transaction->notes }}</textarea>
                                 <label class="form-label-joint">Notes / Remarks (Optional)</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="notes_error"></small>
@@ -91,9 +148,9 @@
                     </div>
 
                     <!-- Action Buttons -->
-                    <div class="d-flex justify-content-end align-items-center mt-4 pt-3 border-top gap-2">
-                        <a href="{{ route('pc.transactions.index') }}" class="btn btn-secondary px-4 py-2" style="border-radius:6px; font-weight:600; font-size:13px;">CANCEL</a>
-                        <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE ENTRY</button>
+                    <div class="d-flex justify-content-end align-items-center mt-2 pt-3 border-top gap-2">
+                        <a href="{{ route('pc.transactions.index') }}" class="btn btn-outline-secondary px-4 py-2" style="border-radius:8px; font-weight:600; font-size:13px;">CANCEL</a>
+                        <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #1d3557; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;">UPDATE ENTRY</button>
                     </div>
                 </form>
             </div>
