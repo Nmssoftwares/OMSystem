@@ -37,6 +37,38 @@
    <!-- Universal Custom Enterprise CSS -->
    <link href="{{ asset('assets/css/custom.css') }}?v=3" rel="stylesheet">
 
+   <!-- Attendance Module Light/Dark Polish -->
+   <style>
+      [data-theme="dark"] .at-controls-box,
+      [data-theme="dark"] .at-filter-bar,
+      [data-theme="dark"] .at-edit-box,
+      [data-theme="dark"] .at-selected-row {
+         background: rgba(255, 255, 255, 0.04) !important;
+         border-color: rgba(255, 255, 255, 0.12) !important;
+      }
+      [data-theme="dark"] .at-summary-strip,
+      [data-theme="dark"] .at-legend-bar {
+         background: rgba(255, 255, 255, 0.03) !important;
+         border-color: rgba(255, 255, 255, 0.12) !important;
+      }
+      [data-theme="dark"] .at-status-btn {
+         background: rgba(255, 255, 255, 0.06);
+         border-color: rgba(255, 255, 255, 0.18);
+         color: #e2e8f0;
+      }
+      [data-theme="dark"] .at-status-btn:hover {
+         background: rgba(255, 255, 255, 0.12);
+      }
+      [data-theme="dark"] .at-units-chip {
+         background: rgba(255, 255, 255, 0.08);
+         color: #f8fafc !important;
+      }
+      [data-theme="dark"] .at-sticky-left,
+      [data-theme="dark"] .at-sticky-right {
+         background-color: var(--bs-body-bg) !important;
+      }
+   </style>
+
    @yield('styles')
 </head>
 
