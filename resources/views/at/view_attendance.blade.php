@@ -8,13 +8,6 @@
         border-radius: 14px;
         padding: 10px 14px;
     }
-    .at-table-card {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 0 0 12px 0;
-        overflow: hidden;
-    }
     .at-date-group {
         display: inline-flex;
         align-items: center;
@@ -155,46 +148,8 @@
         display: none !important;
     }
 
-    /* Clean Edge-to-Edge Table Polish */
-    #attendanceTable {
-        margin-top: 0 !important;
-    }
-    #attendanceTable thead th {
-        background-color: #f8fafc;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: #64748b;
-        padding: 12px 14px;
-        border-bottom: 1px solid #e2e8f0;
-        white-space: nowrap;
-    }
-    #attendanceTable tbody td {
-        padding: 11px 14px;
-        font-size: 0.85rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    #attendanceTable tbody tr:hover {
-        background-color: #f8fafc;
-    }
-    #attendanceTable_wrapper .dataTables_info {
-        font-size: 0.78rem;
-        color: #64748b;
-        padding: 12px 16px 0 16px;
-    }
-    #attendanceTable_wrapper .dataTables_paginate {
-        padding: 8px 16px 0 16px;
-    }
-    #attendanceTable_wrapper .page-link {
-        border-radius: 8px !important;
-        margin: 0 2px;
-        font-size: 0.78rem;
-        font-weight: 600;
-    }
-
     /* Dark Mode Support */
-    [data-theme="dark"] .at-slim-bar,
-    [data-theme="dark"] .at-table-card {
+    [data-theme="dark"] .at-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -214,14 +169,6 @@
         background: rgba(255, 255, 255, 0.06);
         border-color: rgba(255, 255, 255, 0.18);
         color: #e2e8f0;
-    }
-    [data-theme="dark"] #attendanceTable thead th {
-        background-color: rgba(255, 255, 255, 0.04);
-        color: #cbd5e1;
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] #attendanceTable tbody td {
-        border-color: rgba(255, 255, 255, 0.08);
     }
 </style>
 
@@ -367,7 +314,7 @@
             </div>
 
             <!-- Row 3: Edge-to-Edge Clean DataTable Card -->
-            <div class="card-soft at-table-card shadow-sm position-relative">
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100 mb-0" id="attendanceTable">
                         <thead>

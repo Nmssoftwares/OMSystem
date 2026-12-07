@@ -8,13 +8,6 @@
         border-radius: 14px;
         padding: 10px 14px;
     }
-    .um-table-card {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 0 0 12px 0;
-        overflow: hidden;
-    }
 
     /* Inline Navbar Search */
     .um-nav-search {
@@ -68,37 +61,6 @@
     #userDocumentsTable_wrapper .dt-buttons,
     #userDocumentsTable_wrapper .dataTables_filter {
         display: none !important;
-    }
-
-    /* Clean Edge-to-Edge Table Polish */
-    #userDocumentsTable {
-        margin-top: 0 !important;
-    }
-    #userDocumentsTable thead th {
-        background-color: #f8fafc;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: #64748b;
-        padding: 12px 14px;
-        border-bottom: 1px solid #e2e8f0;
-        white-space: nowrap;
-    }
-    #userDocumentsTable tbody td {
-        padding: 11px 14px;
-        font-size: 0.85rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    #userDocumentsTable tbody tr:hover {
-        background-color: #f8fafc;
-    }
-    #userDocumentsTable_wrapper .dataTables_info {
-        font-size: 0.78rem;
-        color: #64748b;
-        padding: 12px 16px 0 16px;
-    }
-    #userDocumentsTable_wrapper .dataTables_paginate {
-        padding: 8px 16px 0 16px;
     }
 
     /* Compact Modal Form Inputs */
@@ -165,8 +127,7 @@
     }
 
     /* Dark Mode Support */
-    [data-theme="dark"] .um-slim-bar,
-    [data-theme="dark"] .um-table-card {
+    [data-theme="dark"] .um-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -175,14 +136,6 @@
         background: rgba(255, 255, 255, 0.06);
         border-color: rgba(255, 255, 255, 0.16);
         color: #f1f5f9;
-    }
-    [data-theme="dark"] #userDocumentsTable thead th {
-        background-color: rgba(255, 255, 255, 0.04);
-        color: #cbd5e1;
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] #userDocumentsTable tbody td {
-        border-color: rgba(255, 255, 255, 0.08);
     }
     [data-theme="dark"] .um-field-label {
         color: #cbd5e1;
@@ -258,7 +211,7 @@
             </header>
 
             <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
-            <div class="card-soft um-table-card shadow-sm position-relative">
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100 mb-0" id="userDocumentsTable">
                         <thead>

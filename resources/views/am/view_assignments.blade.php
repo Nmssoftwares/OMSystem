@@ -36,7 +36,7 @@
                     <button type="button" title="Issue Asset" aria-label="Issue Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#issueAssetModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Issue Asset</button>
                 </div>
             </header>
-            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+            <div class="card-soft datatable-card shadow-sm position-relative">
 
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="assignmentsTable">

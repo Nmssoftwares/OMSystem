@@ -11,7 +11,7 @@
                     <button type="button" class="btn view-page-action" id="openAddAccountModalBtn" title="Add New Bank Account"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Bank Account</button>
                 </div>
             </header>
-            <div class="card-soft p-4 bg-white shadow-sm" style="border-radius: 12px;">
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="bankAccountsTable">
                         <thead>

@@ -83,7 +83,7 @@
     <!-- Payroll DataTable Card -->
     <div class="row">
         <div class="col-lg-12">
-            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="payrollTable">
                         <thead>

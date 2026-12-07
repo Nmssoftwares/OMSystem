@@ -8,13 +8,6 @@
         border-radius: 14px;
         padding: 10px 14px;
     }
-    .ps-table-card {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 0 0 12px 0;
-        overflow: hidden;
-    }
 
     /* Inline Navbar Search */
     .ps-nav-search {
@@ -71,46 +64,6 @@
         display: none !important;
     }
 
-    /* Edge-to-Edge Table Polish */
-    #projectTypesTable {
-        margin-top: 0 !important;
-    }
-    #projectTypesTable thead th {
-        background-color: #f8fafc;
-        font-size: 0.72rem;
-        text-transform: uppercase;
-        letter-spacing: 0.4px;
-        color: #64748b;
-        padding: 12px 14px;
-        border-bottom: 1px solid #e2e8f0;
-        white-space: nowrap;
-    }
-    #projectTypesTable tbody td {
-        padding: 11px 14px;
-        font-size: 0.85rem;
-        border-bottom: 1px solid #f1f5f9;
-    }
-    #projectTypesTable tbody tr:hover {
-        background-color: #f8fafc;
-    }
-    #projectTypesTable tbody tr:last-child td {
-        border-bottom: none;
-    }
-    #projectTypesTable_wrapper .dataTables_info {
-        font-size: 0.78rem;
-        color: #64748b;
-        padding: 12px 16px 0 16px;
-    }
-    #projectTypesTable_wrapper .dataTables_paginate {
-        padding: 8px 16px 0 16px;
-    }
-    #projectTypesTable_wrapper .page-link {
-        border-radius: 8px !important;
-        margin: 0 2px;
-        font-size: 0.78rem;
-        font-weight: 600;
-    }
-
     /* Compact Modal Form Inputs */
     .ps-field-label {
         font-size: 0.73rem;
@@ -121,8 +74,7 @@
     }
 
     /* Dark Mode Support */
-    [data-theme="dark"] .ps-slim-bar,
-    [data-theme="dark"] .ps-table-card {
+    [data-theme="dark"] .ps-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -132,8 +84,7 @@
         border-color: rgba(255, 255, 255, 0.16);
         color: #f1f5f9;
     }
-    [data-theme="dark"] .ps-slim-bar .text-dark,
-    [data-theme="dark"] .ps-table-card .text-dark {
+    [data-theme="dark"] .ps-slim-bar .text-dark {
         color: #f1f5f9 !important;
     }
     [data-theme="dark"] .ps-nav-search input::placeholder {
@@ -141,34 +92,6 @@
     }
     [data-theme="dark"] .ps-export-group .btn:hover {
         background: #334155;
-        color: #ffffff;
-    }
-    [data-theme="dark"] #projectTypesTable thead th {
-        background-color: rgba(255, 255, 255, 0.04);
-        color: #cbd5e1;
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] #projectTypesTable tbody td,
-    [data-theme="dark"] #projectTypesTable tbody tr {
-        color: #e2e8f0;
-        border-color: rgba(255, 255, 255, 0.08);
-    }
-    [data-theme="dark"] #projectTypesTable tbody tr:hover > * {
-        background-color: rgba(255, 255, 255, 0.05);
-        color: #f8fafc;
-    }
-    [data-theme="dark"] #projectTypesTable_wrapper .dataTables_info,
-    [data-theme="dark"] #projectTypesTable_wrapper .dataTables_empty {
-        color: #cbd5e1;
-    }
-    [data-theme="dark"] #projectTypesTable_wrapper .page-link {
-        background-color: #1e293b;
-        border-color: #475569;
-        color: #e2e8f0;
-    }
-    [data-theme="dark"] #projectTypesTable_wrapper .page-item.active .page-link {
-        background-color: #1d3557;
-        border-color: #1d3557;
         color: #ffffff;
     }
     [data-theme="dark"] .ps-field-label {
@@ -236,7 +159,7 @@
             </header>
 
             <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
-            <div class="card-soft ps-table-card shadow-sm position-relative">
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100 mb-0" id="projectTypesTable">
                         <thead>

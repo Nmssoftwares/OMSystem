@@ -50,7 +50,7 @@
                     <button type="button" class="btn view-page-action" id="openAddTxModalBtn" title="Add Bank Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Transaction</button>
                 </div>
             </header>
-            <div class="card-soft p-4 bg-white shadow-sm position-relative" style="border-radius: 12px;">
+            <div class="card-soft datatable-card shadow-sm position-relative">
 
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="transactionsTable">

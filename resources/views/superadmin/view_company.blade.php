@@ -11,7 +11,7 @@
                  <a href="{{ route('superadmin.companies.create') }}" title="Add New Company" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Company</a>
              </div>
          </header>
-         <div class="card-soft p-4">
+         <div class="card-soft datatable-card shadow-sm position-relative">
             <div class="table-responsive">
                <table class="table table-hover align-middle w-100" id="companiesTable">
                   <thead>
