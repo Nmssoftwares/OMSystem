@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AmAsset;
 use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
+use App\Models\AmAssetTransaction;
 
 class DashboardController extends Controller
 {
@@ -27,15 +28,14 @@ class DashboardController extends Controller
         $totalUnits = (int) ($assetStats->total_units ?? 0);
         $availableUnits = (int) ($assetStats->available_units ?? 0);
         $repairCount = (int) ($assetStats->repair_count ?? 0);
+        $attentionCount = (int) ($assetStats->attention_count ?? 0);
 
         $activeAssignments = AmAssetAssignment::where('company_id', $companyId)
             ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
             ->get(['issued_qty', 'returned_qty', 'damaged_qty', 'lost_qty', 'transferred_qty']);
 
         $issuedInHandUnits = $activeAssignments->sum(function ($row) {
-            $accounted = (int) $row->returned_qty + (int) $row->damaged_qty + (int) $row->lost_qty + (int) $row->transferred_qty;
-
-            return max(0, (int) $row->issued_qty - $accounted);
+            return $row->pending_qty;
         });
 
         $activeHoldersCount = AmAssetAssignment::where('company_id', $companyId)
@@ -43,8 +43,12 @@ class DashboardController extends Controller
             ->distinct('user_id')
             ->count('user_id');
 
+        $totalRepairSpend = (float) AmAssetTransaction::where('company_id', $companyId)
+            ->where('type', AmAssetTransaction::Repair)
+            ->sum('repair_cost');
+
         $recentAssignments = AmAssetAssignment::with([
-            'asset:id,asset_name,asset_code,category',
+            'asset:id,asset_name,asset_code,category,serial_number',
             'user:id,first_name,last_name,employee_code,designation,role',
             'project:id,project_name',
         ])
@@ -72,8 +76,9 @@ class DashboardController extends Controller
             'issuedInHandUnits' => $issuedInHandUnits,
             'activeHoldersCount' => $activeHoldersCount,
             'repairCount' => $repairCount,
-            'attentionCount' => (int) $assetStats->attention_count,
+            'attentionCount' => $attentionCount,
             'scrappedCount' => (int) AmAsset::withTrashed()->where('company_id', $companyId)->sum('scrapped_qty'),
+            'totalRepairSpend' => $totalRepairSpend,
             'recentAssignments' => $recentAssignments,
             'recentLogs' => $recentLogs,
             'statusMeta' => AmAssetAssignment::STATUS_META,

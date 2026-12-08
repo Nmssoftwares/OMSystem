@@ -90,18 +90,27 @@ class AmAssetAssignment extends Model
         return $this->belongsTo(User::class, 'issued_by');
     }
 
+    public function sourceAssignment(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'source_assignment_id');
+    }
+
     public function logs(): HasMany
     {
         return $this->hasMany(AmAssetLog::class, 'assignment_id');
     }
 
+    // Units still in worker/mason hand for active assignments
     public function getPendingQtyAttribute(): int
     {
         if (! in_array($this->status, [self::STATUS_ISSUED, self::STATUS_PARTIAL], true)) {
             return 0;
         }
 
-        $accounted = (int) $this->returned_qty + (int) $this->damaged_qty + (int) $this->lost_qty + (int) $this->transferred_qty;
+        $accounted = (int) $this->returned_qty
+            + (int) $this->damaged_qty
+            + (int) $this->lost_qty
+            + (int) $this->transferred_qty;
 
         return max(0, (int) $this->issued_qty - $accounted);
     }

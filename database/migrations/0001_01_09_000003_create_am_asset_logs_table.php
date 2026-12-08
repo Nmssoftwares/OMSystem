@@ -15,8 +15,10 @@ return new class extends Migration
             $table->unsignedBigInteger('assignment_id')->nullable()->index();
             $table->unsignedBigInteger('user_id')->nullable()->index();
             $table->unsignedBigInteger('project_id')->nullable()->index();
-            $table->string('action_type', 30); // stock_in, issue, return, damage, loss, transfer
+            $table->unsignedBigInteger('asset_transaction_id')->nullable()->index();
+            $table->string('action_type', 30); // stock_in, issue, return, damage, loss, transfer, etc.
             $table->unsignedInteger('qty')->default(1);
+            $table->date('occurred_on')->nullable();
             $table->string('condition_note', 255)->nullable();
             $table->unsignedBigInteger('performed_by')->nullable();
             $table->timestamps();

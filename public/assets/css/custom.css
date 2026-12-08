@@ -15,17 +15,17 @@
     --bs-border-radius-sm: var(--dialog-control-radius);
 }
 
-.modal > .modal-dialog {
+.modal>.modal-dialog {
     width: min(var(--dialog-width, 36rem), calc(100% - 2rem));
     max-width: none;
     margin-inline: auto;
 }
 
-.modal > .modal-sm {
+.modal>.modal-sm {
     --dialog-width: 24rem;
 }
 
-.modal > .modal-lg {
+.modal>.modal-lg {
     --dialog-width: 54rem;
 }
 
@@ -69,7 +69,7 @@
     overflow-wrap: anywhere;
 }
 
-.modal .modal-body > :last-child {
+.modal .modal-body> :last-child {
     margin-bottom: 0;
 }
 
@@ -95,12 +95,12 @@
     font-size: var(--dialog-text-size);
 }
 
-.modal .modal-body .input-group > .btn {
+.modal .modal-body .input-group>.btn {
     min-width: 2.75rem;
     min-height: var(--dialog-control-height);
 }
 
-.modal .modal-body .input-group > .invalid-feedback {
+.modal .modal-body .input-group>.invalid-feedback {
     order: 1;
     margin-inline: 0;
 }
@@ -127,7 +127,7 @@
     border-bottom-left-radius: inherit;
 }
 
-.modal .modal-footer > * {
+.modal .modal-footer>* {
     margin: 0;
 }
 
@@ -174,7 +174,7 @@ body {
 }
 
 /* ==========================================================================
-   1. Header Styling (Fixed Dark Slate Theme)
+1. Header Styling (Fixed Dark Slate Theme)
    ========================================================================== */
 #header {
     position: fixed;
@@ -296,7 +296,7 @@ body {
 }
 
 /* ==========================================================================
-   2. Sidebar Full Height Styling (Top to Bottom) & Toggle
+2. Sidebar Full Height Styling (Top to Bottom) & Toggle
    ========================================================================== */
 #sidebar {
     position: fixed;
@@ -456,7 +456,7 @@ body.toggle-sidebar #footer {
 }
 
 /* ==========================================================================
-   3. Main Content & Footer Layout
+3. Main Content & Footer Layout
    ========================================================================== */
 #main {
     margin-top: var(--header-height);
@@ -516,7 +516,7 @@ body.toggle-sidebar #footer {
 }
 
 /* ==========================================================================
-   4. Card Containers & Floating Inputs
+4. Card Containers & Floating Inputs
    ========================================================================== */
 .card-soft {
     background: #fff;
@@ -745,7 +745,7 @@ html[data-theme="dark"] .form-check-input:checked {
 }
 
 html[data-theme="dark"] .table,
-html[data-theme="dark"] .table > :not(caption) > * > * {
+html[data-theme="dark"] .table> :not(caption)>*>* {
     color: #dbe5f0;
     border-color: #36475b;
     background-color: #1b2838;
@@ -753,14 +753,14 @@ html[data-theme="dark"] .table > :not(caption) > * > * {
 
 html[data-theme="dark"] .table thead th,
 html[data-theme="dark"] .table-light,
-html[data-theme="dark"] .table-light > * > * {
+html[data-theme="dark"] .table-light>*>* {
     color: #edf4fb !important;
     background-color: #26384d !important;
     border-color: #40536a !important;
 }
 
-html[data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > *,
-html[data-theme="dark"] .table-hover > tbody > tr:hover > * {
+html[data-theme="dark"] .table-striped>tbody>tr:nth-of-type(odd)>*,
+html[data-theme="dark"] .table-hover>tbody>tr:hover>* {
     color: #edf4fb;
     background-color: #22344a;
 }
@@ -872,7 +872,7 @@ html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
 }
 
 /* ==========================================================================
-   5. Enterprise DataTables & Minimalist Export Buttons (#e9e9e9)
+5. Enterprise DataTables & Minimalist Export Buttons (#e9e9e9)
    ========================================================================== */
 .table {
     font-size: 13px;
@@ -942,7 +942,7 @@ html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
 }
 
 /* ==========================================================================
-   6. Universal Table Action Buttons
+6. Universal Table Action Buttons
    ========================================================================== */
 .table-action-btns {
     display: flex;
@@ -1061,27 +1061,27 @@ html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
 
 /* Floating Action Buttons Core */
 .floating-action-btn {
-   position: fixed;
-   bottom: 25px;
-   right: 25px;
-   width: 55px;
-   height: 55px;
-   border-radius: 50%;
-   display: flex;
-   align-items: center;
-   justify-content: center;
-   z-index: 9999;
-   font-size: 24px;
-   color: #fff;
-   transition: transform 0.2s ease, box-shadow 0.2s ease;
-   text-decoration: none;
-   background-color: #ff9800;
-   box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
+    position: fixed;
+    bottom: 25px;
+    right: 25px;
+    width: 55px;
+    height: 55px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    font-size: 24px;
+    color: #fff;
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    text-decoration: none;
+    background-color: #ff9800;
+    box-shadow: 0 4px 15px rgba(255, 152, 0, 0.4);
 }
 
 .floating-action-btn:hover {
-   transform: scale(1.08);
-   color: #fff;
+    transform: scale(1.08);
+    color: #fff;
 }
 
 /* Prevent typing cursor feel in date inputs when using calendar picker */
@@ -1135,7 +1135,7 @@ html[data-theme="dark"] .card-soft.datatable-card {
     background-color: var(--bs-body-bg) !important;
 }
 
-.datatable-card > .table-responsive {
+.datatable-card>.table-responsive {
     max-width: 100%;
 }
 
@@ -1143,7 +1143,7 @@ html[data-theme="dark"] .card-soft.datatable-card {
     margin: 0 !important;
 }
 
-.datatable-card table.dataTable > thead > tr > th {
+.datatable-card table.dataTable>thead>tr>th {
     padding: 12px 14px;
     color: var(--datatable-heading-color);
     background-color: var(--datatable-heading-bg);
@@ -1154,43 +1154,43 @@ html[data-theme="dark"] .card-soft.datatable-card {
     white-space: nowrap;
 }
 
-.datatable-card table.dataTable > thead > tr > th:is(.sorting, .sorting_asc, .sorting_desc) {
+.datatable-card table.dataTable>thead>tr>th:is(.sorting, .sorting_asc, .sorting_desc) {
     padding-inline-end: 30px;
 }
 
-.datatable-card table.dataTable > thead > tr > th:focus-visible {
+.datatable-card table.dataTable>thead>tr>th:focus-visible {
     outline: 2px solid #6a8db1;
     outline-offset: -2px;
 }
 
-html[data-theme="dark"] .datatable-card table.dataTable > thead > tr > th {
+html[data-theme="dark"] .datatable-card table.dataTable>thead>tr>th {
     color: var(--datatable-heading-color) !important;
 }
 
-.datatable-card table.dataTable > tbody > tr > td {
+.datatable-card table.dataTable>tbody>tr>td {
     padding: 11px 14px;
     border-bottom: 1px solid var(--datatable-row-border);
     font-size: .85rem;
     vertical-align: middle;
 }
 
-.datatable-card table.dataTable > tbody > tr:hover > td {
+.datatable-card table.dataTable>tbody>tr:hover>td {
     background-color: var(--datatable-hover-bg);
     --bs-table-accent-bg: transparent;
 }
 
-.datatable-card table.dataTable > tbody .badge {
+.datatable-card table.dataTable>tbody .badge {
     font-size: .75em;
     font-weight: 600;
 }
 
-.datatable-card table.dataTable > tbody .form-switch .form-check-input {
+.datatable-card table.dataTable>tbody .form-switch .form-check-input {
     width: 38px;
     height: 20px;
     cursor: pointer;
 }
 
-.datatable-card table.dataTable > tbody .btn.rounded-circle {
+.datatable-card table.dataTable>tbody .btn.rounded-circle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1201,8 +1201,8 @@ html[data-theme="dark"] .datatable-card table.dataTable > thead > tr > th {
     vertical-align: middle;
 }
 
-.datatable-card table.dataTable > tbody .btn:focus-visible,
-.datatable-card table.dataTable > tbody .form-check-input:focus-visible {
+.datatable-card table.dataTable>tbody .btn:focus-visible,
+.datatable-card table.dataTable>tbody .form-check-input:focus-visible {
     outline: 2px solid #6a8db1;
     outline-offset: 2px;
 }
@@ -1275,7 +1275,7 @@ html[data-theme="dark"] .datatable-card table.dataTable > thead > tr > th {
     font-size: 0;
 }
 
-.view-page-search > .bi-search {
+.view-page-search>.bi-search {
     position: absolute;
     inset-inline-start: 10px;
     top: 50%;
@@ -1350,8 +1350,20 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
     max-width: 100%;
 }
 
-.view-page-tools > .dataTables_filter,
-.view-page-tools > .view-page-search {
+/* Prevent Excel/PDF/search controls from flashing before DataTables mounts them */
+.view-page-tools[data-am-table-toolbar]:not([data-am-controls-mounted="1"]) {
+    visibility: hidden;
+    opacity: 0;
+}
+
+.view-page-tools[data-am-table-toolbar][data-am-controls-mounted="1"] {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity .15s ease;
+}
+
+.view-page-tools>.dataTables_filter,
+.view-page-tools>.view-page-search {
     flex: 0 1 210px;
     min-width: 0;
 }
@@ -1360,14 +1372,14 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
     width: 100%;
 }
 
-.view-page-tools > .dt-buttons,
-.view-page-tools > .view-page-exports,
-.view-page-tools > .card-edge-filter-wrap {
+.view-page-tools>.dt-buttons,
+.view-page-tools>.view-page-exports,
+.view-page-tools>.card-edge-filter-wrap {
     flex: 0 0 auto;
     white-space: nowrap;
 }
 
-.view-page-header .view-page-exports > .btn,
+.view-page-header .view-page-exports>.btn,
 .view-page-header .dt-buttons .btn {
     display: inline-flex;
     align-items: center;
@@ -1385,17 +1397,17 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
     gap: 0;
 }
 
-.view-page-header .dt-buttons > .btn:first-child,
-.view-page-header .view-page-exports > .btn:first-child {
+.view-page-header .dt-buttons>.btn:first-child,
+.view-page-header .view-page-exports>.btn:first-child {
     border-radius: 8px 0 0 8px !important;
 }
 
-.view-page-header .dt-buttons > .btn:last-child,
-.view-page-header .view-page-exports > .btn:last-child {
+.view-page-header .dt-buttons>.btn:last-child,
+.view-page-header .view-page-exports>.btn:last-child {
     border-radius: 0 8px 8px 0 !important;
 }
 
-.view-page-header .view-page-exports > .btn:hover,
+.view-page-header .view-page-exports>.btn:hover,
 .view-page-header .dt-buttons .btn:hover {
     background: var(--bs-tertiary-bg) !important;
 }

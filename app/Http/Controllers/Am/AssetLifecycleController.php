@@ -26,16 +26,31 @@ class AssetLifecycleController extends Controller
 
     public function show(Request $request, int $id): View
     {
-        $asset = AmAsset::withTrashed()->where('company_id', $request->user()->company_id)->findOrFail($id);
+        $companyId = $request->user()->company_id;
+        $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
+
+        $totalPurchaseSpend = (float) $asset->transactions()
+            ->where('type', AmAssetTransaction::Purchase)
+            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_spend')
+            ->value('total_spend');
+
+        $totalRepairSpend = (float) $asset->transactions()
+            ->where('type', AmAssetTransaction::Repair)
+            ->sum('repair_cost');
 
         return view('am.asset-lifecycle', [
             'title' => 'AM - Asset Lifecycle',
             'asset' => $asset,
             'stockSources' => self::StockSources,
+            'totalPurchaseSpend' => $totalPurchaseSpend,
+            'totalRepairSpend' => $totalRepairSpend,
             'transactions' => $asset->transactions()->latest('opened_on')->latest('id')->paginate(15, ['*'], 'transactions'),
             'history' => $asset->logs()->with(['user', 'project', 'performer'])->latest('id')->paginate(15, ['*'], 'history'),
-            'holders' => $asset->assignments()->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
-                ->with(['user', 'project'])->latest('id')->paginate(15, ['*'], 'holders'),
+            'holders' => $asset->assignments()
+                ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
+                ->with(['user', 'project'])
+                ->latest('id')
+                ->paginate(15, ['*'], 'holders'),
         ]);
     }
 
@@ -55,14 +70,22 @@ class AssetLifecycleController extends Controller
         DB::transaction(function () use ($request, $id, $receipt): void {
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $receipt['quantity'];
-            if ($asset->serial_number !== null && ($quantity !== 1 || $asset->total_qty !== 0 || $asset->scrapped_qty > 0 || $asset->logs()->whereIn('action_type', [AmAssetLog::ACTION_STOCK_IN, AmAssetLog::ACTION_LOSS])->exists())) {
-                throw ValidationException::withMessages(['quantity' => 'A serialized asset can be received once. Create a new asset for a different serial number.']);
+
+            if ($asset->serial_number !== null && ($quantity !== 1 || (int) $asset->total_qty !== 0 || (int) $asset->scrapped_qty > 0 || $asset->logs()->whereIn('action_type', [AmAssetLog::ACTION_STOCK_IN, AmAssetLog::ACTION_LOSS])->exists())) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'A serialized asset can be received once. Create a new asset for a different serial number.',
+                ]);
             }
 
-            if ($asset->transactions()->where('type', AmAssetTransaction::Purchase)
+            if ($asset->transactions()
+                ->where('type', AmAssetTransaction::Purchase)
                 ->whereRaw('LOWER(vendor_name) = ?', [Str::lower($receipt['vendor_name'])])
-                ->whereRaw('LOWER(invoice_number) = ?', [Str::lower($receipt['invoice_number'])])->exists()) {
-                throw ValidationException::withMessages(['invoice_number' => 'This vendor invoice has already been recorded for this asset.']);
+                ->whereRaw('LOWER(invoice_number) = ?', [Str::lower($receipt['invoice_number'])])
+                ->exists()
+            ) {
+                throw ValidationException::withMessages([
+                    'invoice_number' => 'This vendor invoice has already been recorded for this asset.',
+                ]);
             }
 
             $purchase = $asset->transactions()->create($receipt + [
@@ -71,13 +94,21 @@ class AssetLifecycleController extends Controller
                 'created_by' => $request->user()->id,
             ]);
 
-            $asset->total_qty += $quantity;
-            $asset->available_qty += $quantity;
+            $asset->total_qty = (int) $asset->total_qty + $quantity;
+            $asset->available_qty = (int) $asset->available_qty + $quantity;
             $asset->purchase_cost = $purchase->unit_cost;
             $asset->updateConditionFromStock();
             $asset->save();
 
-            $this->record($asset, $request->user(), AmAssetLog::ACTION_STOCK_IN, $quantity, $receipt['opened_on'], 'Purchase received from '.$receipt['vendor_name'].' (invoice '.$receipt['invoice_number'].')', $purchase->id);
+            $this->record(
+                $asset,
+                $request->user(),
+                AmAssetLog::ACTION_STOCK_IN,
+                $quantity,
+                $receipt['opened_on'],
+                'Purchase received from ' . $receipt['vendor_name'] . ' (invoice ' . $receipt['invoice_number'] . ')',
+                $purchase->id
+            );
         }, 3);
 
         return $this->redirectToAsset($id, 'Purchase received and stock updated.');
@@ -99,7 +130,7 @@ class AssetLifecycleController extends Controller
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $repair['quantity'];
             $this->removeFromStockBucket($asset, $repair['source'], $quantity);
-            $asset->in_repair_qty += $quantity;
+            $asset->in_repair_qty = (int) $asset->in_repair_qty + $quantity;
             $asset->updateConditionFromStock();
             $asset->save();
 
@@ -110,7 +141,15 @@ class AssetLifecycleController extends Controller
                 'created_by' => $request->user()->id,
             ]);
 
-            $this->record($asset, $request->user(), AmAssetLog::ACTION_REPAIR_SENT, $quantity, $repair['opened_on'], $repair['notes'], $service->id);
+            $this->record(
+                $asset,
+                $request->user(),
+                AmAssetLog::ACTION_REPAIR_SENT,
+                $quantity,
+                $repair['opened_on'],
+                $repair['notes'],
+                $service->id
+            );
         }, 3);
 
         return $this->redirectToAsset($id, 'Vendor repair recorded. The units are out of available stock.');
@@ -128,24 +167,38 @@ class AssetLifecycleController extends Controller
 
         DB::transaction(function () use ($request, $id, $repair, $completion): void {
             $asset = $this->lockAsset($request->user(), $id);
-            $service = $asset->transactions()->where('company_id', $asset->company_id)
-                ->where('type', AmAssetTransaction::Repair)->lockForUpdate()->findOrFail($repair);
+            $service = $asset->transactions()
+                ->where('company_id', $asset->company_id)
+                ->where('type', AmAssetTransaction::Repair)
+                ->lockForUpdate()
+                ->findOrFail($repair);
 
-            if ($service->closed_on || $asset->in_repair_qty < $service->quantity) {
-                throw ValidationException::withMessages(['closed_on' => 'This repair cannot be received again.']);
+            if ($service->closed_on || (int) $asset->in_repair_qty < (int) $service->quantity) {
+                throw ValidationException::withMessages([
+                    'closed_on' => 'This repair cannot be received again.',
+                ]);
             }
             if ($service->opened_on->isAfter($completion['closed_on'])) {
-                throw ValidationException::withMessages(['closed_on' => 'The return date must be on or after the sent date.']);
+                throw ValidationException::withMessages([
+                    'closed_on' => 'The return date must be on or after the sent date.',
+                ]);
             }
 
             $service->update(collect($completion)->except('result')->all());
-            $asset->in_repair_qty -= $service->quantity;
-            $asset->{$completion['result']} += $service->quantity;
+            $asset->in_repair_qty = (int) $asset->in_repair_qty - (int) $service->quantity;
+            $asset->{$completion['result']} = (int) $asset->{$completion['result']} + (int) $service->quantity;
             $asset->updateConditionFromStock();
             $asset->save();
 
-            $this->record($asset, $request->user(), AmAssetLog::ACTION_REPAIR_COMPLETED, $service->quantity, $completion['closed_on'],
-                self::StockSources[$completion['result']].'. '.($completion['completion_notes'] ?? ''), $service->id);
+            $this->record(
+                $asset,
+                $request->user(),
+                AmAssetLog::ACTION_REPAIR_COMPLETED,
+                (int) $service->quantity,
+                $completion['closed_on'],
+                self::StockSources[$completion['result']] . '. ' . ($completion['completion_notes'] ?? ''),
+                $service->id
+            );
         }, 3);
 
         return $this->redirectToAsset($id, 'Vendor return recorded and stock updated.');
@@ -164,12 +217,19 @@ class AssetLifecycleController extends Controller
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $scrap['quantity'];
             $this->removeFromStockBucket($asset, $scrap['source'], $quantity);
-            $asset->total_qty -= $quantity;
-            $asset->scrapped_qty += $quantity;
+            $asset->total_qty = max(0, (int) $asset->total_qty - $quantity);
+            $asset->scrapped_qty = (int) $asset->scrapped_qty + $quantity;
             $asset->updateConditionFromStock();
             $asset->save();
 
-            $this->record($asset, $request->user(), AmAssetLog::ACTION_SCRAP, $quantity, $scrap['occurred_on'], $scrap['notes']);
+            $this->record(
+                $asset,
+                $request->user(),
+                AmAssetLog::ACTION_SCRAP,
+                $quantity,
+                $scrap['occurred_on'],
+                $scrap['notes']
+            );
         }, 3);
 
         return $this->redirectToAsset($id, 'Scrap recorded and stock updated.');
@@ -182,11 +242,13 @@ class AssetLifecycleController extends Controller
 
     private function removeFromStockBucket(AmAsset $asset, string $source, int $quantity): void
     {
-        if ($quantity > $asset->{$source}) {
-            throw ValidationException::withMessages(['quantity' => 'The selected stock condition does not have that many units.']);
+        if ($quantity > (int) $asset->{$source}) {
+            throw ValidationException::withMessages([
+                'quantity' => 'The selected stock condition does not have that many units.',
+            ]);
         }
 
-        $asset->{$source} -= $quantity;
+        $asset->{$source} = (int) $asset->{$source} - $quantity;
     }
 
     private function record(AmAsset $asset, User $user, string $action, int $quantity, string $date, string $notes, ?int $transactionId = null): void

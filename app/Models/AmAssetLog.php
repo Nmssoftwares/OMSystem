@@ -39,11 +39,18 @@ class AmAssetLog extends Model
     public const ACTION_STOCK_ADJUSTMENT = 'stock_adjustment';
 
     public const ACTION_LABELS = [
-        self::ACTION_STOCK_IN => 'Stock In', self::ACTION_ISSUE => 'Issue', self::ACTION_RETURN => 'Return',
-        self::ACTION_DAMAGE => 'Damage', self::ACTION_LOSS => 'Loss', self::ACTION_TRANSFER => 'Transfer',
-        self::ACTION_NEEDS_REPAIR => 'Needs Repair', self::ACTION_REPAIR_SENT => 'Sent for Repair',
-        self::ACTION_REPAIR_COMPLETED => 'Repair Completed', self::ACTION_SCRAP => 'Scrap',
-        self::ACTION_VOID => 'Assignment Voided', self::ACTION_ARCHIVE => 'Asset Archived',
+        self::ACTION_STOCK_IN => 'Stock In',
+        self::ACTION_ISSUE => 'Issue',
+        self::ACTION_RETURN => 'Return',
+        self::ACTION_DAMAGE => 'Damage',
+        self::ACTION_LOSS => 'Loss',
+        self::ACTION_TRANSFER => 'Transfer',
+        self::ACTION_NEEDS_REPAIR => 'Needs Repair',
+        self::ACTION_REPAIR_SENT => 'Sent for Repair',
+        self::ACTION_REPAIR_COMPLETED => 'Repair Completed',
+        self::ACTION_SCRAP => 'Scrap',
+        self::ACTION_VOID => 'Assignment Voided',
+        self::ACTION_ARCHIVE => 'Asset Archived',
         self::ACTION_STOCK_ADJUSTMENT => 'Stock Adjustment',
     ];
 
@@ -53,12 +60,12 @@ class AmAssetLog extends Model
         'assignment_id',
         'user_id',
         'project_id',
+        'asset_transaction_id',
         'action_type',
         'qty',
+        'occurred_on',
         'condition_note',
         'performed_by',
-        'occurred_on',
-        'asset_transaction_id',
     ];
 
     protected $casts = [
@@ -79,6 +86,11 @@ class AmAssetLog extends Model
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(AmAssetAssignment::class, 'assignment_id');
+    }
+
+    public function transaction(): BelongsTo
+    {
+        return $this->belongsTo(AmAssetTransaction::class, 'asset_transaction_id');
     }
 
     public function user(): BelongsTo

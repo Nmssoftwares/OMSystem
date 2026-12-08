@@ -1,19 +1,18 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\LoginController;
+use Illuminate\Support\Facades\Route;
+
 /*
 |--------------------------------------------------------------------------
 | Public Authentication Routes
 |--------------------------------------------------------------------------
 */
 
-Route::middleware([''])->group(function () {
-   Route::controller(LoginController::class)->group(function () {
-      Route::get('/login', 'index')->name('login');
-      Route::post('/login-submit', 'login')->middleware('guest')->name('login.submit');
-      Route::get('/logout', 'logout')->name('logout');
-   });
+Route::controller(LoginController::class)->group(function () {
+   Route::get('/login', 'index')->name('login');
+   Route::post('/login-submit', 'login')->middleware('guest')->name('login.submit');
+   Route::get('/logout', 'logout')->name('logout');
 });
 
 /*
@@ -32,8 +31,9 @@ Route::middleware(['auth', 'module:PR'])->prefix('pr')->name('pr.')->group(base_
 Route::middleware(['auth', 'module:AM'])->prefix('am')->name('am.')->group(base_path('routes/modules/am.php'));
 
 Route::get('/language/{lang}', function ($lang) {
-   if (in_array($lang, ['en', 'hi', 'gu'])) {
+   if (in_array($lang, ['en', 'hi', 'gu'], true)) {
       session(['locale' => $lang]);
    }
+
    return redirect()->back();
 })->name('language.change');

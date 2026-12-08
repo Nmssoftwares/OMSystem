@@ -6,20 +6,36 @@ use Database\Factories\AmAssetTransactionFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class AmAssetTransaction extends Model
 {
     /** @use HasFactory<AmAssetTransactionFactory> */
     use HasFactory;
 
+    protected $table = 'am_asset_transactions';
+
     public const Purchase = 'purchase';
 
     public const Repair = 'repair';
 
     protected $fillable = [
-        'company_id', 'asset_id', 'type', 'quantity', 'vendor_name', 'vendor_contact', 'invoice_number',
-        'unit_cost', 'repair_cost', 'opened_on', 'expected_on', 'closed_on', 'warranty_until',
-        'notes', 'completion_notes', 'created_by',
+        'company_id',
+        'asset_id',
+        'type',
+        'quantity',
+        'vendor_name',
+        'vendor_contact',
+        'invoice_number',
+        'unit_cost',
+        'repair_cost',
+        'opened_on',
+        'expected_on',
+        'closed_on',
+        'warranty_until',
+        'notes',
+        'completion_notes',
+        'created_by',
     ];
 
     protected $casts = [
@@ -32,8 +48,23 @@ class AmAssetTransaction extends Model
         'warranty_until' => 'date',
     ];
 
+    public function company(): BelongsTo
+    {
+        return $this->belongsTo(Company::class);
+    }
+
     public function asset(): BelongsTo
     {
-        return $this->belongsTo(AmAsset::class)->withTrashed();
+        return $this->belongsTo(AmAsset::class, 'asset_id')->withTrashed();
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function logs(): HasMany
+    {
+        return $this->hasMany(AmAssetLog::class, 'asset_transaction_id');
     }
 }

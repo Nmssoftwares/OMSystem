@@ -28,7 +28,6 @@
                 </div>
             </header>
             <div class="card-soft datatable-card shadow-sm position-relative">
-
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="am-assets-table">
                         <thead>
@@ -264,8 +263,6 @@
         </div>
     </div>
 </div>
-
-<!-- Floating Add Button -->
 @endsection
 
 @section('scripts')

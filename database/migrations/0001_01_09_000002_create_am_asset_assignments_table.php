@@ -18,10 +18,13 @@ return new class extends Migration
             $table->unsignedInteger('returned_qty')->default(0);
             $table->unsignedInteger('damaged_qty')->default(0);
             $table->unsignedInteger('lost_qty')->default(0);
+            $table->unsignedInteger('transferred_qty')->default(0);
+            $table->unsignedBigInteger('source_assignment_id')->nullable()->index();
+            $table->string('handover_condition', 100)->nullable();
             $table->date('issue_date');
             $table->date('expected_return_date')->nullable();
             $table->date('closed_date')->nullable();
-            $table->string('status', 30)->default('issued'); // issued, partial, returned, damaged_lost
+            $table->string('status', 30)->default('issued'); // issued, partial, returned, damaged_lost, transferred, voided
             $table->text('remarks')->nullable();
             $table->unsignedBigInteger('issued_by')->nullable();
             $table->timestamps();

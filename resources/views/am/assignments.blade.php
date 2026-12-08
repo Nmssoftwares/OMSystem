@@ -13,7 +13,11 @@
                             <select class="form-select mb-2" id="am-assignments-worker-filter" data-am-report-filter="user_id">
                                 <option value="">All Workers / Masons</option>
                                 @foreach($workers ?? [] as $worker)
-                                <option value="{{ $worker->id }}">{{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }}</option>
+                                @php
+                                $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
+                                $workerMeta = collect([$worker->employee_code, $worker->designation])->filter()->implode(' &middot; ');
+                                @endphp
+                                <option value="{{ $worker->id }}">{{ $workerName }}{{ $workerMeta ? ' (' . strip_tags(str_replace('&middot;', '/', $workerMeta)) . ')' : '' }}</option>
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-project-filter">Filter by Project / Site</label>
@@ -37,7 +41,6 @@
                 </div>
             </header>
             <div class="card-soft datatable-card shadow-sm position-relative">
-
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="am-assignments-table">
                         <thead>
@@ -78,7 +81,7 @@
                                 <option value="">Choose asset...</option>
                                 @foreach($assets ?? [] as $asset)
                                 <option value="{{ $asset->id }}" data-available="{{ $asset->available_qty }}">
-                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }} — Available: {{ $asset->available_qty }}
+                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }}{{ $asset->serial_number ? ' [SN: ' . $asset->serial_number . ']' : '' }} — Available: {{ $asset->available_qty }}
                                 </option>
                                 @endforeach
                             </select>
@@ -88,8 +91,12 @@
                             <select class="form-select" name="user_id" required>
                                 <option value="">Choose worker / mason...</option>
                                 @foreach($workers ?? [] as $worker)
+                                @php
+                                $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
+                                $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
+                                @endphp
                                 <option value="{{ $worker->id }}">
-                                    {{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }} {{ $worker->employee_code ? '(' . $worker->employee_code . ')' : '' }}
+                                    {{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}
                                 </option>
                                 @endforeach
                             </select>
@@ -209,7 +216,11 @@
                             <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
                                 <option value="">Choose worker...</option>
                                 @foreach($workers ?? [] as $worker)
-                                <option value="{{ $worker->id }}">{{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }}</option>
+                                @php
+                                $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
+                                $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
+                                @endphp
+                                <option value="{{ $worker->id }}">{{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -244,7 +255,6 @@
         </div>
     </div>
 </div>
-
 @endsection
 
 @section('scripts')
@@ -364,9 +374,9 @@
             const total = fields.return_qty.valueAsNumber + fields.needs_repair_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
             const pending = Number(fields.return_qty.max);
             if (total === 0 || total > pending) {
-                formValidation.formError(this, total === 0
-                    ? 'Good, Needs Repair, Damaged, and Lost / Missing must add up to at least 1 unit.'
-                    : 'Returned Good, Damaged, and Lost / Missing cannot add up to more than ' + pending + ' pending units.');
+                formValidation.formError(this, total === 0 ?
+                    'Good, Needs Repair, Damaged, and Lost / Missing must add up to at least 1 unit.' :
+                    'Returned Good, Needs Repair, Damaged, and Lost / Missing cannot add up to more than ' + pending + ' pending units.');
                 fields.return_qty.focus();
                 return;
             }

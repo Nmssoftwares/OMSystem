@@ -81,12 +81,24 @@ class AmAsset extends Model
         return $this->hasMany(AmAssetTransaction::class, 'asset_id');
     }
 
+    // Total units currently out with workers/masons (excluding store stock and non-available buckets)
+    public function getIssuedQtyAttribute(): int
+    {
+        $unavailable = (int) $this->needs_repair_qty + (int) $this->damaged_qty + (int) $this->in_repair_qty;
+
+        return max(0, (int) $this->total_qty - (int) $this->available_qty - $unavailable);
+    }
+
     public function updateConditionFromStock(): void
     {
-        $this->condition_status = match (true) {
-            $this->total_qty === 0 && $this->scrapped_qty > 0 => self::CONDITION_RETIRED,
-            $this->needs_repair_qty + $this->damaged_qty + $this->in_repair_qty > 0 => self::CONDITION_REPAIR,
-            default => self::CONDITION_ACTIVE,
-        };
+        $hasRepairOrDamage = ((int) $this->needs_repair_qty + (int) $this->damaged_qty + (int) $this->in_repair_qty) > 0;
+
+        if ((int) $this->total_qty === 0 && (int) $this->scrapped_qty > 0) {
+            $this->condition_status = self::CONDITION_RETIRED;
+        } elseif ($hasRepairOrDamage) {
+            $this->condition_status = self::CONDITION_REPAIR;
+        } else {
+            $this->condition_status = self::CONDITION_ACTIVE;
+        }
     }
 }

@@ -46,7 +46,7 @@
             <td>
                 <strong>{{ $item->asset->asset_name ?? 'N/A' }}</strong>
                 @if($item->asset?->serial_number)
-                <br><span>Serial: {{ $item->asset->serial_number }}</span>
+                <br><span style="font-size: 10px; color: #555;">Serial: {{ $item->asset->serial_number }}</span>
                 @endif
                 @if(!empty($item->asset->asset_code))
                 <br><span style="color: #666; font-size: 10px;">Code: {{ $item->asset->asset_code }}</span>
@@ -54,6 +54,9 @@
             </td>
             <td>
                 <strong>{{ $holder }}</strong>
+                @if(!empty($item->user->designation))
+                <br><span style="color: #555; font-size: 10px;">{{ $item->user->designation }}</span>
+                @endif
                 @if(!empty($item->user->employee_code))
                 <br><span style="color: #666; font-size: 10px;">Code: {{ $item->user->employee_code }}</span>
                 @endif

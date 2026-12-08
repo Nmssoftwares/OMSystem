@@ -9,7 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
 // 1. Dashboard Route
-Route::get('/', static fn (): RedirectResponse => to_route('am.dashboard'))->name('index');
+Route::get('/', static fn(): RedirectResponse => to_route('am.dashboard'))->name('index');
 Route::controller(DashboardController::class)->group(function () {
     Route::get('/dashboard', 'index')->name('dashboard');
 });
@@ -26,6 +26,7 @@ Route::controller(AssetController::class)->prefix('assets')->name('assets.')->gr
     Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });
 
+// 3. Asset Lifecycle Routes (Purchase, Repair, Scrap)
 Route::controller(AssetLifecycleController::class)->prefix('assets/{id}/lifecycle')->name('assets.lifecycle.')->group(function () {
     Route::get('/', 'show')->name('show');
     Route::post('/purchases', 'purchase')->name('purchases.store');
@@ -34,7 +35,7 @@ Route::controller(AssetLifecycleController::class)->prefix('assets/{id}/lifecycl
     Route::post('/scrap', 'scrap')->name('scrap.store');
 });
 
-// 3. Issue, Return, Damage / Loss & Transfer Routes
+// 4. Issue, Return, Damage / Loss, Transfer & Void Routes
 Route::controller(AssetAssignmentController::class)->prefix('assignments')->name('assignments.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('/datatable', 'datatable')->name('datatable');
@@ -45,7 +46,7 @@ Route::controller(AssetAssignmentController::class)->prefix('assignments')->name
     Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });
 
-// 4. Asset History Logs Routes
+// 5. Asset Audit Logs Routes
 Route::controller(AssetLogController::class)->prefix('logs')->name('logs.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('/datatable', 'datatable')->name('datatable');

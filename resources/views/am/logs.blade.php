@@ -13,7 +13,7 @@
                             <select class="form-select" id="am-logs-action-filter" data-am-report-filter="action_type">
                                 <option value="">All Actions</option>
                                 @foreach(\App\Models\AmAssetLog::ACTION_LABELS as $action => $label)
-                                    <option value="{{ $action }}">{{ $label }}</option>
+                                <option value="{{ $action }}">{{ $label }}</option>
                                 @endforeach
                             </select>
                         </x-am.table-filter>
@@ -21,7 +21,6 @@
                 </div>
             </header>
             <div class="card-soft datatable-card shadow-sm position-relative">
-
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="am-logs-table">
                         <thead>

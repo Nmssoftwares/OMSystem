@@ -39,7 +39,7 @@
             <td>
                 <strong>{{ $log->asset->asset_name ?? 'N/A' }}</strong>
                 @if(!empty($log->asset->serial_number))
-                <br><span>Serial: {{ $log->asset->serial_number }}</span>
+                <br><span style="font-size: 10px; color: #555;">Serial: {{ $log->asset->serial_number }}</span>
                 @endif
                 @if(!empty($log->asset->asset_code))
                 <br><span style="color: #666; font-size: 10px;">Code: {{ $log->asset->asset_code }}</span>
