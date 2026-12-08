@@ -18,9 +18,10 @@
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Filter by Status</label>
                             <select class="form-select" id="am-assets-status-filter" data-am-report-filter="status">
-                                <option value="">All Statuses</option>
+                                <option value="">All Active &amp; Inactive</option>
                                 <option value="1">Active</option>
                                 <option value="0">Inactive</option>
+                                <option value="archived">Archived</option>
                             </select>
                         </x-am.table-filter>
                     </div>
@@ -167,6 +168,7 @@
                                 <input class="form-control" name="serial_number" id="am-edit-serial-number" maxlength="100" placeholder=" ">
                                 <label for="am-edit-serial-number" class="form-label-joint">Serial Number (one machine per record)</label>
                             </div>
+                            <small class="text-muted d-block mt-1">Single machine with serial number can have at most 1 unit.</small>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
@@ -285,11 +287,27 @@
             }
         }
 
+        function syncEditSerializedQty() {
+            const hasSerial = $.trim($('#am-edit-serial-number').val()) !== '';
+            const qtyInput = $('#am-edit-total-qty');
+
+            if (hasSerial) {
+                qtyInput.attr('max', 1);
+                if (Number(qtyInput.val() || 0) > 1) {
+                    qtyInput.val(1);
+                }
+            } else {
+                qtyInput.attr('max', 100000);
+            }
+        }
+
         $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
         $('#am-add-asset-modal').on('shown.bs.modal', syncSerializedInitialQty);
         $('#am-add-asset-modal').on('hidden.bs.modal', function() {
             $('#am-add-total-qty').prop('readOnly', false);
         });
+
+        $('#am-edit-serial-number').on('input change', syncEditSerializedQty);
 
         assetsTable = $('#am-assets-table').DataTable({
             processing: true,
@@ -374,7 +392,6 @@
 
         $(document).on('click', '.am-edit-asset', function() {
             const assetData = $(this).data();
-            const isSerialized = Boolean(assetData.serial_number);
             const minQty = Math.max(0, Number(assetData.total_qty || 0) - Number(assetData.available_qty || 0));
 
             $('#am-edit-asset-id').val(assetData.id);
@@ -384,12 +401,12 @@
             $('#am-edit-total-qty')
                 .val(assetData.total_qty)
                 .attr('min', minQty)
-                .attr('max', isSerialized ? 1 : 100000)
                 .prop('readOnly', false);
             $('#am-edit-purchase-cost').val(assetData.purchase_cost);
             $('#am-edit-serial-number').val(assetData.serial_number);
             $('#am-edit-status').val(assetData.status);
             $('#am-edit-notes').val(assetData.notes);
+            syncEditSerializedQty();
             $('#am-edit-asset-modal').modal('show');
         });
 

@@ -32,13 +32,19 @@ class AssetController extends Controller
         $conditionFilter = $request->input('condition_status');
         $statusFilter = $request->input('status');
 
-        $query = AmAsset::where('company_id', $companyId)
+        $query = ($statusFilter === 'archived'
+            ? AmAsset::onlyTrashed()
+            : AmAsset::query())
+            ->where('company_id', $companyId)
             ->when(! empty($conditionFilter), function ($q) use ($conditionFilter) {
                 $q->where('condition_status', $conditionFilter);
             })
-            ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
-                $q->where('status', (int) $statusFilter);
-            });
+            ->when(
+                $statusFilter !== null && $statusFilter !== '' && $statusFilter !== 'archived',
+                function ($q) use ($statusFilter) {
+                    $q->where('status', (int) $statusFilter);
+                }
+            );
 
         return DataTables::of($query)
             ->addIndexColumn()
@@ -74,6 +80,7 @@ class AssetController extends Controller
             })
             ->addColumn('condition_badge', function ($row) {
                 [$label, $badge] = match (true) {
+                    $row->trashed() => ['Archived', 'secondary'],
                     $row->condition_status === AmAsset::CONDITION_RETIRED => ['Scrapped', 'secondary'],
                     (int) $row->in_repair_qty > 0 => ['Under Repair', 'warning text-dark'],
                     (int) $row->damaged_qty > 0 => ['Damaged', 'danger'],
@@ -87,6 +94,10 @@ class AssetController extends Controller
                 return '<span class="badge bg-' . e($badge) . '">' . e($label) . '</span>';
             })
             ->addColumn('status_badge', function ($row) {
+                if ($row->trashed()) {
+                    return '<span class="badge bg-secondary">Archived</span>';
+                }
+
                 $checked = (int) $row->status === 1 ? 'checked' : '';
 
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
@@ -95,6 +106,18 @@ class AssetController extends Controller
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
+
+                if ($row->trashed()) {
+                    $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
+                        . 'class="btn btn-sm btn-outline-dark rounded-circle" '
+                        . 'title="Full Lifecycle History" aria-label="Full Lifecycle History" '
+                        . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                        . '<i class="bi bi-box-arrow-up-right fs-6" aria-hidden="true"></i></a>';
+                    $html .= '</div>';
+
+                    return $html;
+                }
+
                 $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
                     . 'data-id="' . $row->id . '" '
                     . 'title="Quick Lifecycle (Purchase, Repair &amp; Scrap)" aria-label="Quick Lifecycle" '
@@ -326,7 +349,7 @@ class AssetController extends Controller
                 ], 422);
             }
 
-            $serialNumber = $validated['serial_number'] ?? $lockedAsset->serial_number;
+            $serialNumber = $validated['serial_number'];
             if ($serialNumber !== null && $newTotalQty > 1) {
                 throw ValidationException::withMessages([
                     'total_qty' => 'A machine with a serial number can have at most 1 unit.',
@@ -498,9 +521,17 @@ class AssetController extends Controller
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $assets = AmAsset::where('company_id', $companyId)
+        $statusFilter = $request->input('status');
+
+        $assets = ($statusFilter === 'archived'
+            ? AmAsset::onlyTrashed()
+            : AmAsset::query())
+            ->where('company_id', $companyId)
             ->when($request->filled('condition_status'), fn($query) => $query->where('condition_status', $request->string('condition_status')->toString()))
-            ->when($request->filled('status'), fn($query) => $query->where('status', $request->integer('status')))
+            ->when(
+                $statusFilter !== null && $statusFilter !== '' && $statusFilter !== 'archived',
+                fn($query) => $query->where('status', (int)$statusFilter)
+            )
             ->orderBy('asset_name')
             ->get();
 

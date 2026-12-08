@@ -210,12 +210,15 @@ class AssetAssignmentController extends Controller
             'remarks' => 'nullable|string|max:1000',
         ]);
 
+        $remainingAvailable = 0;
+        $issuedAssetId = (int) $validated['asset_id'];
+
         DB::beginTransaction();
         try {
             $asset = AmAsset::where('company_id', $companyId)
                 ->where('status', 1)
                 ->lockForUpdate()
-                ->findOrFail((int) $validated['asset_id']);
+                ->findOrFail($issuedAssetId);
 
             $qty = (int) $validated['issued_qty'];
             if ($qty > (int) $asset->available_qty) {
@@ -230,27 +233,66 @@ class AssetAssignmentController extends Controller
             $asset->available_qty = (int) $asset->available_qty - $qty;
             $asset->updateConditionFromStock();
             $asset->save();
+            $remainingAvailable = (int) $asset->available_qty;
 
             $projectId = ! empty($validated['project_id']) ? (int) $validated['project_id'] : null;
+            $isSerialized = $asset->serial_number !== null;
 
-            $assignment = AmAssetAssignment::create([
-                'company_id' => $companyId,
-                'asset_id' => $asset->id,
-                'user_id' => (int) $validated['user_id'],
-                'project_id' => $projectId,
-                'issued_qty' => $qty,
-                'returned_qty' => 0,
-                'damaged_qty' => 0,
-                'lost_qty' => 0,
-                'transferred_qty' => 0,
-                'issue_date' => $validated['issue_date'],
-                'handover_condition' => $validated['handover_condition'] ?? 'Good',
-                'expected_return_date' => $validated['expected_return_date'] ?? null,
-                'closed_date' => null,
-                'status' => AmAssetAssignment::STATUS_ISSUED,
-                'remarks' => $validated['remarks'] ?? null,
-                'issued_by' => auth()->id(),
-            ]);
+            $existingAssignment = null;
+            if (! $isSerialized) {
+                $existingAssignment = AmAssetAssignment::where('company_id', $companyId)
+                    ->where('asset_id', $asset->id)
+                    ->where('user_id', (int) $validated['user_id'])
+                    ->when(
+                        $projectId !== null,
+                        fn($q) => $q->where('project_id', $projectId),
+                        fn($q) => $q->whereNull('project_id')
+                    )
+                    ->whereDate('issue_date', $validated['issue_date'])
+                    ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
+                    ->where('returned_qty', 0)
+                    ->where('damaged_qty', 0)
+                    ->where('lost_qty', 0)
+                    ->where('transferred_qty', 0)
+                    ->lockForUpdate()
+                    ->first();
+            }
+
+            if ($existingAssignment) {
+                $mergedRemarks = $existingAssignment->remarks;
+                if (! empty($validated['remarks'])) {
+                    $mergedRemarks = $mergedRemarks
+                        ? trim($mergedRemarks) . ' | ' . trim($validated['remarks'])
+                        : trim($validated['remarks']);
+                }
+
+                $existingAssignment->update([
+                    'issued_qty' => (int) $existingAssignment->issued_qty + $qty,
+                    'expected_return_date' => $validated['expected_return_date'] ?? $existingAssignment->expected_return_date,
+                    'remarks' => $mergedRemarks,
+                ]);
+
+                $assignment = $existingAssignment;
+            } else {
+                $assignment = AmAssetAssignment::create([
+                    'company_id' => $companyId,
+                    'asset_id' => $asset->id,
+                    'user_id' => (int) $validated['user_id'],
+                    'project_id' => $projectId,
+                    'issued_qty' => $qty,
+                    'returned_qty' => 0,
+                    'damaged_qty' => 0,
+                    'lost_qty' => 0,
+                    'transferred_qty' => 0,
+                    'issue_date' => $validated['issue_date'],
+                    'handover_condition' => $validated['handover_condition'] ?? 'Good',
+                    'expected_return_date' => $validated['expected_return_date'] ?? null,
+                    'closed_date' => null,
+                    'status' => AmAssetAssignment::STATUS_ISSUED,
+                    'remarks' => $validated['remarks'] ?? null,
+                    'issued_by' => auth()->id(),
+                ]);
+            }
 
             AmAssetLog::create([
                 'company_id' => $companyId,
@@ -269,7 +311,11 @@ class AssetAssignmentController extends Controller
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Asset issued successfully.',
+                'message' => $existingAssignment
+                    ? 'Asset issued and merged with existing assignment for the same date.'
+                    : 'Asset issued successfully.',
+                'asset_id' => $issuedAssetId,
+                'available_qty' => $remainingAvailable,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -311,6 +357,9 @@ class AssetAssignmentController extends Controller
             ], 422);
         }
 
+        $updatedAssetId = null;
+        $updatedAvailableQty = 0;
+
         DB::beginTransaction();
         try {
             $assignment = AmAssetAssignment::where('company_id', $companyId)
@@ -346,18 +395,21 @@ class AssetAssignmentController extends Controller
             $asset->total_qty = max(0, (int) $asset->total_qty - $lostQty);
             $asset->updateConditionFromStock();
             $asset->save();
+            $updatedAssetId = (int) $asset->id;
+            $updatedAvailableQty = (int) $asset->available_qty;
 
             $newReturnedTotal = (int) $assignment->returned_qty + $retQty;
+            $newNeedsRepairTotal = (int) ($assignment->needs_repair_qty ?? 0) + $needsRepairQty;
             $newDamagedTotal = (int) $assignment->damaged_qty + $dmgQty;
             $newLostTotal = (int) $assignment->lost_qty + $lostQty;
-            $accountedTotal = $newReturnedTotal + $needsRepairQty + $newDamagedTotal + $newLostTotal + (int) $assignment->transferred_qty;
+            $accountedTotal = $newReturnedTotal + $newNeedsRepairTotal + $newDamagedTotal + $newLostTotal + (int) $assignment->transferred_qty;
 
             $newStatus = AmAssetAssignment::STATUS_PARTIAL;
             $closedDate = null;
             if ($accountedTotal >= (int) $assignment->issued_qty) {
                 $closedDate = $validated['action_date'];
-                if ($newDamagedTotal > 0 || $newLostTotal > 0 || $needsRepairQty > 0) {
-                    $newStatus = ($newReturnedTotal === 0 && $needsRepairQty === 0)
+                if ($newDamagedTotal > 0 || $newLostTotal > 0 || $newNeedsRepairTotal > 0) {
+                    $newStatus = ($newReturnedTotal === 0 && $newNeedsRepairTotal === 0)
                         ? AmAssetAssignment::STATUS_DAMAGED_LOST
                         : AmAssetAssignment::STATUS_RETURNED;
                 } else {
@@ -411,6 +463,8 @@ class AssetAssignmentController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Asset return/settlement recorded successfully.',
+                'asset_id' => $updatedAssetId,
+                'available_qty' => $updatedAvailableQty,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -547,6 +601,8 @@ class AssetAssignmentController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
+        $restoredAssetId = null;
+        $restoredAvailableQty = 0;
 
         DB::beginTransaction();
         try {
@@ -568,6 +624,8 @@ class AssetAssignmentController extends Controller
             $asset->available_qty = (int) $asset->available_qty + $pendingQty;
             $asset->updateConditionFromStock();
             $asset->save();
+            $restoredAssetId = (int) $asset->id;
+            $restoredAvailableQty = (int) $asset->available_qty;
 
             $assignment->update([
                 'status' => AmAssetAssignment::STATUS_VOIDED,
@@ -591,6 +649,8 @@ class AssetAssignmentController extends Controller
             return response()->json([
                 'status' => 'success',
                 'message' => 'Assignment voided and available stock restored.',
+                'asset_id' => $restoredAssetId,
+                'available_qty' => $restoredAvailableQty,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();

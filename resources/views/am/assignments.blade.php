@@ -76,13 +76,15 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Asset / Machine*</label>
-                            <select class="form-select" name="asset_id" required>
+                            <label class="form-label small fw-semibold" for="am-issue-asset-id">Asset / Machine*</label>
+                            <select class="form-select" name="asset_id" id="am-issue-asset-id" required>
                                 <option value="">Choose asset...</option>
                                 @foreach($assets ?? [] as $asset)
-                                <option value="{{ $asset->id }}" data-available="{{ $asset->available_qty }}">
-                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }}{{ $asset->serial_number ? ' [SN: ' . $asset->serial_number . ']' : '' }} — Available: {{ $asset->available_qty }}
+                                @if((int) $asset->status === 1 && (int) $asset->available_qty > 0)
+                                <option value="{{ $asset->id }}" data-available="{{ (int) $asset->available_qty }}">
+                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }}{{ $asset->serial_number ? ' [SN: ' . $asset->serial_number . ']' : '' }} — Available: {{ (int) $asset->available_qty }}
                                 </option>
+                                @endif
                                 @endforeach
                             </select>
                         </div>
@@ -111,8 +113,9 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Quantity to Issue*</label>
-                            <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" value="1" required>
+                            <label class="form-label small fw-semibold" for="am-issue-qty">Quantity to Issue*</label>
+                            <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" id="am-issue-qty" value="1" required>
+                            <small class="text-muted d-block mt-1" id="am-issue-qty-hint">Select an asset to see max available quantity.</small>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Issue Date*</label>
@@ -260,6 +263,67 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        function syncIssueQtyLimit(clampValue) {
+            const selectedOpt = $('#am-issue-asset-id').find('option:selected');
+            const avail = Number(selectedOpt.data('available') || 0);
+            const qtyInput = $('#am-issue-qty');
+            const hintEl = $('#am-issue-qty-hint');
+
+            if (!selectedOpt.val() || avail <= 0) {
+                qtyInput.attr('max', 100000);
+                hintEl.text('Select an asset to see max available quantity.');
+                return;
+            }
+
+            qtyInput.attr('max', avail);
+            hintEl.text('Maximum available quantity: ' + avail);
+
+            const currentVal = Number(qtyInput.val());
+            if (clampValue && Number.isFinite(currentVal) && currentVal > avail) {
+                qtyInput.val(avail);
+                if (typeof formValidation !== 'undefined') {
+                    formValidation.fieldError(qtyInput[0], 'Maximum allowed quantity for this asset is ' + avail + '.');
+                }
+            }
+        }
+
+        function syncIssueAssetDropdown(assetId, availableQty) {
+            if (!assetId) return;
+            const avail = Number(availableQty || 0);
+            const option = $('#am-issue-asset-id option[value="' + String(assetId) + '"]');
+            if (!option.length) return;
+
+            if (avail <= 0) {
+                if ($('#am-issue-asset-id').val() === String(assetId)) {
+                    $('#am-issue-asset-id').val('');
+                }
+                option.remove();
+                syncIssueQtyLimit(false);
+                return;
+            }
+
+            option.attr('data-available', avail);
+            const currentText = option.text();
+            if (/Available:\s*\d+/.test(currentText)) {
+                option.text(currentText.replace(/Available:\s*\d+/, 'Available: ' + avail));
+            }
+            if ($('#am-issue-asset-id').val() === String(assetId)) {
+                syncIssueQtyLimit(true);
+            }
+        }
+
+        $('#am-issue-asset-id').on('change', function() {
+            syncIssueQtyLimit(true);
+        });
+
+        $('#am-issue-qty').on('input change', function() {
+            syncIssueQtyLimit(true);
+        });
+
+        $('#am-issue-asset-modal').on('shown.bs.modal', function() {
+            syncIssueQtyLimit(true);
+        });
+
         const assignmentsTable = $('#am-assignments-table').DataTable({
             processing: true,
             serverSide: true,
@@ -322,8 +386,10 @@
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
-            const available = Number(fields.asset_id.selectedOptions[0].dataset.available);
+            const selectedOption = fields.asset_id.selectedOptions && fields.asset_id.selectedOptions[0];
+            const available = Number(selectedOption && selectedOption.dataset.available ? selectedOption.dataset.available : 0);
             if (fields.issued_qty.valueAsNumber > available) {
+                fields.issued_qty.value = available;
                 formValidation.fieldError(fields.issued_qty, 'Quantity to Issue cannot exceed the available quantity of ' + available + '.');
                 fields.issued_qty.focus();
                 return;
@@ -344,6 +410,8 @@
                     actionButton.prop('disabled', false).text('Issue Asset');
                     $('#am-issue-asset-modal').modal('hide');
                     $('#am-issue-asset-form')[0].reset();
+                    syncIssueQtyLimit(false);
+                    syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
@@ -391,6 +459,7 @@
                 success: function(response) {
                     actionButton.prop('disabled', false).text('Save Settlement');
                     $('#am-return-asset-modal').modal('hide');
+                    syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
@@ -458,6 +527,7 @@
                     _token: "{{ csrf_token() }}"
                 },
                 success: function(response) {
+                    syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
