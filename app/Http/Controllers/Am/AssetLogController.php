@@ -14,8 +14,8 @@ class AssetLogController extends Controller
 {
     public function index(Request $request)
     {
-        $data['title'] = 'AM - Asset History & Audit Logs';
-        return view('am.view_logs', $data);
+        $data['title'] = 'AM - Asset Audit Logs';
+        return view('am.logs', $data);
     }
 
     public function datatable(Request $request): JsonResponse
@@ -93,7 +93,7 @@ class AssetLogController extends Controller
 
         $company = Company::find($companyId);
 
-        $pdf = Pdf::loadView('am.pdf.logs_list', [
+        $pdf = Pdf::loadView('am.pdf.logs', [
             'logs'         => $logs,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',

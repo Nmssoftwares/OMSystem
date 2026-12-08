@@ -6,26 +6,26 @@
         <div class="col-lg-12">
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h1 class="view-page-title mb-0"><i class="bi bi-box-arrow-up-right text-primary me-1" aria-hidden="true"></i>Asset Assignments</h1>
-                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
-                        <x-am.table-filter label="Filter Assignments">
-                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_user_id">Filter by Worker / Mason</label>
-                            <select class="form-select mb-2" id="filter_user_id">
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="view-page-tools" data-am-table-toolbar>
+                        <x-am.table-filter id="am-assignments-filter" label="Filter Assignments">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-worker-filter">Filter by Worker / Mason</label>
+                            <select class="form-select mb-2" id="am-assignments-worker-filter">
                                 <option value="">All Workers / Masons</option>
                                 @foreach($workers ?? [] as $w)
                                 <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
                                 @endforeach
                             </select>
-                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_project_id">Filter by Project / Site</label>
-                            <select class="form-select mb-2" id="filter_project_id">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-project-filter">Filter by Project / Site</label>
+                            <select class="form-select mb-2" id="am-assignments-project-filter">
                                 <option value="">All Sites / Projects</option>
                                 <option value="none">General (No Site)</option>
                                 @foreach($projects ?? [] as $p)
                                 <option value="{{ $p->id }}">{{ $p->project_name }}</option>
                                 @endforeach
                             </select>
-                            <label class="form-label small fw-semibold text-muted mb-1" for="filter_status">Filter by Status</label>
-                            <select class="form-select" id="filter_status">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-status-filter">Filter by Status</label>
+                            <select class="form-select" id="am-assignments-status-filter">
                                 <option value="">All Statuses</option>
                                 @foreach($statusMeta ?? [] as $k => $m)
                                 <option value="{{ $k }}">{{ $m['label'] }}</option>
@@ -33,13 +33,13 @@
                             </select>
                         </x-am.table-filter>
                     </div>
-                    <button type="button" title="Issue Asset" aria-label="Issue Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#issueAssetModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Issue Asset</button>
+                    <button type="button" title="Issue Asset" aria-label="Issue Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#am-issue-asset-modal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Issue Asset</button>
                 </div>
             </header>
             <div class="card-soft datatable-card shadow-sm position-relative">
 
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle w-100" id="assignmentsTable">
+                    <table class="table table-hover align-middle w-100" id="am-assignments-table">
                         <thead>
                             <tr>
                                 <th>Asset / Machine</th>
@@ -59,13 +59,13 @@
 </section>
 
 <!-- 1. Issue Asset Modal -->
-<div class="modal fade" id="issueAssetModal" tabindex="-1" aria-labelledby="issueAssetModalTitle" aria-hidden="true">
+<div class="modal fade" id="am-issue-asset-modal" tabindex="-1" aria-labelledby="am-issue-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <form id="issueAssetForm" novalidate>
+            <form id="am-issue-asset-form" novalidate>
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title" id="issueAssetModalTitle">
+                    <h5 class="modal-title" id="am-issue-asset-modal-title">
                         <i class="bi bi-box-arrow-right me-1 text-primary"></i> Issue Asset to Worker / Site
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -123,7 +123,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="saveIssueBtn">Issue Asset</button>
+                    <button type="submit" class="btn btn-primary" id="am-save-issue-btn">Issue Asset</button>
                 </div>
             </form>
         </div>
@@ -131,35 +131,35 @@
 </div>
 
 <!-- 2. Return / Damage / Lost Modal -->
-<div class="modal fade" id="returnAssetModal" tabindex="-1" aria-labelledby="returnAssetModalTitle" aria-hidden="true">
+<div class="modal fade" id="am-return-asset-modal" tabindex="-1" aria-labelledby="am-return-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="returnAssetForm" novalidate>
+            <form id="am-return-asset-form" novalidate>
                 @csrf
-                <input type="hidden" id="ret_assignment_id">
+                <input type="hidden" id="am-return-assignment-id">
                 <div class="modal-header">
                     <div>
-                        <h5 class="modal-title" id="returnAssetModalTitle">Return / Damage / Lost Settlement</h5>
-                        <small class="text-muted" id="retSubtitle"></small>
+                        <h5 class="modal-title" id="am-return-asset-modal-title">Return / Damage / Lost Settlement</h5>
+                        <small class="text-muted" id="am-return-asset-subtitle"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-light border small py-2 mb-3">
-                        Pending Units: <strong id="retPendingQty">0</strong> unit(s)
+                        Pending Units: <strong id="am-return-pending-quantity">0</strong> unit(s)
                     </div>
                     <div class="row g-3">
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Returned Good</label>
-                            <input type="number" min="0" step="1" class="form-control" name="return_qty" id="ret_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="return_qty" id="am-return-quantity" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Damaged</label>
-                            <input type="number" min="0" step="1" class="form-control" name="damaged_qty" id="dmg_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="damaged_qty" id="am-damaged-quantity" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-md-4">
                             <label class="form-label small fw-semibold">Lost / Missing</label>
-                            <input type="number" min="0" step="1" class="form-control" name="lost_qty" id="lost_qty" data-max-unit="pending units" value="0" required>
+                            <input type="number" min="0" step="1" class="form-control" name="lost_qty" id="am-lost-qty" data-max-unit="pending units" value="0" required>
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Settlement Date*</label>
@@ -173,7 +173,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success" id="confirmReturnBtn">Save Settlement</button>
+                    <button type="submit" class="btn btn-success" id="am-confirm-return-btn">Save Settlement</button>
                 </div>
             </form>
         </div>
@@ -181,16 +181,16 @@
 </div>
 
 <!-- 3. Transfer Modal -->
-<div class="modal fade" id="transferAssetModal" tabindex="-1" aria-labelledby="transferAssetModalTitle" aria-hidden="true">
+<div class="modal fade" id="am-transfer-asset-modal" tabindex="-1" aria-labelledby="am-transfer-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <form id="transferAssetForm" novalidate>
+            <form id="am-transfer-asset-form" novalidate>
                 @csrf
-                <input type="hidden" id="trf_assignment_id">
+                <input type="hidden" id="am-transfer-assignment-id">
                 <div class="modal-header">
                     <div>
-                        <h5 class="modal-title" id="transferAssetModalTitle">Transfer Asset to Worker / Site</h5>
-                        <small class="text-muted" id="trfSubtitle"></small>
+                        <h5 class="modal-title" id="am-transfer-asset-modal-title">Transfer Asset to Worker / Site</h5>
+                        <small class="text-muted" id="am-transfer-asset-subtitle"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -198,7 +198,7 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">New Worker / Mason*</label>
-                            <select class="form-select" name="to_user_id" id="trf_to_user_id" required>
+                            <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
                                 <option value="">Choose worker...</option>
                                 @foreach($workers ?? [] as $w)
                                 <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
@@ -207,7 +207,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">New Project / Site</label>
-                            <select class="form-select" name="to_project_id" id="trf_to_project_id">
+                            <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
                                 <option value="">General / Unassigned</option>
                                 @foreach($projects ?? [] as $p)
                                 <option value="{{ $p->id }}">{{ $p->project_name }}</option>
@@ -216,7 +216,7 @@
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Quantity*</label>
-                            <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="trf_qty" data-max-unit="pending units" value="1" required>
+                            <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="am-transfer-quantity" data-max-unit="pending units" value="1" required>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Transfer Date*</label>
@@ -230,7 +230,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info text-white" id="confirmTransferBtn">Transfer</button>
+                    <button type="submit" class="btn btn-info text-white" id="am-confirm-transfer-btn">Transfer</button>
                 </div>
             </form>
         </div>
@@ -241,48 +241,25 @@
 
 @section('scripts')
 <script>
-    let assignmentsTable;
-
     $(document).ready(function() {
-        assignmentsTable = $('#assignmentsTable').DataTable({
+        const assignmentsTable = $('#am-assignments-table').DataTable({
             processing: true,
             serverSide: true,
             ajax: {
                 url: "{{ route('am.assignments.datatable') }}",
-                data: function(d) {
-                    d.user_id = $('#filter_user_id').val();
-                    d.project_id = $('#filter_project_id').val();
-                    d.status = $('#filter_status').val();
+                data: function(requestData) {
+                    requestData.user_id = $('#am-assignments-worker-filter').val();
+                    requestData.project_id = $('#am-assignments-project-filter').val();
+                    requestData.status = $('#am-assignments-status-filter').val();
                 }
             },
-            dom: '<"d-flex flex-wrap justify-content-between align-items-start column-gap-3 pe-3"Bf>rtip',
-            initComplete: function () {
-               const table = this.api();
-               const search = $(table.table().container()).find('.dataTables_filter');
-               const exports = table.buttons().container();
-               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-               $('#viewPageActions .view-page-tools').prepend(search, exports);
+            dom: '<"d-none"f>rtip',
+            initComplete: function() {
+                mountAmTableControls(this.api(), {
+                    excelColumns: [0, 1, 2, 3, 4, 5],
+                    pdfUrl: @js(route('am.assignments.export.pdf'))
+                });
             },
-            buttons: [{
-                extend: 'excel',
-                text: 'Excel',
-                className: 'buttons-excel dt-button',
-                exportOptions: {
-                    columns: [0, 1, 2, 3, 4, 5],
-                    format: {
-                        body: function(data) {
-                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
-                        }
-                    }
-                }
-            }, {
-                text: 'PDF',
-                className: 'buttons-pdf dt-button',
-                action: function() {
-                    window.location.href = "{{ route('am.assignments.export.pdf') }}";
-                }
-            }],
             columns: [{
                     data: 'asset_col',
                     name: 'asset_id'
@@ -318,12 +295,12 @@
             ]
         });
 
-        $('#filter_user_id, #filter_project_id, #filter_status').on('change', function() {
+        $('#am-assignments-worker-filter, #am-assignments-project-filter, #am-assignments-status-filter').on('change', function() {
             assignmentsTable.ajax.reload();
         });
 
-        $('#issueAssetForm').on('submit', function(e) {
-            e.preventDefault();
+        $('#am-issue-asset-form').on('submit', function(event) {
+            event.preventDefault();
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
@@ -338,40 +315,40 @@
                 fields.expected_return_date.focus();
                 return;
             }
-            const btn = $('#saveIssueBtn');
-            btn.prop('disabled', true).text('Issuing...');
+            const actionButton = $('#am-save-issue-btn');
+            actionButton.prop('disabled', true).text('Issuing...');
 
             $.ajax({
                 url: "{{ route('am.assignments.store') }}",
                 type: 'POST',
                 data: $(this).serialize(),
-                success: function(res) {
-                    btn.prop('disabled', false).text('Issue Asset');
-                    $('#issueAssetModal').modal('hide');
-                    $('#issueAssetForm')[0].reset();
-                    if (typeof showAlert === 'function') showAlert('success', res.message);
+                success: function(response) {
+                    actionButton.prop('disabled', false).text('Issue Asset');
+                    $('#am-issue-asset-modal').modal('hide');
+                    $('#am-issue-asset-form')[0].reset();
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).text('Issue Asset');
-                    formValidation.requestError(document.getElementById('issueAssetForm'), xhr, 'Error issuing asset.');
+                    actionButton.prop('disabled', false).text('Issue Asset');
+                    formValidation.requestError(document.getElementById('am-issue-asset-form'), xhr, 'Error issuing asset.');
                 }
             });
         });
 
-        $(document).on('click', '.returnAssetBtn', function() {
+        $(document).on('click', '.am-return-asset', function() {
             const pending = parseInt($(this).data('pending'), 10) || 1;
-            $('#ret_assignment_id').val($(this).data('id'));
-            $('#retSubtitle').text($(this).data('asset') + ' — ' + $(this).data('holder'));
-            $('#retPendingQty').text(pending);
-            $('#ret_qty').val(pending).attr('max', pending);
-            $('#dmg_qty').val(0).attr('max', pending);
-            $('#lost_qty').val(0).attr('max', pending);
-            $('#returnAssetModal').modal('show');
+            $('#am-return-assignment-id').val($(this).data('id'));
+            $('#am-return-asset-subtitle').text($(this).data('asset') + ' — ' + $(this).data('holder'));
+            $('#am-return-pending-quantity').text(pending);
+            $('#am-return-quantity').val(pending).attr('max', pending);
+            $('#am-damaged-quantity').val(0).attr('max', pending);
+            $('#am-lost-qty').val(0).attr('max', pending);
+            $('#am-return-asset-modal').modal('show');
         });
 
-        $('#returnAssetForm').on('submit', function(e) {
-            e.preventDefault();
+        $('#am-return-asset-form').on('submit', function(event) {
+            event.preventDefault();
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
@@ -384,42 +361,42 @@
                 fields.return_qty.focus();
                 return;
             }
-            const id = $('#ret_assignment_id').val();
-            const btn = $('#confirmReturnBtn');
-            btn.prop('disabled', true).text('Saving...');
+            const assignmentId = $('#am-return-assignment-id').val();
+            const actionButton = $('#am-confirm-return-btn');
+            actionButton.prop('disabled', true).text('Saving...');
 
             $.ajax({
-                url: "{{ url('am/assignments/return') }}/" + id,
+                url: @js(route('am.assignments.return', ['id' => '__record_id__'])).replace('__record_id__', encodeURIComponent(assignmentId)),
                 type: 'POST',
                 data: $(this).serialize(),
-                success: function(res) {
-                    btn.prop('disabled', false).text('Save Settlement');
-                    $('#returnAssetModal').modal('hide');
-                    if (typeof showAlert === 'function') showAlert('success', res.message);
+                success: function(response) {
+                    actionButton.prop('disabled', false).text('Save Settlement');
+                    $('#am-return-asset-modal').modal('hide');
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).text('Save Settlement');
-                    formValidation.requestError(document.getElementById('returnAssetForm'), xhr, 'Error saving return.');
+                    actionButton.prop('disabled', false).text('Save Settlement');
+                    formValidation.requestError(document.getElementById('am-return-asset-form'), xhr, 'Error saving return.');
                 }
             });
         });
 
-        $(document).on('click', '.transferAssetBtn', function() {
+        $(document).on('click', '.am-transfer-asset', function() {
             const pending = parseInt($(this).data('pending'), 10) || 1;
-            const form = document.getElementById('transferAssetForm');
+            const form = document.getElementById('am-transfer-asset-form');
             form.dataset.fromUser = this.dataset.user_id;
             form.dataset.fromProject = this.dataset.project_id;
-            $('#trf_assignment_id').val($(this).data('id'));
-            $('#trfSubtitle').text($(this).data('asset') + ' (From: ' + $(this).data('holder') + ')');
-            $('#trf_qty').val(1).attr('max', pending);
-            $('#trf_to_user_id').val('');
-            $('#trf_to_project_id').val($(this).data('project_id') || '');
-            $('#transferAssetModal').modal('show');
+            $('#am-transfer-assignment-id').val($(this).data('id'));
+            $('#am-transfer-asset-subtitle').text($(this).data('asset') + ' (From: ' + $(this).data('holder') + ')');
+            $('#am-transfer-quantity').val(1).attr('max', pending);
+            $('#am-transfer-to-user-id').val('');
+            $('#am-transfer-to-project-id').val($(this).data('project_id') || '');
+            $('#am-transfer-asset-modal').modal('show');
         });
 
-        $('#transferAssetForm').on('submit', function(e) {
-            e.preventDefault();
+        $('#am-transfer-asset-form').on('submit', function(event) {
+            event.preventDefault();
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
@@ -428,41 +405,41 @@
                 fields.to_user_id.focus();
                 return;
             }
-            const id = $('#trf_assignment_id').val();
-            const btn = $('#confirmTransferBtn');
-            btn.prop('disabled', true).text('Transferring...');
+            const assignmentId = $('#am-transfer-assignment-id').val();
+            const actionButton = $('#am-confirm-transfer-btn');
+            actionButton.prop('disabled', true).text('Transferring...');
 
             $.ajax({
-                url: "{{ url('am/assignments/transfer') }}/" + id,
+                url: @js(route('am.assignments.transfer', ['id' => '__record_id__'])).replace('__record_id__', encodeURIComponent(assignmentId)),
                 type: 'POST',
                 data: $(this).serialize(),
-                success: function(res) {
-                    btn.prop('disabled', false).text('Transfer');
-                    $('#transferAssetModal').modal('hide');
-                    if (typeof showAlert === 'function') showAlert('success', res.message);
+                success: function(response) {
+                    actionButton.prop('disabled', false).text('Transfer');
+                    $('#am-transfer-asset-modal').modal('hide');
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).text('Transfer');
-                    formValidation.requestError(document.getElementById('transferAssetForm'), xhr, 'Error transferring asset.');
+                    actionButton.prop('disabled', false).text('Transfer');
+                    formValidation.requestError(document.getElementById('am-transfer-asset-form'), xhr, 'Error transferring asset.');
                 }
             });
         });
 
-        $(document).on('click', '.deleteAssignmentBtn', function() {
+        $(document).on('click', '.am-delete-assignment', function() {
             if (!confirm('Delete this assignment record?')) return;
-            const scope = document.getElementById('assignmentsTable').closest('.card-soft');
+            const scope = document.getElementById('am-assignments-table').closest('.card-soft');
             formValidation.clear(scope);
-            const id = $(this).data('id');
+            const assignmentId = $(this).data('id');
             $.ajax({
-                url: "{{ url('am/assignments/delete') }}/" + id,
+                url: @js(route('am.assignments.destroy', ['id' => '__record_id__'])).replace('__record_id__', encodeURIComponent(assignmentId)),
                 type: 'POST',
                 data: {
                     _method: 'DELETE',
                     _token: "{{ csrf_token() }}"
                 },
-                success: function(res) {
-                    if (typeof showAlert === 'function') showAlert('success', res.message);
+                success: function(response) {
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {

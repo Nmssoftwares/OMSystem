@@ -82,16 +82,16 @@
       <div class="col-12">
          <div class="card shadow-sm border-0 p-4" style="border-radius: 12px;">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-               <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent Asset Allocations</h5>
+               <h5 class="fw-bold text-dark mb-0"><i class="bi bi-clock-history text-primary me-2"></i>Recent Asset Assignments</h5>
                <div class="d-flex flex-wrap gap-2">
                   <a href="{{ route('am.assignments.index') }}" class="btn btn-sm px-3" style="background-color: #334e68; color: #fff; border-radius: 6px; font-weight: 600;">
                      <i class="bi bi-plus-lg me-1"></i> Issue Asset
                   </a>
                   <a href="{{ route('am.assets.index') }}" class="btn btn-sm btn-outline-primary px-3" style="border-radius: 6px; font-weight: 600;">
-                     Assets Master
+                     Assets &amp; Machines
                   </a>
                   <a href="{{ route('am.logs.index') }}" class="btn btn-sm btn-outline-secondary px-3" style="border-radius: 6px; font-weight: 600;">
-                     History Logs
+                     Asset Audit Logs
                   </a>
                </div>
             </div>

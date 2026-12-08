@@ -1,54 +1,54 @@
-@props(['label'])
+@props(['id', 'label'])
 
 <div class="card-edge-filter-wrap" data-am-table-filter>
-    <button class="card-edge-filter-btn position-relative" type="button" id="customFilterToggleBtn"
-            title="{{ $label }}" aria-label="{{ $label }}" aria-controls="customFilterMenu" aria-expanded="false">
+    <button class="card-edge-filter-btn position-relative" type="button" data-am-filter-toggle
+            title="{{ $label }}" aria-label="{{ $label }}" aria-controls="{{ $id }}" aria-expanded="false">
         <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
-        <span class="position-absolute top-0 end-0 m-1 p-1 rounded-circle bg-warning" data-filter-indicator hidden>
+        <span class="position-absolute top-0 end-0 m-1 p-1 rounded-circle bg-warning" data-am-filter-indicator hidden>
             <span class="visually-hidden">Filters active</span>
         </span>
     </button>
-    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
+    <div class="custom-edge-dropdown shadow-lg" id="{{ $id }}" data-am-filter-menu>
         {{ $slot }}
     </div>
 </div>
 
 @pushOnce('scripts', 'am-table-filter')
 <script>
-    document.querySelectorAll('[data-am-table-filter]').forEach(filter => {
-        const toggle = filter.querySelector('.card-edge-filter-btn');
-        const menu = filter.querySelector('.custom-edge-dropdown');
-        const fields = Array.from(menu.querySelectorAll('select'));
-        const indicator = filter.querySelector('[data-filter-indicator]');
-        const label = toggle.getAttribute('aria-label');
+    document.querySelectorAll('[data-am-table-filter]').forEach(filterControl => {
+        const filterToggle = filterControl.querySelector('[data-am-filter-toggle]');
+        const filterMenu = filterControl.querySelector('[data-am-filter-menu]');
+        const filterFields = Array.from(filterMenu.querySelectorAll('select'));
+        const activeIndicator = filterControl.querySelector('[data-am-filter-indicator]');
+        const filterLabel = filterToggle.getAttribute('aria-label');
 
-        function setOpen(open) {
-            menu.classList.toggle('show', open);
-            toggle.setAttribute('aria-expanded', String(open));
+        function setFilterOpen(isOpen) {
+            filterMenu.classList.toggle('show', isOpen);
+            filterToggle.setAttribute('aria-expanded', String(isOpen));
         }
 
-        function syncActiveState() {
-            const active = fields.some(field => field.value !== '');
-            toggle.classList.toggle('active', active);
-            toggle.setAttribute('aria-label', active ? label + ' (filters active)' : label);
-            indicator.hidden = !active;
+        function syncFilterIndicator() {
+            const hasActiveFilters = filterFields.some(field => field.value !== '');
+            filterToggle.classList.toggle('active', hasActiveFilters);
+            filterToggle.setAttribute('aria-label', hasActiveFilters ? filterLabel + ' (filters active)' : filterLabel);
+            activeIndicator.hidden = !hasActiveFilters;
         }
 
-        toggle.addEventListener('click', () => setOpen(!menu.classList.contains('show')));
+        filterToggle.addEventListener('click', () => setFilterOpen(!filterMenu.classList.contains('show')));
         document.addEventListener('click', event => {
-            if (!filter.contains(event.target)) {
-                setOpen(false);
+            if (!filterControl.contains(event.target)) {
+                setFilterOpen(false);
             }
         });
-        filter.addEventListener('keydown', event => {
-            if (event.key === 'Escape' && menu.classList.contains('show')) {
-                setOpen(false);
-                toggle.focus();
+        filterControl.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && filterMenu.classList.contains('show')) {
+                setFilterOpen(false);
+                filterToggle.focus();
             }
         });
-        filter.addEventListener('change', syncActiveState);
+        filterControl.addEventListener('change', syncFilterIndicator);
 
-        syncActiveState();
+        syncFilterIndicator();
     });
 </script>
 @endPushOnce

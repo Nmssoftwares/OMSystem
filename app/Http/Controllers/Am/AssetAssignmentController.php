@@ -23,7 +23,7 @@ class AssetAssignmentController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
-        $data['title'] = 'AM - Issue, Return & Transfer';
+        $data['title'] = 'AM - Asset Assignments';
         $data['assets'] = AmAsset::where('company_id', $companyId)
             ->where('status', 1)
             ->orderBy('asset_name')
@@ -42,7 +42,7 @@ class AssetAssignmentController extends Controller
 
         $data['statusMeta'] = AmAssetAssignment::STATUS_META;
 
-        return view('am.view_assignments', $data);
+        return view('am.assignments', $data);
     }
 
     public function datatable(Request $request): JsonResponse
@@ -139,7 +139,7 @@ class AssetAssignmentController extends Controller
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
                 if ($pending > 0) {
-                    $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle returnAssetBtn" '
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-return-asset" '
                         . 'data-id="' . $row->id . '" '
                         . 'data-asset="' . e($assetName) . '" '
                         . 'data-holder="' . e($holderName) . '" '
@@ -147,7 +147,7 @@ class AssetAssignmentController extends Controller
                         . 'title="Return / Damage / Lost Settlement" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                         . '<i class="bi bi-box-arrow-in-left fs-6"></i></button>';
 
-                    $html .= '<button type="button" class="btn btn-sm btn-outline-info rounded-circle transferAssetBtn" '
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-info rounded-circle am-transfer-asset" '
                         . 'data-id="' . $row->id . '" '
                         . 'data-asset="' . e($assetName) . '" '
                         . 'data-holder="' . e($holderName) . '" '
@@ -158,7 +158,7 @@ class AssetAssignmentController extends Controller
                         . '<i class="bi bi-arrow-left-right fs-6"></i></button>';
                 }
 
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAssignmentBtn" '
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-assignment" '
                     . 'data-id="' . $row->id . '" '
                     . 'title="Delete Assignment" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-trash fs-6"></i></button>';
@@ -581,7 +581,7 @@ class AssetAssignmentController extends Controller
 
         $company = Company::find($companyId);
 
-        $pdf = Pdf::loadView('am.pdf.assignments_list', [
+        $pdf = Pdf::loadView('am.pdf.assignments', [
             'assignments'  => $assignments,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',

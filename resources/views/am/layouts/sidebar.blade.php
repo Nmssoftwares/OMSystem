@@ -15,13 +15,13 @@
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('am.assignments.*') ? '' : 'collapsed' }}" href="{{ route('am.assignments.index') }}">
                 <i class="bi bi-person-gear"></i>
-                <span>Issue &amp; Return</span>
+                <span>Asset Assignments</span>
             </a>
         </li>
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('am.logs.*') ? '' : 'collapsed' }}" href="{{ route('am.logs.index') }}">
                 <i class="bi bi-clock-history"></i>
-                <span>Asset History Logs</span>
+                <span>Asset Audit Logs</span>
             </a>
         </li>
     </ul>

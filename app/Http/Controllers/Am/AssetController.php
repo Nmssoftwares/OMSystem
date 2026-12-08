@@ -18,9 +18,9 @@ class AssetController extends Controller
 {
     public function index(Request $request)
     {
-        $data['title'] = 'AM - Assets & Machines Master';
+        $data['title'] = 'AM - Assets & Machines';
         $data['conditionLabels'] = AmAsset::CONDITION_LABELS;
-        return view('am.view_assets', $data);
+        return view('am.assets', $data);
     }
 
     public function datatable(Request $request): JsonResponse
@@ -77,18 +77,18 @@ class AssetController extends Controller
             ->addColumn('status_badge', function ($row) {
                 $checked = (int)$row->status === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input am-asset-status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle addStockBtn" '
+                $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-add-stock" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-name="' . e($row->asset_name) . '" '
                     . 'title="Add Stock Units" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-plus-circle fs-6"></i></button>';
 
-                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editAssetBtn" '
+                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle am-edit-asset" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-asset_name="' . e($row->asset_name) . '" '
                     . 'data-asset_code="' . e($row->asset_code ?? '') . '" '
@@ -102,7 +102,7 @@ class AssetController extends Controller
                     . 'title="Edit Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-pencil fs-6"></i></button>';
 
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAssetBtn" '
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-asset" '
                     . 'data-id="' . $row->id . '" '
                     . 'title="Delete Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-trash fs-6"></i></button>';
@@ -367,7 +367,7 @@ class AssetController extends Controller
 
         $company = Company::find($companyId);
 
-        $pdf = Pdf::loadView('am.pdf.assets_list', [
+        $pdf = Pdf::loadView('am.pdf.assets', [
             'assets'       => $assets,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
