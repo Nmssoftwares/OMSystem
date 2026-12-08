@@ -102,6 +102,15 @@ class AssetController extends Controller
                     . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></a>';
 
+                if ((int) $row->in_repair_qty > 0) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle am-open-repair-return" '
+                        . 'data-id="' . $row->id . '" '
+                        . 'title="Receive Repair Return (' . (int) $row->in_repair_qty . ' at vendor)" '
+                        . 'aria-label="Receive Repair Return" '
+                        . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                        . '<i class="bi bi-wrench-adjustable-circle fs-6 text-dark" aria-hidden="true"></i></button>';
+                }
+
                 if ($row->serial_number === null) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-add-stock" '
                         . 'data-id="' . $row->id . '" '

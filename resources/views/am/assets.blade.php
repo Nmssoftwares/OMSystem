@@ -266,6 +266,7 @@
 </div>
 
 @include('am.partials.asset-lifecycle-modal')
+@include('am.partials.repair-return-modal')
 @endsection
 
 @section('scripts')

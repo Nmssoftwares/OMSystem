@@ -60,12 +60,32 @@ class AssetLifecycleController extends Controller
         $companyId = $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
 
+        $openRepairs = $asset->transactions()
+            ->where('type', AmAssetTransaction::Repair)
+            ->whereNull('closed_on')
+            ->orderBy('opened_on')
+            ->orderBy('id')
+            ->get()
+            ->map(fn(AmAssetTransaction $repair) => [
+                'id' => $repair->id,
+                'vendor_name' => $repair->vendor_name,
+                'vendor_contact' => $repair->vendor_contact,
+                'quantity' => (int) $repair->quantity,
+                'opened_on' => $repair->opened_on?->toDateString(),
+                'opened_on_label' => $repair->opened_on?->format('d-M-Y'),
+                'expected_on_label' => $repair->expected_on?->format('d-M-Y'),
+                'notes' => $repair->notes,
+                'receive_url' => route('am.assets.lifecycle.repairs.receive', [$asset->id, $repair->id]),
+            ])
+            ->values();
+
         return response()->json([
             'asset' => [
                 'id' => $asset->id,
                 'asset_name' => $asset->asset_name,
                 'asset_code' => $asset->asset_code,
                 'serial_number' => $asset->serial_number,
+                'trashed' => $asset->trashed(),
                 'status' => (int) $asset->status,
                 'available_qty' => (int) $asset->available_qty,
                 'issued_qty' => (int) $asset->issued_qty,
@@ -74,6 +94,7 @@ class AssetLifecycleController extends Controller
                 'in_repair_qty' => (int) $asset->in_repair_qty,
                 'scrapped_qty' => (int) $asset->scrapped_qty,
             ],
+            'open_repairs' => $openRepairs,
         ]);
     }
 
@@ -178,7 +199,7 @@ class AssetLifecycleController extends Controller
         return $this->respondAfterAction($request, $id, 'Vendor repair recorded. The units are out of available stock.');
     }
 
-    public function receiveFromRepair(Request $request, int $id, int $repair): RedirectResponse
+    public function receiveFromRepair(Request $request, int $id, int $repair): RedirectResponse|JsonResponse
     {
         $completion = $request->validate([
             'closed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
@@ -224,7 +245,7 @@ class AssetLifecycleController extends Controller
             );
         }, 3);
 
-        return $this->redirectToAsset($id, 'Vendor return recorded and stock updated.');
+        return $this->respondAfterAction($request, $id, 'Vendor return recorded and stock updated.');
     }
 
     public function scrap(Request $request, int $id): RedirectResponse|JsonResponse
