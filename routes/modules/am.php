@@ -29,6 +29,7 @@ Route::controller(AssetController::class)->prefix('assets')->name('assets.')->gr
 // 3. Asset Lifecycle Routes (Purchase, Repair, Scrap)
 Route::controller(AssetLifecycleController::class)->prefix('assets/{id}/lifecycle')->name('assets.lifecycle.')->group(function () {
     Route::get('/', 'show')->name('show');
+    Route::get('/data', 'data')->name('data');
     Route::post('/purchases', 'purchase')->name('purchases.store');
     Route::post('/repairs', 'sendForRepair')->name('repairs.store');
     Route::post('/repairs/{repair}/receive', 'receiveFromRepair')->name('repairs.receive');

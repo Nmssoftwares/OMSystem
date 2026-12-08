@@ -2,13 +2,17 @@
 
 @section('content')
 <section class="section">
-    <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
+    <!-- Top Page Header -->
+    <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
         <div>
-            <h1 class="view-page-title mb-1">{{ $asset->asset_name }}</h1>
+            <h1 class="view-page-title mb-1">
+                <i class="bi bi-arrow-repeat text-primary me-1" aria-hidden="true"></i>
+                {{ $asset->asset_name }} — Lifecycle
+            </h1>
             <div class="small text-body-secondary">
-                {{ $asset->asset_code ?? 'Untagged asset' }}
+                Code: <strong>{{ $asset->asset_code ?? 'N/A' }}</strong>
                 @if($asset->serial_number)
-                <span class="ms-2">Serial {{ $asset->serial_number }}</span>
+                <span class="ms-2">&middot; Serial: <strong>{{ $asset->serial_number }}</strong></span>
                 @endif
                 @if($asset->trashed())
                 <span class="badge bg-secondary ms-2">Archived</span>
@@ -16,16 +20,25 @@
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
-            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.export.pdf', ['asset_id' => $asset->id]) }}">Export History PDF</a>
-            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.assets.index') }}">Back to Assets &amp; Machines</a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.export.pdf', ['asset_id' => $asset->id]) }}">
+                <i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>History PDF
+            </a>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.assets.index') }}">
+                <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Assets
+            </a>
         </div>
     </header>
 
     @if(session('success'))
-    <div class="alert alert-success" role="status">{{ session('success') }}</div>
+    <div class="alert alert-success alert-dismissible fade show" role="status">
+        {{ session('success') }}
+        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+    </div>
     @endif
+
     @if($errors->any())
     <div class="alert alert-danger" role="alert">
+        <div class="fw-semibold mb-1">Please check the form details:</div>
         <ul class="mb-0">
             @foreach($errors->all() as $message)
             <li>{{ $message }}</li>
@@ -34,263 +47,449 @@
     </div>
     @endif
 
+    <!-- 1. Quick Stock & Spend Summary -->
     <div class="card-soft p-3 mb-3">
-        <dl class="row g-3 mb-0">
-            @foreach([
-            'Available' => $asset->status ? (int) $asset->available_qty : 0,
-            'Issued' => (int) $asset->issued_qty,
-            'Needs Repair' => (int) $asset->needs_repair_qty,
-            'Damaged' => (int) $asset->damaged_qty,
-            'Under Repair' => (int) $asset->in_repair_qty,
-            'Scrapped' => (int) $asset->scrapped_qty,
-            ] as $label => $quantity)
-            <div class="col-6 col-md-4 col-xl-2">
-                <dt class="small text-body-secondary">{{ $label }}</dt>
-                <dd class="fs-4 fw-semibold mb-0">{{ number_format($quantity) }}</dd>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0 text-uppercase text-muted">Current Stock Breakdown</h2>
+            <div class="small text-body-secondary d-flex flex-wrap gap-3">
+                <span>Purchase Spend: <strong class="text-dark">&#8377;{{ number_format((float) ($totalPurchaseSpend ?? 0), 2) }}</strong></span>
+                <span>Repair Spend: <strong class="text-dark">&#8377;{{ number_format((float) ($totalRepairSpend ?? 0), 2) }}</strong></span>
             </div>
-            @endforeach
-        </dl>
-        <div class="small text-body-secondary mt-3 mb-0 d-flex flex-wrap gap-3">
-            <span>Purchase Spend: <strong>&#8377;{{ number_format((float) ($totalPurchaseSpend ?? 0), 2) }}</strong></span>
-            <span>Repair Spend: <strong>&#8377;{{ number_format((float) ($totalRepairSpend ?? 0), 2) }}</strong></span>
         </div>
+
+        <div class="row g-2 text-center">
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-success-subtle bg-opacity-25">
+                    <div class="small text-muted">Available</div>
+                    <div class="fs-5 fw-bold text-success">{{ number_format($asset->status ? (int) $asset->available_qty : 0) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-primary-subtle bg-opacity-25">
+                    <div class="small text-muted">Issued (In Hand)</div>
+                    <div class="fs-5 fw-bold text-primary">{{ number_format((int) $asset->issued_qty) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-warning-subtle bg-opacity-25">
+                    <div class="small text-muted">Needs Repair</div>
+                    <div class="fs-5 fw-bold text-dark">{{ number_format((int) $asset->needs_repair_qty) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-danger-subtle bg-opacity-25">
+                    <div class="small text-muted">Damaged</div>
+                    <div class="fs-5 fw-bold text-danger">{{ number_format((int) $asset->damaged_qty) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-light">
+                    <div class="small text-muted">Under Repair</div>
+                    <div class="fs-5 fw-bold text-dark">{{ number_format((int) $asset->in_repair_qty) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl-2">
+                <div class="p-2 rounded border bg-light">
+                    <div class="small text-muted">Scrapped</div>
+                    <div class="fs-5 fw-bold text-secondary">{{ number_format((int) $asset->scrapped_qty) }}</div>
+                </div>
+            </div>
+        </div>
+
         @if(!$asset->status && $asset->available_qty)
-        <p class="small text-body-secondary mt-2 mb-0">{{ $asset->available_qty }} units are in storage and unavailable for issue while this asset is inactive.</p>
+        <div class="small text-warning-emphasis mt-2">
+            <i class="bi bi-info-circle me-1"></i>{{ $asset->available_qty }} unit(s) are in stock but hidden from issue because asset status is Inactive.
+        </div>
         @endif
     </div>
 
+    <!-- 2. Simple Tabbed Lifecycle Actions -->
     @if(!$asset->trashed())
-    <div class="row g-3 mb-3">
-        <div class="col-12 col-xl-4">
-            <details class="card-soft p-3 mb-0" @if($errors->any()) open @endif>
-                <summary class="fw-semibold">Record Purchase</summary>
-                <form method="POST" action="{{ route('am.assets.lifecycle.purchases.store', $asset->id) }}" class="d-grid gap-3 mt-3">
+    <div class="card-soft p-3 mb-3">
+        <ul class="nav nav-pills gap-2 mb-3" id="am-lifecycle-tabs" role="tablist">
+            <li class="nav-item" role="presentation">
+                <button class="nav-link active fw-semibold" id="tab-purchase-btn" data-bs-toggle="pill" data-bs-target="#pane-purchase" type="button" role="tab">
+                    <i class="bi bi-cart-plus me-1"></i>1. Record Purchase
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-semibold" id="tab-repair-btn" data-bs-toggle="pill" data-bs-target="#pane-repair" type="button" role="tab">
+                    <i class="bi bi-wrench-adjustable me-1"></i>2. Send for Repair
+                </button>
+            </li>
+            <li class="nav-item" role="presentation">
+                <button class="nav-link fw-semibold" id="tab-scrap-btn" data-bs-toggle="pill" data-bs-target="#pane-scrap" type="button" role="tab">
+                    <i class="bi bi-trash3 me-1"></i>3. Scrap / Dispose
+                </button>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Purchase Tab -->
+            <div class="tab-pane fade show active" id="pane-purchase" role="tabpanel">
+                <form method="POST" action="{{ route('am.assets.lifecycle.purchases.store', $asset->id) }}" class="row g-3">
                     @csrf
-                    <label class="form-label mb-0">Vendor <input name="vendor_name" class="form-control mt-1" maxlength="150" value="{{ old('vendor_name') }}" required></label>
-                    <label class="form-label mb-0">Vendor Contact <input name="vendor_contact" class="form-control mt-1" maxlength="150" value="{{ old('vendor_contact') }}"></label>
-                    <label class="form-label mb-0">Invoice / Bill Number <input name="invoice_number" class="form-control mt-1" maxlength="100" value="{{ old('invoice_number') }}" required></label>
-                    <div class="row g-2">
-                        <label class="form-label col-6 mb-0">Quantity <input type="number" name="quantity" class="form-control mt-1" min="1" max="{{ $asset->serial_number ? 1 : 100000 }}" value="{{ old('quantity', 1) }}" required></label>
-                        <label class="form-label col-6 mb-0">Unit Cost (&#8377;) <input type="number" name="unit_cost" class="form-control mt-1" min="0" step="0.01" value="{{ old('unit_cost') }}" required></label>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Vendor / Supplier Name*</label>
+                        <input name="vendor_name" class="form-control" maxlength="150" value="{{ old('vendor_name') }}" placeholder="e.g. Sharma Hardware" required>
                     </div>
-                    <label class="form-label mb-0">Purchase Date <input type="date" name="opened_on" class="form-control mt-1" value="{{ old('opened_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></label>
-                    <label class="form-label mb-0">Warranty Until <input type="date" name="warranty_until" class="form-control mt-1" value="{{ old('warranty_until') }}"></label>
-                    <label class="form-label mb-0">Notes <textarea name="notes" class="form-control mt-1" rows="2" maxlength="1000">{{ old('notes') }}</textarea></label>
-                    <button class="btn btn-primary" type="submit">Receive Stock</button>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Invoice / Bill Number*</label>
+                        <input name="invoice_number" class="form-control" maxlength="100" value="{{ old('invoice_number') }}" placeholder="e.g. INV-104" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Vendor Contact</label>
+                        <input name="vendor_contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Phone or contact info">
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small fw-semibold">Quantity*</label>
+                        <input type="number" name="quantity" class="form-control" min="1" max="{{ $asset->serial_number ? 1 : 100000 }}" value="{{ old('quantity', 1) }}" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small fw-semibold">Unit Cost (&#8377;)*</label>
+                        <input type="number" name="unit_cost" class="form-control" min="0" step="0.01" value="{{ old('unit_cost') }}" placeholder="0.00" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small fw-semibold">Purchase Date*</label>
+                        <input type="date" name="opened_on" class="form-control" value="{{ old('opened_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <label class="form-label small fw-semibold">Warranty Until</label>
+                        <input type="date" name="warranty_until" class="form-control" value="{{ old('warranty_until') }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Notes</label>
+                        <input name="notes" class="form-control" maxlength="1000" value="{{ old('notes') }}" placeholder="Optional purchase notes">
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-primary" type="submit">
+                            <i class="bi bi-check2-circle me-1"></i>Receive Stock
+                        </button>
+                    </div>
                 </form>
-            </details>
-        </div>
-        <div class="col-12 col-xl-4">
-            <details class="card-soft p-3 mb-0" @if($errors->any()) open @endif>
-                <summary class="fw-semibold">Send for Repair</summary>
-                <form method="POST" action="{{ route('am.assets.lifecycle.repairs.store', $asset->id) }}" class="d-grid gap-3 mt-3">
+            </div>
+
+            <!-- Send for Repair Tab -->
+            <div class="tab-pane fade" id="pane-repair" role="tabpanel">
+                <form method="POST" action="{{ route('am.assets.lifecycle.repairs.store', $asset->id) }}" class="row g-3">
                     @csrf
-                    <label class="form-label mb-0">Stock Condition
-                        <select name="source" class="form-select mt-1" required>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Take From Stock Bucket*</label>
+                        <select name="source" class="form-select" required>
                             @foreach($stockSources as $column => $label)
-                            <option value="{{ $column }}" @selected(old('source')===$column) @disabled(!$asset->{$column})>{{ $label }} ({{ $asset->{$column} }})</option>
+                            <option value="{{ $column }}" @selected(old('source')===$column) @disabled(!$asset->{$column})>
+                                {{ $label }} ({{ $asset->{$column} }} available)
+                            </option>
                             @endforeach
                         </select>
-                    </label>
-                    <label class="form-label mb-0">Quantity <input type="number" name="quantity" class="form-control mt-1" min="1" value="{{ old('quantity', 1) }}" required></label>
-                    <label class="form-label mb-0">Repair Vendor <input name="vendor_name" class="form-control mt-1" maxlength="150" value="{{ old('vendor_name') }}" required></label>
-                    <label class="form-label mb-0">Vendor Contact <input name="vendor_contact" class="form-control mt-1" maxlength="150" value="{{ old('vendor_contact') }}"></label>
-                    <label class="form-label mb-0">Sent Date <input type="date" name="opened_on" class="form-control mt-1" value="{{ old('opened_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></label>
-                    <label class="form-label mb-0">Expected Return <input type="date" name="expected_on" class="form-control mt-1" value="{{ old('expected_on') }}"></label>
-                    <label class="form-label mb-0">Fault / Service Description <textarea name="notes" class="form-control mt-1" rows="2" maxlength="1000" required>{{ old('notes') }}</textarea></label>
-                    <button class="btn btn-primary" type="submit">Record Vendor Handover</button>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Quantity to Repair*</label>
+                        <input type="number" name="quantity" class="form-control" min="1" value="{{ old('quantity', 1) }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Repair Vendor / Workshop*</label>
+                        <input name="vendor_name" class="form-control" maxlength="150" value="{{ old('vendor_name') }}" placeholder="e.g. City Motor Works" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Vendor Contact</label>
+                        <input name="vendor_contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Phone or contact info">
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold">Sent Date*</label>
+                        <input type="date" name="opened_on" class="form-control" value="{{ old('opened_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required>
+                    </div>
+                    <div class="col-6 col-md-4">
+                        <label class="form-label small fw-semibold">Expected Return Date</label>
+                        <input type="date" name="expected_on" class="form-control" value="{{ old('expected_on') }}">
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Fault / Repair Work Detail*</label>
+                        <input name="notes" class="form-control" maxlength="1000" value="{{ old('notes') }}" placeholder="e.g. Winding burn, switch broken" required>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-warning text-dark fw-semibold" type="submit">
+                            <i class="bi bi-send me-1"></i>Send to Repair Vendor
+                        </button>
+                    </div>
                 </form>
-            </details>
-        </div>
-        <div class="col-12 col-xl-4">
-            <details class="card-soft p-3 mb-0" @if($errors->any()) open @endif>
-                <summary class="fw-semibold">Record Scrap</summary>
-                <form method="POST" action="{{ route('am.assets.lifecycle.scrap.store', $asset->id) }}" class="d-grid gap-3 mt-3">
+            </div>
+
+            <!-- Scrap Tab -->
+            <div class="tab-pane fade" id="pane-scrap" role="tabpanel">
+                <form method="POST" action="{{ route('am.assets.lifecycle.scrap.store', $asset->id) }}" class="row g-3">
                     @csrf
-                    <label class="form-label mb-0">Stock Condition
-                        <select name="source" class="form-select mt-1" required>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Take From Stock Bucket*</label>
+                        <select name="source" class="form-select" required>
                             @foreach($stockSources as $column => $label)
-                            <option value="{{ $column }}" @selected(old('source')===$column) @disabled(!$asset->{$column})>{{ $label }} ({{ $asset->{$column} }})</option>
+                            <option value="{{ $column }}" @selected(old('source')===$column) @disabled(!$asset->{$column})>
+                                {{ $label }} ({{ $asset->{$column} }} available)
+                            </option>
                             @endforeach
                         </select>
-                    </label>
-                    <label class="form-label mb-0">Quantity <input type="number" name="quantity" class="form-control mt-1" min="1" value="{{ old('quantity', 1) }}" required></label>
-                    <label class="form-label mb-0">Disposal Date <input type="date" name="occurred_on" class="form-control mt-1" value="{{ old('occurred_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required></label>
-                    <label class="form-label mb-0">Disposal Reason <textarea name="notes" class="form-control mt-1" rows="2" maxlength="1000" required>{{ old('notes') }}</textarea></label>
-                    <button class="btn btn-outline-danger" type="submit">Remove Units as Scrap</button>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Quantity to Scrap*</label>
+                        <input type="number" name="quantity" class="form-control" min="1" value="{{ old('quantity', 1) }}" required>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold">Scrap / Disposal Date*</label>
+                        <input type="date" name="occurred_on" class="form-control" value="{{ old('occurred_on', today()->toDateString()) }}" max="{{ today()->toDateString() }}" required>
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-semibold">Reason for Scrap*</label>
+                        <input name="notes" class="form-control" maxlength="1000" value="{{ old('notes') }}" placeholder="e.g. Beyond economical repair" required>
+                    </div>
+                    <div class="col-12">
+                        <button class="btn btn-outline-danger" type="submit">
+                            <i class="bi bi-trash3 me-1"></i>Mark Units as Scrapped
+                        </button>
+                    </div>
                 </form>
-            </details>
+            </div>
         </div>
     </div>
     @endif
 
+    <!-- 3. Purchases & Vendor Repairs -->
     <section class="card-soft p-3 mb-3">
-        <h2 class="h5 mb-3">Current Holders</h2>
+        <h2 class="h6 fw-bold mb-3">Purchases &amp; Vendor Repairs</h2>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
                     <tr>
-                        <th scope="col">Worker</th>
-                        <th scope="col">Project / Site</th>
-                        <th scope="col">Issued On</th>
-                        <th scope="col">Due Back</th>
-                        <th scope="col">In Hand</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($holders as $assignment)
-                    <tr>
-                        <td>
-                            {{ $assignment->user ? trim($assignment->user->first_name.' '.$assignment->user->last_name) : 'Unknown worker' }}
-                            @if(!empty($assignment->user->designation))
-                            <small class="d-block text-body-secondary">{{ $assignment->user->designation }}</small>
-                            @endif
-                        </td>
-                        <td>{{ $assignment->project->project_name ?? '&mdash;' }}</td>
-                        <td>{{ $assignment->issue_date->format('d M Y') }}</td>
-                        <td>{{ $assignment->expected_return_date?->format('d M Y') ?? '&mdash;' }}</td>
-                        <td>{{ $assignment->pending_qty }}</td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="5" class="text-body-secondary">No units are assigned.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        {{ $holders->withQueryString()->links('pagination::bootstrap-5') }}
-    </section>
-
-    <section class="card-soft p-3 mb-3">
-        <h2 class="h5 mb-3">Purchases and Vendor Repairs</h2>
-        <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
-                    <tr>
-                        <th scope="col">Date / Type</th>
-                        <th scope="col">Vendor</th>
-                        <th scope="col">Units</th>
-                        <th scope="col">Invoice / Cost</th>
-                        <th scope="col">Status / Dates</th>
+                        <th>Type &amp; Date</th>
+                        <th>Vendor</th>
+                        <th class="text-center">Units</th>
+                        <th>Invoice / Cost</th>
+                        <th>Status</th>
+                        @if(!$asset->trashed())
+                        <th class="text-center">Action</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($transactions as $transaction)
                     <tr>
                         <td>
-                            <strong>{{ ucfirst($transaction->type) }}</strong>
-                            <small class="d-block">{{ $transaction->opened_on->format('d M Y') }}</small>
+                            <span class="badge {{ $transaction->type === \App\Models\AmAssetTransaction::Purchase ? 'bg-success' : 'bg-warning text-dark' }}">
+                                {{ ucfirst($transaction->type) }}
+                            </span>
+                            <div class="small text-muted mt-1">{{ $transaction->opened_on->format('d-M-Y') }}</div>
                             @if($transaction->notes)
-                            <small class="d-block text-body-secondary text-break">{{ $transaction->notes }}</small>
+                            <div class="small text-body-secondary">{{ $transaction->notes }}</div>
                             @endif
                         </td>
                         <td>
-                            {{ $transaction->vendor_name }}
+                            <div class="fw-semibold">{{ $transaction->vendor_name }}</div>
                             @if($transaction->vendor_contact)
-                            <small class="d-block text-body-secondary">{{ $transaction->vendor_contact }}</small>
+                            <small class="text-muted">{{ $transaction->vendor_contact }}</small>
                             @endif
                         </td>
-                        <td>{{ $transaction->quantity }}</td>
+                        <td class="text-center fw-bold">{{ $transaction->quantity }}</td>
                         <td>
-                            {{ $transaction->invoice_number ?? '&mdash;' }}
+                            <div>{{ $transaction->invoice_number ?: '-' }}</div>
                             @if($transaction->unit_cost !== null)
-                            <small class="d-block">&#8377;{{ number_format((float) $transaction->unit_cost, 2) }} per unit</small>
+                            <small class="text-muted">&#8377;{{ number_format((float) $transaction->unit_cost, 2) }} / unit</small>
                             @elseif($transaction->repair_cost !== null)
-                            <small class="d-block">&#8377;{{ number_format((float) $transaction->repair_cost, 2) }} service cost</small>
+                            <small class="text-muted">Cost: &#8377;{{ number_format((float) $transaction->repair_cost, 2) }}</small>
                             @endif
                         </td>
                         <td>
                             @if($transaction->type === \App\Models\AmAssetTransaction::Purchase)
-                            Received
+                            <span class="badge bg-light text-dark border">Received</span>
                             @if($transaction->warranty_until)
-                            <small class="d-block">Warranty until {{ $transaction->warranty_until->format('d M Y') }}</small>
+                            <div class="small text-muted mt-1">Warranty: {{ $transaction->warranty_until->format('d-M-Y') }}</div>
                             @endif
                             @elseif($transaction->closed_on)
-                            Returned {{ $transaction->closed_on->format('d M Y') }}
+                            <span class="badge bg-success-subtle text-success border">Returned {{ $transaction->closed_on->format('d-M-Y') }}</span>
                             @if($transaction->completion_notes)
-                            <small class="d-block text-body-secondary">{{ $transaction->completion_notes }}</small>
+                            <div class="small text-muted mt-1">{{ $transaction->completion_notes }}</div>
                             @endif
                             @else
-                            At Vendor
+                            <span class="badge bg-warning text-dark">At Vendor</span>
                             @if($transaction->expected_on)
-                            <small class="d-block">Due {{ $transaction->expected_on->format('d M Y') }}</small>
+                            <div class="small text-muted mt-1">Due: {{ $transaction->expected_on->format('d-M-Y') }}</div>
                             @endif
                             @endif
                         </td>
-                    </tr>
-                    @if(!$asset->trashed() && $transaction->type === \App\Models\AmAssetTransaction::Repair && !$transaction->closed_on)
-                    <tr>
-                        <td colspan="5">
-                            <details>
-                                <summary class="fw-semibold">Receive from {{ $transaction->vendor_name }}</summary>
-                                <form method="POST" action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}" class="row g-2 mt-1">
-                                    @csrf
-                                    <label class="form-label col-12 col-md-4">Return Date <input type="date" name="closed_on" class="form-control mt-1" value="{{ today()->toDateString() }}" min="{{ $transaction->opened_on->toDateString() }}" max="{{ today()->toDateString() }}" required></label>
-                                    <label class="form-label col-12 col-md-4">Service Cost (&#8377;) <input type="number" name="repair_cost" class="form-control mt-1" min="0" step="0.01" value="0" required></label>
-                                    <label class="form-label col-12 col-md-4">Invoice Number <input name="invoice_number" class="form-control mt-1" maxlength="100"></label>
-                                    <label class="form-label col-12 col-md-4">Inspection Result
-                                        <select name="result" class="form-select mt-1" required>
-                                            <option value="available_qty">Repaired / Available</option>
-                                            <option value="damaged_qty">Unrepaired / Damaged</option>
-                                        </select>
-                                    </label>
-                                    <label class="form-label col-12 col-md-8">Service Notes <input name="completion_notes" class="form-control mt-1" maxlength="1000"></label>
-                                    <div class="col-12"><button class="btn btn-primary btn-sm" type="submit">Record Vendor Return</button></div>
-                                </form>
-                            </details>
+                        @if(!$asset->trashed())
+                        <td class="text-center">
+                            @if($transaction->type === \App\Models\AmAssetTransaction::Repair && !$transaction->closed_on)
+                            <button type="button"
+                                class="btn btn-sm btn-outline-primary am-receive-repair-btn"
+                                data-action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}"
+                                data-vendor="{{ $transaction->vendor_name }}"
+                                data-opened="{{ $transaction->opened_on->toDateString() }}">
+                                Receive Return
+                            </button>
+                            @else
+                            <span class="text-muted">-</span>
+                            @endif
                         </td>
+                        @endif
                     </tr>
-                    @endif
                     @empty
                     <tr>
-                        <td colspan="5" class="text-body-secondary">No purchases or vendor repairs recorded.</td>
+                        <td colspan="{{ !$asset->trashed() ? 6 : 5 }}" class="text-center text-muted py-3">No purchases or repairs recorded yet.</td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        {{ $transactions->withQueryString()->links('pagination::bootstrap-5') }}
+        <div class="mt-2">
+            {{ $transactions->withQueryString()->links('pagination::bootstrap-5') }}
+        </div>
     </section>
 
-    <section class="card-soft p-3">
-        <h2 class="h5 mb-3">Lifecycle History</h2>
+    <!-- 4. Current Holders -->
+    <section class="card-soft p-3 mb-3">
+        <h2 class="h6 fw-bold mb-3">Current Holders (With Workers / Sites)</h2>
         <div class="table-responsive">
-            <table class="table align-middle mb-0">
-                <thead>
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
                     <tr>
-                        <th scope="col">Date</th>
-                        <th scope="col">Event</th>
-                        <th scope="col">Units</th>
-                        <th scope="col">Worker / Site</th>
-                        <th scope="col">Recorded By</th>
-                        <th scope="col">Notes</th>
+                        <th>Worker / Mason</th>
+                        <th>Project / Site</th>
+                        <th>Issued On</th>
+                        <th>Due Back</th>
+                        <th class="text-center">In Hand</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse($holders as $assignment)
+                    <tr>
+                        <td>
+                            <div class="fw-semibold">{{ $assignment->user ? trim($assignment->user->first_name.' '.$assignment->user->last_name) : 'Unknown worker' }}</div>
+                            @if(!empty($assignment->user->designation))
+                            <small class="text-muted">{{ $assignment->user->designation }}</small>
+                            @endif
+                        </td>
+                        <td>{{ $assignment->project->project_name ?? 'General' }}</td>
+                        <td>{{ $assignment->issue_date->format('d-M-Y') }}</td>
+                        <td>{{ $assignment->expected_return_date?->format('d-M-Y') ?? '-' }}</td>
+                        <td class="text-center fw-bold text-primary">{{ $assignment->pending_qty }}</td>
+                    </tr>
+                    @empty
+                    <tr>
+                        <td colspan="5" class="text-center text-muted py-3">No units currently held by workers.</td>
+                    </tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-2">
+            {{ $holders->withQueryString()->links('pagination::bootstrap-5') }}
+        </div>
+    </section>
+
+    <!-- 5. Lifecycle Audit History -->
+    <section class="card-soft p-3">
+        <h2 class="h6 fw-bold mb-3">Complete Lifecycle History</h2>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Date</th>
+                        <th>Action</th>
+                        <th class="text-center">Units</th>
+                        <th>Worker / Site</th>
+                        <th>By</th>
+                        <th>Notes</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($history as $log)
                     <tr>
-                        <td>{{ ($log->occurred_on ?? $log->created_at)?->format('d M Y') }}</td>
-                        <td>{{ \App\Models\AmAssetLog::ACTION_LABELS[$log->action_type] ?? $log->action_type }}</td>
-                        <td>{{ $log->qty }}</td>
+                        <td>{{ ($log->occurred_on ?? $log->created_at)?->format('d-M-Y') }}</td>
+                        <td><span class="badge bg-light text-dark border">{{ \App\Models\AmAssetLog::ACTION_LABELS[$log->action_type] ?? $log->action_type }}</span></td>
+                        <td class="text-center fw-bold">{{ $log->qty }}</td>
                         <td>
-                            {{ trim(($log->user->first_name ?? '').' '.($log->user->last_name ?? '')) ?: '&mdash;' }}
+                            {{ trim(($log->user->first_name ?? '').' '.($log->user->last_name ?? '')) ?: '-' }}
                             @if(!empty($log->project->project_name))
-                            <small class="d-block">{{ $log->project->project_name }}</small>
+                            <small class="d-block text-muted">{{ $log->project->project_name }}</small>
                             @endif
                         </td>
-                        <td>{{ trim(($log->performer->first_name ?? '').' '.($log->performer->last_name ?? '')) ?: '&mdash;' }}</td>
-                        <td class="text-break">{{ $log->condition_note ?? '&mdash;' }}</td>
+                        <td>{{ trim(($log->performer->first_name ?? '').' '.($log->performer->last_name ?? '')) ?: '-' }}</td>
+                        <td>{{ $log->condition_note ?: '-' }}</td>
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="6" class="text-body-secondary">No lifecycle events recorded.</td>
+                        <td colspan="6" class="text-center text-muted py-3">No lifecycle history found.</td>
                     </tr>
                     @endforelse
                 </tbody>
             </table>
         </div>
-        {{ $history->withQueryString()->links('pagination::bootstrap-5') }}
+        <div class="mt-2">
+            {{ $history->withQueryString()->links('pagination::bootstrap-5') }}
+        </div>
     </section>
+
+    <!-- Receive Repair Modal -->
+    @if(!$asset->trashed())
+    <div class="modal fade" id="am-receive-repair-modal" tabindex="-1" aria-labelledby="am-receive-repair-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="am-receive-repair-form">
+                    @csrf
+                    <div class="modal-header">
+                        <div>
+                            <h5 class="modal-title" id="am-receive-repair-title">Receive Returned Repair</h5>
+                            <small class="text-muted" id="am-receive-repair-vendor"></small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Return Date*</label>
+                                <input type="date" name="closed_on" id="am-receive-closed-on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Repair Cost (&#8377;)*</label>
+                                <input type="number" name="repair_cost" class="form-control" min="0" step="0.01" value="0" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Invoice Number</label>
+                                <input name="invoice_number" class="form-control" maxlength="100" placeholder="Optional bill no.">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Result After Repair*</label>
+                                <select name="result" class="form-select" required>
+                                    <option value="available_qty">Repaired — Move to Available</option>
+                                    <option value="damaged_qty">Not Repaired — Move to Damaged</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Service Notes</label>
+                                <input name="completion_notes" class="form-control" maxlength="1000" placeholder="Optional repair summary">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Save Return</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
 </section>
+@endsection
+
+@section('scripts')
+<script>
+    $(document).ready(function() {
+        $('.am-receive-repair-btn').on('click', function() {
+            const form = $('#am-receive-repair-form');
+            form.attr('action', $(this).data('action'));
+            $('#am-receive-repair-vendor').text('Vendor: ' + $(this).data('vendor'));
+            $('#am-receive-closed-on').attr('min', $(this).data('opened') || '');
+            $('#am-receive-repair-modal').modal('show');
+        });
+    });
+</script>
 @endsection

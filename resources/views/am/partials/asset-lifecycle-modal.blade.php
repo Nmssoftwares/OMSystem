@@ -1,0 +1,318 @@
+<div class="modal fade" id="am-lifecycle-modal" tabindex="-1" aria-labelledby="am-lifecycle-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="am-lifecycle-modal-title">
+                        <i class="bi bi-arrow-repeat text-primary me-1" aria-hidden="true"></i>
+                        <span id="am-lc-asset-name">Asset Lifecycle</span>
+                    </h5>
+                    <small class="text-muted" id="am-lc-asset-meta"></small>
+                </div>
+                <div class="d-flex align-items-center gap-2">
+                    <a href="#" id="am-lc-full-page-link" class="btn btn-sm btn-outline-secondary">
+                        Full Page
+                    </a>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+
+            <div class="modal-body">
+                <!-- Live Stock Summary -->
+                <div class="row g-2 text-center mb-3">
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Available</div>
+                            <div class="fw-bold text-success" id="am-lc-available">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Issued</div>
+                            <div class="fw-bold text-primary" id="am-lc-issued">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Needs Repair</div>
+                            <div class="fw-bold text-dark" id="am-lc-needs-repair">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Damaged</div>
+                            <div class="fw-bold text-danger" id="am-lc-damaged">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Under Repair</div>
+                            <div class="fw-bold text-dark" id="am-lc-in-repair">0</div>
+                        </div>
+                    </div>
+                    <div class="col-4 col-md-2">
+                        <div class="p-2 rounded border bg-light">
+                            <div class="small text-muted">Scrapped</div>
+                            <div class="fw-bold text-secondary" id="am-lc-scrapped">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3 Simple Action Tabs -->
+                <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" type="button" role="tab">
+                            1. Purchase
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" type="button" role="tab">
+                            2. Send for Repair
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-scrap" type="button" role="tab">
+                            3. Scrap
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <!-- Purchase Form -->
+                    <div class="tab-pane fade show active" id="am-lc-pane-purchase" role="tabpanel">
+                        <form id="am-lc-purchase-form" method="POST" class="row g-3" novalidate>
+                            @csrf
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Vendor Name*</label>
+                                <input name="vendor_name" class="form-control" maxlength="150" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Invoice Number*</label>
+                                <input name="invoice_number" class="form-control" maxlength="100" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Vendor Contact</label>
+                                <input name="vendor_contact" class="form-control" maxlength="150">
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Quantity*</label>
+                                <input type="number" name="quantity" id="am-lc-purchase-qty" class="form-control" min="1" max="100000" value="1" required>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Unit Cost (&#8377;)*</label>
+                                <input type="number" name="unit_cost" class="form-control" min="0" step="0.01" required>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Purchase Date*</label>
+                                <input type="date" name="opened_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                            </div>
+                            <div class="col-6 col-md-3">
+                                <label class="form-label small fw-semibold">Warranty Until</label>
+                                <input type="date" name="warranty_until" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Notes</label>
+                                <input name="notes" class="form-control" maxlength="1000">
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-primary" id="am-lc-purchase-submit">Receive Stock</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Send for Repair Form -->
+                    <div class="tab-pane fade" id="am-lc-pane-repair" role="tabpanel">
+                        <form id="am-lc-repair-form" method="POST" class="row g-3" novalidate>
+                            @csrf
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Stock Bucket*</label>
+                                <select name="source" id="am-lc-repair-source" class="form-select" required></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Quantity*</label>
+                                <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Repair Vendor*</label>
+                                <input name="vendor_name" class="form-control" maxlength="150" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Vendor Contact</label>
+                                <input name="vendor_contact" class="form-control" maxlength="150">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-semibold">Sent Date*</label>
+                                <input type="date" name="opened_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-semibold">Expected Return</label>
+                                <input type="date" name="expected_on" class="form-control">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Fault / Repair Notes*</label>
+                                <input name="notes" class="form-control" maxlength="1000" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-warning text-dark fw-semibold" id="am-lc-repair-submit">Send to Repair</button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Scrap Form -->
+                    <div class="tab-pane fade" id="am-lc-pane-scrap" role="tabpanel">
+                        <form id="am-lc-scrap-form" method="POST" class="row g-3" novalidate>
+                            @csrf
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Stock Bucket*</label>
+                                <select name="source" id="am-lc-scrap-source" class="form-select" required></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Quantity*</label>
+                                <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-semibold">Scrap Date*</label>
+                                <input type="date" name="occurred_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Reason for Scrap*</label>
+                                <input name="notes" class="form-control" maxlength="1000" required>
+                            </div>
+                            <div class="col-12">
+                                <button type="submit" class="btn btn-outline-danger" id="am-lc-scrap-submit">Mark as Scrapped</button>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    $(document).ready(function() {
+        let currentLifecycleAssetId = null;
+
+        function populateStockBuckets(asset) {
+            const buckets = [{
+                    key: 'available_qty',
+                    label: 'Available',
+                    qty: Number(asset.available_qty || 0)
+                },
+                {
+                    key: 'needs_repair_qty',
+                    label: 'Needs Repair',
+                    qty: Number(asset.needs_repair_qty || 0)
+                },
+                {
+                    key: 'damaged_qty',
+                    label: 'Damaged',
+                    qty: Number(asset.damaged_qty || 0)
+                },
+            ];
+
+            ['#am-lc-repair-source', '#am-lc-scrap-source'].forEach((selector) => {
+                const select = $(selector);
+                select.empty();
+                buckets.forEach((b) => {
+                    const option = $('<option>')
+                        .val(b.key)
+                        .text(`${b.label} (${b.qty})`)
+                        .prop('disabled', b.qty <= 0);
+                    select.append(option);
+                });
+                const firstEnabled = select.find('option:not(:disabled)').first();
+                if (firstEnabled.length) {
+                    select.val(firstEnabled.val());
+                }
+            });
+        }
+
+        function renderLifecycleData(asset) {
+            currentLifecycleAssetId = asset.id;
+            $('#am-lc-asset-name').text(asset.asset_name);
+
+            const metaParts = [];
+            if (asset.asset_code) metaParts.push('Code: ' + asset.asset_code);
+            if (asset.serial_number) metaParts.push('Serial: ' + asset.serial_number);
+            $('#am-lc-asset-meta').text(metaParts.join(' · '));
+
+            $('#am-lc-full-page-link').attr('href', @js(route('am.assets.lifecycle.show', ['id' => '__id__'])).replace('__id__', encodeURIComponent(asset.id)));
+
+            $('#am-lc-available').text(asset.status ? Number(asset.available_qty || 0) : 0);
+            $('#am-lc-issued').text(Number(asset.issued_qty || 0));
+            $('#am-lc-needs-repair').text(Number(asset.needs_repair_qty || 0));
+            $('#am-lc-damaged').text(Number(asset.damaged_qty || 0));
+            $('#am-lc-in-repair').text(Number(asset.in_repair_qty || 0));
+            $('#am-lc-scrapped').text(Number(asset.scrapped_qty || 0));
+
+            $('#am-lc-purchase-qty').attr('max', asset.serial_number ? 1 : 100000);
+            populateStockBuckets(asset);
+
+            const baseLifecycleUrl = @js(route('am.assets.lifecycle.show', ['id' => '__id__'])).replace('__id__', encodeURIComponent(asset.id));
+            $('#am-lc-purchase-form').attr('action', baseLifecycleUrl + '/purchases');
+            $('#am-lc-repair-form').attr('action', baseLifecycleUrl + '/repairs');
+            $('#am-lc-scrap-form').attr('action', baseLifecycleUrl + '/scrap');
+        }
+
+        function loadLifecycleModal(assetId) {
+            const url = @js(route('am.assets.lifecycle.data', ['id' => '__id__'])).replace('__id__', encodeURIComponent(assetId));
+            $.get(url, function(response) {
+                if (response && response.asset) {
+                    renderLifecycleData(response.asset);
+                    $('#am-lifecycle-modal').modal('show');
+                }
+            }).fail(function(xhr) {
+                formValidation.requestError(document.body, xhr, 'Could not load asset lifecycle details.');
+            });
+        }
+
+        $(document).on('click', '.am-open-lifecycle', function(e) {
+            e.preventDefault();
+            loadLifecycleModal($(this).data('id'));
+        });
+
+        function handleLifecycleSubmit(formSelector, btnSelector) {
+            $(formSelector).on('submit', function(e) {
+                e.preventDefault();
+                const form = this;
+                if (!formValidation.validate(form)) return;
+
+                const btn = $(btnSelector);
+                const originalText = btn.text();
+                btn.prop('disabled', true).text('Saving...');
+
+                $.ajax({
+                    url: $(form).attr('action'),
+                    type: 'POST',
+                    data: $(form).serialize(),
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    },
+                    success: function(response) {
+                        btn.prop('disabled', false).text(originalText);
+                        form.reset();
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message || 'Lifecycle updated.');
+                        }
+                        if (typeof assetsTable !== 'undefined') {
+                            assetsTable.ajax.reload(null, false);
+                        }
+                        if (currentLifecycleAssetId) {
+                            loadLifecycleModal(currentLifecycleAssetId);
+                        }
+                    },
+                    error: function(xhr) {
+                        btn.prop('disabled', false).text(originalText);
+                        formValidation.requestError(form, xhr, 'Failed to save lifecycle update.');
+                    }
+                });
+            });
+        }
+
+        handleLifecycleSubmit('#am-lc-purchase-form', '#am-lc-purchase-submit');
+        handleLifecycleSubmit('#am-lc-repair-form', '#am-lc-repair-submit');
+        handleLifecycleSubmit('#am-lc-scrap-form', '#am-lc-scrap-submit');
+    });
+</script>

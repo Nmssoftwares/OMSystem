@@ -8,6 +8,7 @@ use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
 use App\Models\User;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -54,7 +55,29 @@ class AssetLifecycleController extends Controller
         ]);
     }
 
-    public function purchase(Request $request, int $id): RedirectResponse
+    public function data(Request $request, int $id): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
+
+        return response()->json([
+            'asset' => [
+                'id' => $asset->id,
+                'asset_name' => $asset->asset_name,
+                'asset_code' => $asset->asset_code,
+                'serial_number' => $asset->serial_number,
+                'status' => (int) $asset->status,
+                'available_qty' => (int) $asset->available_qty,
+                'issued_qty' => (int) $asset->issued_qty,
+                'needs_repair_qty' => (int) $asset->needs_repair_qty,
+                'damaged_qty' => (int) $asset->damaged_qty,
+                'in_repair_qty' => (int) $asset->in_repair_qty,
+                'scrapped_qty' => (int) $asset->scrapped_qty,
+            ],
+        ]);
+    }
+
+    public function purchase(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $receipt = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
@@ -111,10 +134,10 @@ class AssetLifecycleController extends Controller
             );
         }, 3);
 
-        return $this->redirectToAsset($id, 'Purchase received and stock updated.');
+        return $this->respondAfterAction($request, $id, 'Purchase received and stock updated.');
     }
 
-    public function sendForRepair(Request $request, int $id): RedirectResponse
+    public function sendForRepair(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $repair = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
@@ -152,7 +175,7 @@ class AssetLifecycleController extends Controller
             );
         }, 3);
 
-        return $this->redirectToAsset($id, 'Vendor repair recorded. The units are out of available stock.');
+        return $this->respondAfterAction($request, $id, 'Vendor repair recorded. The units are out of available stock.');
     }
 
     public function receiveFromRepair(Request $request, int $id, int $repair): RedirectResponse
@@ -204,7 +227,7 @@ class AssetLifecycleController extends Controller
         return $this->redirectToAsset($id, 'Vendor return recorded and stock updated.');
     }
 
-    public function scrap(Request $request, int $id): RedirectResponse
+    public function scrap(Request $request, int $id): RedirectResponse|JsonResponse
     {
         $scrap = $request->validate([
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
@@ -232,7 +255,7 @@ class AssetLifecycleController extends Controller
             );
         }, 3);
 
-        return $this->redirectToAsset($id, 'Scrap recorded and stock updated.');
+        return $this->respondAfterAction($request, $id, 'Scrap recorded and stock updated.');
     }
 
     private function lockAsset(User $user, int $id): AmAsset
@@ -262,6 +285,18 @@ class AssetLifecycleController extends Controller
             'performed_by' => $user->id,
             'asset_transaction_id' => $transactionId,
         ]);
+    }
+
+    private function respondAfterAction(Request $request, int $id, string $message): RedirectResponse|JsonResponse
+    {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json([
+                'status' => 'success',
+                'message' => $message,
+            ]);
+        }
+
+        return $this->redirectToAsset($id, $message);
     }
 
     private function redirectToAsset(int $id, string $message): RedirectResponse

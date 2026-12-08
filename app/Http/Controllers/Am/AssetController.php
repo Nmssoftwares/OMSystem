@@ -95,7 +95,12 @@ class AssetController extends Controller
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" class="btn btn-sm btn-outline-secondary" title="Purchase, Repair &amp; History">Lifecycle</a>';
+                $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
+                    . 'class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'title="Lifecycle (Purchase, Repair &amp; History)" aria-label="Lifecycle" '
+                    . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></a>';
 
                 if ($row->serial_number === null) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-add-stock" '
@@ -170,10 +175,10 @@ class AssetController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $qty = (int) $validated['total_qty'];
+        $qty = (int)$validated['total_qty'];
         if (! empty($validated['serial_number']) && $qty > 1) {
             throw ValidationException::withMessages([
-                'total_qty' => 'A serialized machine can have at most 1 unit.',
+                'total_qty' => 'A machine with a serial number can only have 1 unit. Leave serial number blank to add multiple units.',
             ]);
         }
 

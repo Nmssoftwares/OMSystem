@@ -76,8 +76,9 @@
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <input class="form-control" name="serial_number" id="am-add-serial-number" maxlength="100" placeholder=" ">
-                                <label for="am-add-serial-number" class="form-label-joint">Serial Number (one machine per record)</label>
+                                <label for="am-add-serial-number" class="form-label-joint">Serial Number (optional, 1 unit only)</label>
                             </div>
+                            <small class="text-muted d-block mt-1">Single machine with serial number has quantity 1. Leave blank for multiple units.</small>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
@@ -263,12 +264,33 @@
         </div>
     </div>
 </div>
+
+@include('am.partials.asset-lifecycle-modal')
 @endsection
 
 @section('scripts')
 <script>
+    let assetsTable;
+
     $(document).ready(function() {
-        const assetsTable = $('#am-assets-table').DataTable({
+        function syncSerializedInitialQty() {
+            const hasSerial = $.trim($('#am-add-serial-number').val()) !== '';
+            const qtyInput = $('#am-add-total-qty');
+
+            if (hasSerial) {
+                qtyInput.val(1).prop('readOnly', true);
+            } else {
+                qtyInput.prop('readOnly', false);
+            }
+        }
+
+        $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
+        $('#am-add-asset-modal').on('shown.bs.modal', syncSerializedInitialQty);
+        $('#am-add-asset-modal').on('hidden.bs.modal', function() {
+            $('#am-add-total-qty').prop('readOnly', false);
+        });
+
+        assetsTable = $('#am-assets-table').DataTable({
             processing: true,
             serverSide: true,
             ajax: {
@@ -338,6 +360,7 @@
                     actionButton.prop('disabled', false).text('Save Asset');
                     $('#am-add-asset-modal').modal('hide');
                     $('#am-add-asset-form')[0].reset();
+                    $('#am-add-total-qty').prop('readOnly', false);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assetsTable.ajax.reload(null, false);
                 },
