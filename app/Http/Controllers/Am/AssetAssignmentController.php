@@ -171,6 +171,8 @@ class AssetAssignmentController extends Controller
 
                     $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-assignment" '
                         . 'data-id="' . $row->id . '" '
+                        . 'data-asset="' . e($assetName) . '" '
+                        . 'data-holder="' . e($holderName) . '" '
                         . 'title="Void Assignment" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                         . '<i class="bi bi-x-circle fs-6"></i></button>';
                 }

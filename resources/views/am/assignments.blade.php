@@ -144,54 +144,60 @@
     </div>
 </div>
 
-<!-- 2. Return / Damage / Lost Modal -->
+<!-- 2. Simple Return / Settlement Modal -->
 <div class="modal fade" id="am-return-asset-modal" tabindex="-1" aria-labelledby="am-return-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="am-return-asset-form" novalidate>
                 @csrf
                 <input type="hidden" id="am-return-assignment-id">
+                <input type="hidden" name="return_qty" id="am-return-quantity" value="0">
+                <input type="hidden" name="needs_repair_qty" id="am-needs-repair-quantity" value="0">
+                <input type="hidden" name="damaged_qty" id="am-damaged-quantity" value="0">
+                <input type="hidden" name="lost_qty" id="am-lost-qty" value="0">
+
                 <div class="modal-header">
                     <div>
-                        <h5 class="modal-title" id="am-return-asset-modal-title">Return / Damage / Lost Settlement</h5>
+                        <h5 class="modal-title" id="am-return-asset-modal-title">Return / Settle Asset</h5>
                         <small class="text-muted" id="am-return-asset-subtitle"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
+
                 <div class="modal-body">
-                    <div class="alert alert-light border small py-2 mb-3">
-                        Pending Units: <strong id="am-return-pending-quantity">0</strong> unit(s)
+                    <div class="p-2 px-3 rounded border bg-light small mb-3 d-flex justify-content-between align-items-center">
+                        <span>In Hand / Pending: <strong id="am-return-pending-quantity">0</strong> unit(s)</span>
+                        <span class="text-muted" id="am-return-remaining-label">Remaining: 0</span>
                     </div>
+
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Returned Good</label>
-                            <input type="number" min="0" step="1" class="form-control" name="return_qty" id="am-return-quantity" data-max-unit="pending units" value="0" required>
+                            <label class="form-label small fw-semibold" for="am-settlement-type">Condition / Action*</label>
+                            <select class="form-select" id="am-settlement-type" required>
+                                <option value="return_qty" selected>Returned Good</option>
+                                <option value="needs_repair_qty">Needs Repair</option>
+                                <option value="damaged_qty">Damaged</option>
+                                <option value="lost_qty">Lost / Missing</option>
+                            </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-needs-repair-quantity">Needs Repair</label>
-                            <input type="number" min="0" step="1" class="form-control" name="needs_repair_qty" id="am-needs-repair-quantity" data-max-unit="pending units" value="0" required>
+                            <label class="form-label small fw-semibold" for="am-settlement-qty">Quantity*</label>
+                            <input type="number" min="1" step="1" class="form-control" id="am-settlement-qty" value="1" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Damaged</label>
-                            <input type="number" min="0" step="1" class="form-control" name="damaged_qty" id="am-damaged-quantity" data-max-unit="pending units" value="0" required>
+                            <label class="form-label small fw-semibold" for="am-settlement-date">Settlement Date*</label>
+                            <input type="date" class="form-control" name="action_date" id="am-settlement-date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Lost / Missing</label>
-                            <input type="number" min="0" step="1" class="form-control" name="lost_qty" id="am-lost-qty" data-max-unit="pending units" value="0" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Settlement Date*</label>
-                            <input type="date" class="form-control" name="action_date" value="{{ now()->toDateString() }}" required>
-                        </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Remarks / Condition Note</label>
-                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="e.g. Motor fault, returned ok">
+                            <label class="form-label small fw-semibold" for="am-settlement-remarks">Remarks</label>
+                            <input type="text" class="form-control" name="remarks" id="am-settlement-remarks" maxlength="1000" placeholder="Optional note">
                         </div>
                     </div>
                 </div>
+
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success" id="am-confirm-return-btn">Save Settlement</button>
+                    <button type="submit" class="btn btn-success" id="am-confirm-return-btn">Save Return</button>
                 </div>
             </form>
         </div>
@@ -215,7 +221,7 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">New Worker / Mason*</label>
+                            <label class="form-label small fw-semibold" for="am-transfer-to-user-id">New Worker / Mason*</label>
                             <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
                                 <option value="">Choose worker...</option>
                                 @foreach($workers ?? [] as $worker)
@@ -228,7 +234,7 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">New Project / Site</label>
+                            <label class="form-label small fw-semibold" for="am-transfer-to-project-id">New Project / Site</label>
                             <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
                                 <option value="">General / Unassigned</option>
                                 @foreach($projects ?? [] as $project)
@@ -237,16 +243,16 @@
                             </select>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Transfer Quantity*</label>
+                            <label class="form-label small fw-semibold" for="am-transfer-quantity">Transfer Quantity*</label>
                             <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="am-transfer-quantity" data-max-unit="pending units" value="1" required>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Transfer Date*</label>
-                            <input type="date" class="form-control" name="transfer_date" value="{{ now()->toDateString() }}" required>
+                            <label class="form-label small fw-semibold" for="am-transfer-date">Transfer Date*</label>
+                            <input type="date" class="form-control" name="transfer_date" id="am-transfer-date" value="{{ now()->toDateString() }}" required>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="Optional transfer note">
+                            <label class="form-label small fw-semibold" for="am-transfer-remarks">Remarks</label>
+                            <input type="text" class="form-control" name="remarks" id="am-transfer-remarks" maxlength="1000" placeholder="Optional transfer note">
                         </div>
                     </div>
                 </div>
@@ -255,6 +261,29 @@
                     <button type="submit" class="btn btn-info text-white" id="am-confirm-transfer-btn">Transfer</button>
                 </div>
             </form>
+        </div>
+    </div>
+</div>
+
+<!-- 4. Void Assignment Modal -->
+<div class="modal fade" id="am-void-assignment-modal" tabindex="-1" aria-labelledby="am-void-assignment-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="am-void-assignment-modal-title">
+                    <i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-2" id="am-void-assignment-subtitle"></p>
+                <p class="text-muted mb-0">Void this assignment and restore its pending units to available stock?</p>
+                <input type="hidden" id="am-void-assignment-id">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="am-confirm-void-assignment-btn">Void Assignment</button>
+            </div>
         </div>
     </div>
 </div>
@@ -310,6 +339,46 @@
             if ($('#am-issue-asset-id').val() === String(assetId)) {
                 syncIssueQtyLimit(true);
             }
+        }
+
+        function syncTransferWorkerOptions(fromUserId) {
+            const select = $('#am-transfer-to-user-id');
+            const currentVal = String(select.val() || '');
+            const excludedId = fromUserId !== undefined && fromUserId !== null ? String(fromUserId) : '';
+
+            select.find('option').each(function() {
+                const optVal = String($(this).val() || '');
+                if (optVal === '') {
+                    $(this).show().prop('disabled', false);
+                    return;
+                }
+                const isSameUser = excludedId !== '' && optVal === excludedId;
+                $(this).toggle(!isSameUser).prop('disabled', isSameUser);
+            });
+
+            if (currentVal !== '' && currentVal === excludedId) {
+                select.val('');
+            }
+        }
+
+        function syncSettlementInputs() {
+            const pending = Number($('#am-settlement-qty').attr('max') || 1);
+            let qty = parseInt($('#am-settlement-qty').val(), 10);
+            if (!Number.isFinite(qty) || qty < 1) {
+                qty = 1;
+            }
+            if (qty > pending) {
+                qty = pending;
+                $('#am-settlement-qty').val(pending);
+            }
+
+            const type = $('#am-settlement-type').val() || 'return_qty';
+            $('#am-return-quantity').val(type === 'return_qty' ? qty : 0);
+            $('#am-needs-repair-quantity').val(type === 'needs_repair_qty' ? qty : 0);
+            $('#am-damaged-quantity').val(type === 'damaged_qty' ? qty : 0);
+            $('#am-lost-qty').val(type === 'lost_qty' ? qty : 0);
+
+            $('#am-return-remaining-label').text('Remaining after save: ' + Math.max(0, pending - qty));
         }
 
         $('#am-issue-asset-id').on('change', function() {
@@ -424,30 +493,34 @@
 
         $(document).on('click', '.am-return-asset', function() {
             const pending = parseInt($(this).data('pending'), 10) || 1;
+            const form = document.getElementById('am-return-asset-form');
+            if (typeof formValidation !== 'undefined') formValidation.clear(form);
+
             $('#am-return-assignment-id').val($(this).data('id'));
             $('#am-return-asset-subtitle').text($(this).data('asset') + ' — ' + $(this).data('holder'));
             $('#am-return-pending-quantity').text(pending);
-            $('#am-return-quantity').val(pending).attr('max', pending);
-            $('#am-needs-repair-quantity').val(0).attr('max', pending);
-            $('#am-damaged-quantity').val(0).attr('max', pending);
-            $('#am-lost-qty').val(0).attr('max', pending);
+            $('#am-settlement-type').val('return_qty');
+            $('#am-settlement-qty').attr('max', pending).val(pending);
+            $('#am-settlement-remarks').val('');
+            syncSettlementInputs();
             $('#am-return-asset-modal').modal('show');
         });
 
+        $('#am-settlement-type, #am-settlement-qty').on('change input', syncSettlementInputs);
+
         $('#am-return-asset-form').on('submit', function(event) {
             event.preventDefault();
+            syncSettlementInputs();
             if (!formValidation.validate(this)) return;
 
-            const fields = this.elements;
-            const total = fields.return_qty.valueAsNumber + fields.needs_repair_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
-            const pending = Number(fields.return_qty.max);
-            if (total === 0 || total > pending) {
-                formValidation.formError(this, total === 0 ?
-                    'Good, Needs Repair, Damaged, and Lost / Missing must add up to at least 1 unit.' :
-                    'Returned Good, Needs Repair, Damaged, and Lost / Missing cannot add up to more than ' + pending + ' pending units.');
-                fields.return_qty.focus();
+            const pending = Number($('#am-settlement-qty').attr('max') || 1);
+            const qty = parseInt($('#am-settlement-qty').val(), 10) || 0;
+            if (qty < 1 || qty > pending) {
+                formValidation.formError(this, 'Quantity must be between 1 and ' + pending + ' pending unit(s).');
+                $('#am-settlement-qty').focus();
                 return;
             }
+
             const assignmentId = $('#am-return-assignment-id').val();
             const actionButton = $('#am-confirm-return-btn');
             actionButton.prop('disabled', true).text('Saving...');
@@ -457,14 +530,14 @@
                 type: 'POST',
                 data: $(this).serialize(),
                 success: function(response) {
-                    actionButton.prop('disabled', false).text('Save Settlement');
+                    actionButton.prop('disabled', false).text('Save Return');
                     $('#am-return-asset-modal').modal('hide');
                     syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    actionButton.prop('disabled', false).text('Save Settlement');
+                    actionButton.prop('disabled', false).text('Save Return');
                     formValidation.requestError(document.getElementById('am-return-asset-form'), xhr, 'Error saving return.');
                 }
             });
@@ -473,13 +546,18 @@
         $(document).on('click', '.am-transfer-asset', function() {
             const pending = parseInt($(this).data('pending'), 10) || 1;
             const form = document.getElementById('am-transfer-asset-form');
-            form.dataset.fromUser = this.dataset.user_id;
-            form.dataset.fromProject = this.dataset.project_id;
+            const fromUser = String(this.dataset.user_id || '');
+            const fromProject = String(this.dataset.project_id || '');
+
+            form.dataset.fromUser = fromUser;
+            form.dataset.fromProject = fromProject;
+
             $('#am-transfer-assignment-id').val($(this).data('id'));
             $('#am-transfer-asset-subtitle').text($(this).data('asset') + ' (From: ' + $(this).data('holder') + ')');
             $('#am-transfer-quantity').val(1).attr('max', pending);
             $('#am-transfer-to-user-id').val('');
-            $('#am-transfer-to-project-id').val($(this).data('project_id') || '');
+            syncTransferWorkerOptions(fromUser);
+            $('#am-transfer-to-project-id').val(fromProject);
             $('#am-transfer-asset-modal').modal('show');
         });
 
@@ -488,7 +566,8 @@
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
-            if (fields.to_user_id.value === this.dataset.fromUser && fields.to_project_id.value === this.dataset.fromProject) {
+            if (String(fields.to_user_id.value) === String(this.dataset.fromUser || '') &&
+                String(fields.to_project_id.value || '') === String(this.dataset.fromProject || '')) {
                 formValidation.formError(this, 'New Worker / Mason or New Project / Site must differ from the current assignment.');
                 fields.to_user_id.focus();
                 return;
@@ -515,10 +594,24 @@
         });
 
         $(document).on('click', '.am-delete-assignment', function() {
-            if (!confirm('Void this assignment and restore its pending units to available stock?')) return;
-            const scope = document.getElementById('am-assignments-table').closest('.card-soft');
-            formValidation.clear(scope);
-            const assignmentId = $(this).data('id');
+            const modal = document.getElementById('am-void-assignment-modal');
+            if (typeof formValidation !== 'undefined') formValidation.clear(modal);
+            $('#am-void-assignment-id').val($(this).data('id'));
+            const assetLabel = $(this).data('asset') || '';
+            const holderLabel = $(this).data('holder') || '';
+            $('#am-void-assignment-subtitle').text(
+                assetLabel && holderLabel ? assetLabel + ' — ' + holderLabel : (assetLabel || holderLabel)
+            );
+            $('#am-void-assignment-modal').modal('show');
+        });
+
+        $('#am-confirm-void-assignment-btn').on('click', function() {
+            const modal = document.getElementById('am-void-assignment-modal');
+            if (typeof formValidation !== 'undefined') formValidation.clear(modal);
+            const assignmentId = $('#am-void-assignment-id').val();
+            const actionButton = $(this);
+            actionButton.prop('disabled', true).text('Voiding...');
+
             $.ajax({
                 url: @js(route('am.assignments.destroy', ['id' => '__record_id__'])).replace('__record_id__', encodeURIComponent(assignmentId)),
                 type: 'POST',
@@ -527,12 +620,17 @@
                     _token: "{{ csrf_token() }}"
                 },
                 success: function(response) {
+                    actionButton.prop('disabled', false).text('Void Assignment');
+                    $('#am-void-assignment-modal').modal('hide');
                     syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    formValidation.requestError(scope, xhr, 'Error voiding assignment.');
+                    actionButton.prop('disabled', false).text('Void Assignment');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(modal, xhr, 'Error voiding assignment.');
+                    }
                 }
             });
         });
