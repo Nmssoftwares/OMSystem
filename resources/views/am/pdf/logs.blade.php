@@ -4,7 +4,7 @@
 
 @section('content')
 <h3 style="color: #334e68; margin-bottom: 6px; text-transform: uppercase; font-size: 14px;">
-    Asset History &amp; Audit Logs &mdash; {{ $company_name ?? 'OMSystem Portal' }}
+    Asset Audit Logs &mdash; {{ $company_name ?? 'OMSystem Portal' }}
 </h3>
 <p style="color: #555; font-size: 11px; margin-top: 0; margin-bottom: 14px;">
     <strong>Generated Date:</strong> {{ now()->format('d-M-Y H:i') }}
@@ -38,12 +38,15 @@
             <td style="text-align: center;">{{ $index + 1 }}</td>
             <td>
                 <strong>{{ $log->asset->asset_name ?? 'N/A' }}</strong>
+                @if(!empty($log->asset->serial_number))
+                <br><span>Serial: {{ $log->asset->serial_number }}</span>
+                @endif
                 @if(!empty($log->asset->asset_code))
                 <br><span style="color: #666; font-size: 10px;">Code: {{ $log->asset->asset_code }}</span>
                 @endif
             </td>
             <td style="text-align: center;">
-                <strong>{{ strtoupper(str_replace('_', ' ', (string) $log->action_type)) }}</strong>
+                <strong>{{ \App\Models\AmAssetLog::ACTION_LABELS[$log->action_type] ?? $log->action_type }}</strong>
             </td>
             <td style="text-align: center;">
                 <span style="color: #065f46; font-weight: bold;">{{ $qtyVal }}</span>
@@ -58,7 +61,7 @@
                 <span style="color: #555; font-size: 10px;">{{ $log->condition_note ?: '-' }}</span>
             </td>
             <td>
-                <span style="color: #555; font-size: 10px;">{{ $log->created_at ? $log->created_at->format('d-M-Y h:i A') : '-' }}</span>
+                <span style="color: #555; font-size: 10px;">{{ $log->occurred_on?->format('d-M-Y') ?? $log->created_at?->format('d-M-Y h:i A') ?? '-' }}</span>
             </td>
         </tr>
         @empty

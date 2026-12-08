@@ -17,9 +17,10 @@ class DashboardController extends Controller
             ->selectRaw('
                 COUNT(*) as total_asset_types,
                 COALESCE(SUM(total_qty), 0) as total_units,
-                COALESCE(SUM(available_qty), 0) as available_units,
-                SUM(CASE WHEN condition_status = ? THEN 1 ELSE 0 END) as repair_count
-            ', [AmAsset::CONDITION_REPAIR])
+                COALESCE(SUM(CASE WHEN status = 1 THEN available_qty ELSE 0 END), 0) as available_units,
+                COALESCE(SUM(in_repair_qty), 0) as repair_count,
+                COALESCE(SUM(needs_repair_qty + damaged_qty), 0) as attention_count
+            ')
             ->first();
 
         $totalAssetTypes = (int) ($assetStats->total_asset_types ?? 0);
@@ -29,10 +30,11 @@ class DashboardController extends Controller
 
         $activeAssignments = AmAssetAssignment::where('company_id', $companyId)
             ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
-            ->get(['issued_qty', 'returned_qty', 'damaged_qty', 'lost_qty']);
+            ->get(['issued_qty', 'returned_qty', 'damaged_qty', 'lost_qty', 'transferred_qty']);
 
         $issuedInHandUnits = $activeAssignments->sum(function ($row) {
-            $accounted = (int) $row->returned_qty + (int) $row->damaged_qty + (int) $row->lost_qty;
+            $accounted = (int) $row->returned_qty + (int) $row->damaged_qty + (int) $row->lost_qty + (int) $row->transferred_qty;
+
             return max(0, (int) $row->issued_qty - $accounted);
         });
 
@@ -63,16 +65,18 @@ class DashboardController extends Controller
             ->get();
 
         return view('am.dashboard', [
-            'title'               => 'AM - Asset Management Dashboard',
-            'totalAssetTypes'     => $totalAssetTypes,
-            'totalUnits'          => $totalUnits,
-            'availableUnits'      => $availableUnits,
-            'issuedInHandUnits'   => $issuedInHandUnits,
-            'activeHoldersCount'  => $activeHoldersCount,
-            'repairCount'         => $repairCount,
-            'recentAssignments'   => $recentAssignments,
-            'recentLogs'          => $recentLogs,
-            'statusMeta'          => AmAssetAssignment::STATUS_META,
+            'title' => 'AM - Asset Management Dashboard',
+            'totalAssetTypes' => $totalAssetTypes,
+            'totalUnits' => $totalUnits,
+            'availableUnits' => $availableUnits,
+            'issuedInHandUnits' => $issuedInHandUnits,
+            'activeHoldersCount' => $activeHoldersCount,
+            'repairCount' => $repairCount,
+            'attentionCount' => (int) $assetStats->attention_count,
+            'scrappedCount' => (int) AmAsset::withTrashed()->where('company_id', $companyId)->sum('scrapped_qty'),
+            'recentAssignments' => $recentAssignments,
+            'recentLogs' => $recentLogs,
+            'statusMeta' => AmAssetAssignment::STATUS_META,
         ]);
     }
 }

@@ -1,10 +1,10 @@
 @extends('pdf.master_layout')
 
-@section('title', 'Asset Issue & Return Report')
+@section('title', 'Asset Assignments Report')
 
 @section('content')
 <h3 style="color: #334e68; margin-bottom: 6px; text-transform: uppercase; font-size: 14px;">
-    Asset Issue &amp; Return Report &mdash; {{ $company_name ?? 'OMSystem Portal' }}
+    Asset Assignments Report &mdash; {{ $company_name ?? 'OMSystem Portal' }}
 </h3>
 <p style="color: #555; font-size: 11px; margin-top: 0; margin-bottom: 14px;">
     <strong>Generated Date:</strong> {{ now()->format('d-M-Y H:i') }}
@@ -45,6 +45,9 @@
             <td style="text-align: center;">{{ $index + 1 }}</td>
             <td>
                 <strong>{{ $item->asset->asset_name ?? 'N/A' }}</strong>
+                @if($item->asset?->serial_number)
+                <br><span>Serial: {{ $item->asset->serial_number }}</span>
+                @endif
                 @if(!empty($item->asset->asset_code))
                 <br><span style="color: #666; font-size: 10px;">Code: {{ $item->asset->asset_code }}</span>
                 @endif

@@ -14,15 +14,24 @@ class AmAssetAssignment extends Model
     protected $table = 'am_asset_assignments';
 
     public const STATUS_ISSUED = 'issued';
+
     public const STATUS_PARTIAL = 'partial';
+
     public const STATUS_RETURNED = 'returned';
+
     public const STATUS_DAMAGED_LOST = 'damaged_lost';
 
+    public const STATUS_TRANSFERRED = 'transferred';
+
+    public const STATUS_VOIDED = 'voided';
+
     public const STATUS_META = [
-        self::STATUS_ISSUED       => ['label' => 'Issued', 'badge' => 'primary'],
-        self::STATUS_PARTIAL      => ['label' => 'Partially Returned', 'badge' => 'info'],
-        self::STATUS_RETURNED     => ['label' => 'Returned', 'badge' => 'success'],
+        self::STATUS_ISSUED => ['label' => 'Issued', 'badge' => 'primary'],
+        self::STATUS_PARTIAL => ['label' => 'Partially Returned', 'badge' => 'info'],
+        self::STATUS_RETURNED => ['label' => 'Returned', 'badge' => 'success'],
         self::STATUS_DAMAGED_LOST => ['label' => 'Damaged / Lost', 'badge' => 'danger'],
+        self::STATUS_TRANSFERRED => ['label' => 'Transferred', 'badge' => 'secondary'],
+        self::STATUS_VOIDED => ['label' => 'Voided', 'badge' => 'secondary'],
     ];
 
     protected $fillable = [
@@ -34,6 +43,9 @@ class AmAssetAssignment extends Model
         'returned_qty',
         'damaged_qty',
         'lost_qty',
+        'transferred_qty',
+        'source_assignment_id',
+        'handover_condition',
         'issue_date',
         'expected_return_date',
         'closed_date',
@@ -43,13 +55,14 @@ class AmAssetAssignment extends Model
     ];
 
     protected $casts = [
-        'issued_qty'           => 'integer',
-        'returned_qty'         => 'integer',
-        'damaged_qty'          => 'integer',
-        'lost_qty'             => 'integer',
-        'issue_date'           => 'date',
+        'issued_qty' => 'integer',
+        'returned_qty' => 'integer',
+        'damaged_qty' => 'integer',
+        'lost_qty' => 'integer',
+        'transferred_qty' => 'integer',
+        'issue_date' => 'date',
         'expected_return_date' => 'date',
-        'closed_date'          => 'date',
+        'closed_date' => 'date',
     ];
 
     public function company(): BelongsTo
@@ -59,7 +72,7 @@ class AmAssetAssignment extends Model
 
     public function asset(): BelongsTo
     {
-        return $this->belongsTo(AmAsset::class, 'asset_id');
+        return $this->belongsTo(AmAsset::class, 'asset_id')->withTrashed();
     }
 
     public function user(): BelongsTo
@@ -84,7 +97,12 @@ class AmAssetAssignment extends Model
 
     public function getPendingQtyAttribute(): int
     {
-        $accounted = (int) $this->returned_qty + (int) $this->damaged_qty + (int) $this->lost_qty;
+        if (! in_array($this->status, [self::STATUS_ISSUED, self::STATUS_PARTIAL], true)) {
+            return 0;
+        }
+
+        $accounted = (int) $this->returned_qty + (int) $this->damaged_qty + (int) $this->lost_qty + (int) $this->transferred_qty;
+
         return max(0, (int) $this->issued_qty - $accounted);
     }
 }

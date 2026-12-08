@@ -4,14 +4,16 @@ namespace App\Http\Controllers\Am;
 
 use App\Http\Controllers\Controller;
 use App\Models\AmAsset;
-use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\Facades\DataTables;
 
 class AssetController extends Controller
@@ -20,6 +22,7 @@ class AssetController extends Controller
     {
         $data['title'] = 'AM - Assets & Machines';
         $data['conditionLabels'] = AmAsset::CONDITION_LABELS;
+
         return view('am.assets', $data);
     }
 
@@ -30,84 +33,99 @@ class AssetController extends Controller
         $statusFilter = $request->input('status');
 
         $query = AmAsset::where('company_id', $companyId)
-            ->when(!empty($conditionFilter), function ($q) use ($conditionFilter) {
+            ->when(! empty($conditionFilter), function ($q) use ($conditionFilter) {
                 $q->where('condition_status', $conditionFilter);
             })
             ->when($statusFilter !== null && $statusFilter !== '', function ($q) use ($statusFilter) {
-                $q->where('status', (int)$statusFilter);
+                $q->where('status', (int) $statusFilter);
             });
 
         return DataTables::of($query)
             ->addIndexColumn()
             ->addColumn('asset_info', function ($row) {
                 $codeBadge = $row->asset_code
-                    ? '<span class="badge bg-light text-dark border me-1">' . e($row->asset_code) . '</span>'
+                    ? '<span class="badge bg-light text-dark border me-1">'.e($row->asset_code).'</span>'
                     : '';
                 $cat = $row->category
-                    ? '<small class="text-muted d-block">' . e($row->category) . '</small>'
+                    ? '<small class="text-muted d-block">'.e($row->category).'</small>'
                     : '';
-                return '<div class="fw-bold text-dark">' . $codeBadge . e($row->asset_name) . '</div>' . $cat;
+                $serial = $row->serial_number !== null ? '<small class="d-block text-muted">Serial: '.e($row->serial_number).'</small>' : '';
+
+                return '<div class="fw-bold text-dark">'.$codeBadge.e($row->asset_name).'</div>'.$cat.$serial;
             })
             ->addColumn('stock_col', function ($row) {
-                $total = (int)$row->total_qty;
-                $avail = (int)$row->available_qty;
-                $inHand = max(0, $total - $avail);
+                $total = (int) $row->total_qty;
+                $avail = (int) $row->available_qty;
+                $unavailable = $row->needs_repair_qty + $row->damaged_qty + $row->in_repair_qty;
+                $inHand = max(0, $total - $avail - $unavailable);
+
                 return '<div class="small">'
-                    . '<span class="fw-bold text-dark">Total: ' . $total . '</span> | '
-                    . '<span class="fw-bold text-success">Avail: ' . $avail . '</span>'
-                    . '<div class="text-muted">Issued/Out: ' . $inHand . '</div>'
-                    . '</div>';
+                    .'<span class="fw-bold text-dark">Total: '.$total.'</span> | '
+                    .'<span class="fw-bold text-success">Avail: '.$avail.'</span>'
+                    .'<div class="text-muted">Issued: '.$inHand.' | Repair / Damaged: '.$unavailable.'</div>'
+                    .'</div>';
             })
             ->addColumn('cost_col', function ($row) {
                 return $row->purchase_cost !== null
-                    ? '<span class="fw-semibold text-dark">&#8377;' . number_format((float) $row->purchase_cost, 2) . '</span>'
+                    ? '<span class="fw-semibold text-dark">&#8377;'.number_format((float) $row->purchase_cost, 2).'</span>'
                     : '<span class="text-muted">-</span>';
             })
             ->addColumn('condition_badge', function ($row) {
-                $cond = $row->condition_status ?? AmAsset::CONDITION_ACTIVE;
-                $label = AmAsset::CONDITION_LABELS[$cond] ?? ucfirst($cond);
-                $badge = match ($cond) {
-                    AmAsset::CONDITION_ACTIVE  => 'success',
-                    AmAsset::CONDITION_REPAIR  => 'warning text-dark',
-                    AmAsset::CONDITION_RETIRED => 'secondary',
-                    default                    => 'primary',
+                [$label, $badge] = match (true) {
+                    $row->condition_status === AmAsset::CONDITION_RETIRED => ['Scrapped', 'secondary'],
+                    $row->in_repair_qty > 0 => ['Under Repair', 'warning text-dark'],
+                    $row->damaged_qty > 0 => ['Damaged', 'danger'],
+                    $row->needs_repair_qty > 0 => ['Needs Repair', 'warning text-dark'],
+                    $row->available_qty > 0 && $row->status === 1 => ['Available', 'success'],
+                    $row->available_qty > 0 => ['Inactive', 'secondary'],
+                    $row->total_qty > 0 => ['Issued', 'primary'],
+                    default => ['No Stock', 'secondary'],
                 };
-                return '<span class="badge bg-' . e($badge) . '">' . e($label) . '</span>';
+
+                return '<span class="badge bg-'.e($badge).'">'.e($label).'</span>';
             })
             ->addColumn('status_badge', function ($row) {
-                $checked = (int)$row->status === 1 ? 'checked' : '';
+                $checked = (int) $row->status === 1 ? 'checked' : '';
+
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input am-asset-status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input am-asset-status-toggle" type="checkbox" data-id="'.$row->id.'" '.$checked.' style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-add-stock" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'data-name="' . e($row->asset_name) . '" '
-                    . 'title="Add Stock Units" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-plus-circle fs-6"></i></button>';
+                $html .= '<a href="'.e(route('am.assets.lifecycle.show', $row->id)).'" class="btn btn-sm btn-outline-secondary" title="Purchase, Repair &amp; History">Lifecycle</a>';
+                if ($row->serial_number === null) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-add-stock" '
+                    .'data-id="'.$row->id.'" '
+                    .'data-name="'.e($row->asset_name).'" '
+                    .'title="Add Stock Units" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    .'<i class="bi bi-plus-circle fs-6"></i></button>';
+                }
 
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle am-edit-asset" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'data-asset_name="' . e($row->asset_name) . '" '
-                    . 'data-asset_code="' . e($row->asset_code ?? '') . '" '
-                    . 'data-category="' . e($row->category ?? '') . '" '
-                    . 'data-total_qty="' . (int) $row->total_qty . '" '
-                    . 'data-available_qty="' . (int) $row->available_qty . '" '
-                    . 'data-purchase_cost="' . e($row->purchase_cost ?? '') . '" '
-                    . 'data-condition_status="' . e($row->condition_status ?? AmAsset::CONDITION_ACTIVE) . '" '
-                    . 'data-status="' . (int) $row->status . '" '
-                    . 'data-notes="' . e($row->notes ?? '') . '" '
-                    . 'title="Edit Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-pencil fs-6"></i></button>';
+                    .'data-id="'.$row->id.'" '
+                    .'data-asset_name="'.e($row->asset_name).'" '
+                    .'data-asset_code="'.e($row->asset_code ?? '').'" '
+                    .'data-serial_number="'.e($row->serial_number ?? '').'" '
+                    .'data-category="'.e($row->category ?? '').'" '
+                    .'data-total_qty="'.(int) $row->total_qty.'" '
+                    .'data-available_qty="'.(int) $row->available_qty.'" '
+                    .'data-purchase_cost="'.e($row->purchase_cost ?? '').'" '
+                    .'data-condition_status="'.e($row->condition_status ?? AmAsset::CONDITION_ACTIVE).'" '
+                    .'data-status="'.(int) $row->status.'" '
+                    .'data-notes="'.e($row->notes ?? '').'" '
+                    .'title="Edit Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    .'<i class="bi bi-pencil fs-6"></i></button>';
 
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-asset" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'title="Delete Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-trash fs-6"></i></button>';
+                if ($row->total_qty === 0) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-asset" '
+                    .'data-id="'.$row->id.'" '
+                    .'title="Archive Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    .'<i class="bi bi-archive fs-6"></i></button>';
+                }
 
                 $html .= '</div>';
+
                 return $html;
             })
             ->rawColumns(['asset_info', 'stock_col', 'cost_col', 'condition_badge', 'status_badge', 'action'])
@@ -118,9 +136,13 @@ class AssetController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
+        $request->merge([
+            'asset_code' => $this->normalizeIdentifier($request->input('asset_code')),
+            'serial_number' => $this->normalizeIdentifier($request->input('serial_number')),
+        ]);
         $validated = $request->validate([
-            'asset_name'       => 'required|string|max:150',
-            'asset_code'       => [
+            'asset_name' => 'required|string|max:150',
+            'asset_code' => [
                 'nullable',
                 'string',
                 'max:60',
@@ -128,60 +150,82 @@ class AssetController extends Controller
                     return $query->where('company_id', $companyId)->whereNotNull('asset_code');
                 }),
             ],
-            'category'         => 'nullable|string|max:80',
-            'total_qty'        => 'required|integer|min:0|max:100000',
-            'purchase_cost'    => 'nullable|numeric|min:0|max:999999999.99',
+            'serial_number' => ['nullable', 'string', 'max:100', Rule::unique('am_assets')->where('company_id', $companyId)],
+            'category' => 'nullable|string|max:80',
+            'total_qty' => 'required|integer|min:0|max:100000',
+            'purchase_cost' => 'nullable|numeric|min:0|max:999999999.99',
             'condition_status' => ['required', Rule::in(array_keys(AmAsset::CONDITION_LABELS))],
-            'status'           => 'required|in:0,1',
-            'notes'            => 'nullable|string|max:1000',
+            'status' => 'required|in:0,1',
+            'notes' => 'nullable|string|max:1000',
         ]);
+
+        $qty = (int) $validated['total_qty'];
+        if (isset($validated['serial_number']) && $qty > 1) {
+            throw ValidationException::withMessages(['total_qty' => 'A serialized asset can have at most one unit.']);
+        }
 
         DB::beginTransaction();
         try {
-            $qty = (int) $validated['total_qty'];
             $code = isset($validated['asset_code']) && trim($validated['asset_code']) !== ''
                 ? strtoupper(trim($validated['asset_code']))
                 : null;
 
             $asset = AmAsset::create([
-                'company_id'       => $companyId,
-                'asset_name'       => trim($validated['asset_name']),
-                'asset_code'       => $code,
-                'category'         => isset($validated['category']) && trim($validated['category']) !== '' ? trim($validated['category']) : null,
-                'total_qty'        => $qty,
-                'available_qty'    => $qty,
-                'purchase_cost'    => $validated['purchase_cost'] ?? null,
+                'company_id' => $companyId,
+                'asset_name' => trim($validated['asset_name']),
+                'asset_code' => $code ?? 'AM-'.Str::ulid(),
+                'serial_number' => $validated['serial_number'] ?? null,
+                'category' => isset($validated['category']) && trim($validated['category']) !== '' ? trim($validated['category']) : null,
+                'total_qty' => $validated['condition_status'] === AmAsset::CONDITION_RETIRED ? 0 : $qty,
+                'available_qty' => $validated['condition_status'] === AmAsset::CONDITION_ACTIVE ? $qty : 0,
+                'needs_repair_qty' => $validated['condition_status'] === AmAsset::CONDITION_REPAIR ? $qty : 0,
+                'scrapped_qty' => $validated['condition_status'] === AmAsset::CONDITION_RETIRED ? $qty : 0,
+                'purchase_cost' => $validated['purchase_cost'] ?? null,
                 'condition_status' => $validated['condition_status'],
-                'status'           => (int) $validated['status'],
-                'notes'            => $validated['notes'] ?? null,
-                'created_by'       => auth()->id(),
+                'status' => (int) $validated['status'],
+                'notes' => $validated['notes'] ?? null,
+                'created_by' => auth()->id(),
             ]);
 
             if ($qty > 0) {
                 AmAssetLog::create([
-                    'company_id'     => $companyId,
-                    'asset_id'       => $asset->id,
-                    'assignment_id'  => null,
-                    'user_id'        => null,
-                    'project_id'     => null,
-                    'action_type'    => AmAssetLog::ACTION_STOCK_IN,
-                    'qty'            => $qty,
-                    'condition_note' => 'Initial stock added (' . $asset->asset_name . ')',
-                    'performed_by'   => auth()->id(),
+                    'company_id' => $companyId,
+                    'asset_id' => $asset->id,
+                    'assignment_id' => null,
+                    'user_id' => null,
+                    'project_id' => null,
+                    'action_type' => AmAssetLog::ACTION_STOCK_IN,
+                    'qty' => $qty,
+                    'occurred_on' => today(),
+                    'condition_note' => 'Opening stock recorded.',
+                    'performed_by' => auth()->id(),
+                ]);
+            }
+
+            if ($asset->scrapped_qty > 0) {
+                $asset->logs()->create([
+                    'company_id' => $companyId, 'action_type' => AmAssetLog::ACTION_SCRAP,
+                    'qty' => $asset->scrapped_qty, 'occurred_on' => today(), 'performed_by' => auth()->id(),
+                    'condition_note' => 'Opening stock recorded as scrap.',
                 ]);
             }
 
             DB::commit();
 
             return response()->json([
-                'status'  => 'success',
+                'status' => 'success',
                 'message' => 'Asset added successfully.',
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            if ($e instanceof ValidationException || $e instanceof ModelNotFoundException) {
+                throw $e;
+            }
+            report($e);
+
             return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to add asset: ' . $e->getMessage(),
+                'status' => 'error',
+                'message' => 'Failed to add asset: please try again.',
             ], 500);
         }
     }
@@ -191,9 +235,13 @@ class AssetController extends Controller
         $companyId = auth()->user()->company_id;
         $asset = AmAsset::where('company_id', $companyId)->findOrFail($id);
 
+        $request->merge([
+            'asset_code' => $this->normalizeIdentifier($request->input('asset_code')),
+            'serial_number' => $this->normalizeIdentifier($request->input('serial_number')),
+        ]);
         $validated = $request->validate([
-            'asset_name'       => 'required|string|max:150',
-            'asset_code'       => [
+            'asset_name' => 'required|string|max:150',
+            'asset_code' => [
                 'nullable',
                 'string',
                 'max:60',
@@ -203,12 +251,12 @@ class AssetController extends Controller
                     })
                     ->ignore($asset->id),
             ],
-            'category'         => 'nullable|string|max:80',
-            'total_qty'        => 'required|integer|min:0|max:100000',
-            'purchase_cost'    => 'nullable|numeric|min:0|max:999999999.99',
-            'condition_status' => ['required', Rule::in(array_keys(AmAsset::CONDITION_LABELS))],
-            'status'           => 'required|in:0,1',
-            'notes'            => 'nullable|string|max:1000',
+            'serial_number' => ['nullable', 'string', 'max:100', Rule::unique('am_assets')->where('company_id', $companyId)->ignore($asset)],
+            'category' => 'nullable|string|max:80',
+            'total_qty' => 'required|integer|min:0|max:100000',
+            'purchase_cost' => 'nullable|numeric|min:0|max:999999999.99',
+            'status' => 'required|in:0,1',
+            'notes' => 'nullable|string|max:1000',
         ]);
 
         DB::beginTransaction();
@@ -217,45 +265,65 @@ class AssetController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($id);
 
-            $currentlyOut = max(0, (int) $lockedAsset->total_qty - (int)$lockedAsset->available_qty);
-            $newTotalQty = (int)$validated['total_qty'];
+            $currentlyOut = max(0, (int) $lockedAsset->total_qty - (int) $lockedAsset->available_qty);
+            $newTotalQty = (int) $validated['total_qty'];
 
             if ($newTotalQty < $currentlyOut) {
                 DB::rollBack();
+
                 return response()->json([
-                    'status'  => 'error',
-                    'message' => "Total quantity cannot be less than {$currentlyOut} unit(s) currently issued/out.",
+                    'status' => 'error',
+                    'message' => "Total quantity cannot be less than {$currentlyOut} unit(s) outside available stock.",
                 ], 422);
             }
 
-            $newAvailableQty = max(0, $newTotalQty - $currentlyOut);
+            $serialNumber = $validated['serial_number'] ?? $lockedAsset->serial_number;
+            if ($serialNumber !== null && ($newTotalQty > 1 || ($lockedAsset->serial_number !== null && $newTotalQty !== $lockedAsset->total_qty))) {
+                throw ValidationException::withMessages(['total_qty' => 'Use purchase or scrap to change serialized stock.']);
+            }
+
+            $quantityChange = $newTotalQty - $lockedAsset->total_qty;
+            $newAvailableQty = $newTotalQty - $currentlyOut;
             $code = isset($validated['asset_code']) && trim($validated['asset_code']) !== ''
                 ? strtoupper(trim($validated['asset_code']))
                 : null;
 
             $lockedAsset->update([
-                'asset_name'       => trim($validated['asset_name']),
-                'asset_code'       => $code,
-                'category'         => isset($validated['category']) && trim($validated['category']) !== '' ? trim($validated['category']) : null,
-                'total_qty'        => $newTotalQty,
-                'available_qty'    => $newAvailableQty,
-                'purchase_cost'    => $validated['purchase_cost'] ?? null,
-                'condition_status' => $validated['condition_status'],
-                'status'           => (int) $validated['status'],
-                'notes'            => $validated['notes'] ?? null,
+                'asset_name' => trim($validated['asset_name']),
+                'asset_code' => $code,
+                'category' => isset($validated['category']) && trim($validated['category']) !== '' ? trim($validated['category']) : null,
+                'total_qty' => $newTotalQty,
+                'available_qty' => $newAvailableQty,
+                'purchase_cost' => $validated['purchase_cost'] ?? null,
+                'status' => (int) $validated['status'],
+                'notes' => $validated['notes'] ?? null,
             ]);
 
+            $lockedAsset->updateConditionFromStock();
+            $lockedAsset->save();
+            if ($quantityChange !== 0) {
+                $lockedAsset->logs()->create([
+                    'company_id' => $companyId, 'action_type' => AmAssetLog::ACTION_STOCK_ADJUSTMENT,
+                    'qty' => abs($quantityChange), 'occurred_on' => today(), 'performed_by' => auth()->id(),
+                    'condition_note' => $quantityChange > 0 ? 'Available stock increased manually.' : 'Available stock decreased manually.',
+                ]);
+            }
             DB::commit();
 
             return response()->json([
-                'status'  => 'success',
+                'status' => 'success',
                 'message' => 'Asset updated successfully.',
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            if ($e instanceof ValidationException || $e instanceof ModelNotFoundException) {
+                throw $e;
+            }
+            report($e);
+
             return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to update asset: ' . $e->getMessage(),
+                'status' => 'error',
+                'message' => 'Failed to update asset: please try again.',
             ], 500);
         }
     }
@@ -266,7 +334,7 @@ class AssetController extends Controller
 
         $validated = $request->validate([
             'add_qty' => 'required|integer|min:1|max:100000',
-            'notes'   => 'nullable|string|max:255',
+            'notes' => 'nullable|string|max:255',
         ]);
 
         DB::beginTransaction();
@@ -276,34 +344,46 @@ class AssetController extends Controller
                 ->findOrFail($id);
 
             $addQty = (int) $validated['add_qty'];
+            if ($asset->serial_number !== null) {
+                throw ValidationException::withMessages(['add_qty' => 'Use Record Purchase to receive a serialized machine.']);
+            }
             $asset->update([
-                'total_qty'     => (int) $asset->total_qty + $addQty,
+                'total_qty' => (int) $asset->total_qty + $addQty,
                 'available_qty' => (int) $asset->available_qty + $addQty,
             ]);
 
+            $asset->updateConditionFromStock();
+            $asset->save();
+
             AmAssetLog::create([
-                'company_id'     => $companyId,
-                'asset_id'       => $asset->id,
-                'assignment_id'  => null,
-                'user_id'        => null,
-                'project_id'     => null,
-                'action_type'    => AmAssetLog::ACTION_STOCK_IN,
-                'qty'            => $addQty,
-                'condition_note' => $validated['notes'] ?? 'Additional stock added',
-                'performed_by'   => auth()->id(),
+                'company_id' => $companyId,
+                'asset_id' => $asset->id,
+                'assignment_id' => null,
+                'user_id' => null,
+                'project_id' => null,
+                'action_type' => AmAssetLog::ACTION_STOCK_IN,
+                'qty' => $addQty,
+                'occurred_on' => today(),
+                'condition_note' => $validated['notes'] ?? 'Manual stock received.',
+                'performed_by' => auth()->id(),
             ]);
 
             DB::commit();
 
             return response()->json([
-                'status'  => 'success',
+                'status' => 'success',
                 'message' => "{$addQty} unit(s) added to stock.",
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            if ($e instanceof ValidationException || $e instanceof ModelNotFoundException) {
+                throw $e;
+            }
+            report($e);
+
             return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to add stock: ' . $e->getMessage(),
+                'status' => 'error',
+                'message' => 'Failed to add stock: please try again.',
             ], 500);
         }
     }
@@ -311,17 +391,17 @@ class AssetController extends Controller
     public function updateStatus(Request $request): JsonResponse
     {
         $request->validate([
-            'id'     => 'required|integer|exists:am_assets,id',
+            'id' => 'required|integer|exists:am_assets,id',
             'status' => 'required|in:0,1',
         ]);
 
         $companyId = auth()->user()->company_id;
         $asset = AmAsset::where('company_id', $companyId)->findOrFail($request->id);
-        $asset->status = (int)$request->status;
+        $asset->status = (int) $request->status;
         $asset->save();
 
         return response()->json([
-            'status'  => 'success',
+            'status' => 'success',
             'message' => 'Asset status updated successfully.',
         ]);
     }
@@ -329,50 +409,48 @@ class AssetController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $asset = AmAsset::where('company_id', $companyId)->findOrFail($id);
 
-        $hasActiveAssignment = AmAssetAssignment::where('company_id', $companyId)
-            ->where('asset_id', $asset->id)
-            ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
-            ->exists();
+        DB::transaction(function () use ($companyId, $id): void {
+            $asset = AmAsset::where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
+            if ($asset->total_qty > 0) {
+                throw ValidationException::withMessages(['asset' => 'Return, repair, or dispose of remaining stock before archiving this asset.']);
+            }
 
-        if ($hasActiveAssignment) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Cannot delete asset while units are currently issued to workers/sites.',
-            ], 422);
-        }
-
-        try {
-            $asset->delete();
-
-            return response()->json([
-                'status'  => 'success',
-                'message' => 'Asset deleted successfully.',
+            $asset->logs()->create([
+                'company_id' => $companyId,
+                'action_type' => AmAssetLog::ACTION_ARCHIVE,
+                'qty' => 0,
+                'occurred_on' => today(),
+                'performed_by' => auth()->id(),
             ]);
-        } catch (\Throwable $e) {
-            return response()->json([
-                'status'  => 'error',
-                'message' => 'Failed to delete asset: ' . $e->getMessage(),
-            ], 500);
-        }
+            $asset->delete();
+        }, 3);
+
+        return response()->json(['status' => 'success', 'message' => 'Asset archived. Its history is retained.']);
     }
 
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
         $assets = AmAsset::where('company_id', $companyId)
+            ->when($request->filled('condition_status'), fn ($query) => $query->where('condition_status', $request->string('condition_status')->toString()))
+            ->when($request->filled('status'), fn ($query) => $query->where('status', $request->integer('status')))
             ->orderBy('asset_name')
             ->get();
 
         $company = Company::find($companyId);
 
         $pdf = Pdf::loadView('am.pdf.assets', [
-            'assets'       => $assets,
+            'assets' => $assets,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ]);
 
-        return $pdf->download('AM_Assets_' . date('Ymd_His') . '.pdf');
+        return $pdf->download('AM_Assets_'.date('Ymd_His').'.pdf');
+    }
+
+    private function normalizeIdentifier(mixed $identifier): mixed
+    {
+        return is_string($identifier) && trim($identifier) !== '' ? Str::upper(trim($identifier)) : $identifier;
     }
 }

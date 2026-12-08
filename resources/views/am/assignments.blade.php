@@ -10,25 +10,25 @@
                     <div class="view-page-tools" data-am-table-toolbar>
                         <x-am.table-filter id="am-assignments-filter" label="Filter Assignments">
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-worker-filter">Filter by Worker / Mason</label>
-                            <select class="form-select mb-2" id="am-assignments-worker-filter">
+                            <select class="form-select mb-2" id="am-assignments-worker-filter" data-am-report-filter="user_id">
                                 <option value="">All Workers / Masons</option>
-                                @foreach($workers ?? [] as $w)
-                                <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
+                                @foreach($workers ?? [] as $worker)
+                                <option value="{{ $worker->id }}">{{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }}</option>
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-project-filter">Filter by Project / Site</label>
-                            <select class="form-select mb-2" id="am-assignments-project-filter">
+                            <select class="form-select mb-2" id="am-assignments-project-filter" data-am-report-filter="project_id">
                                 <option value="">All Sites / Projects</option>
                                 <option value="none">General (No Site)</option>
-                                @foreach($projects ?? [] as $p)
-                                <option value="{{ $p->id }}">{{ $p->project_name }}</option>
+                                @foreach($projects ?? [] as $project)
+                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-status-filter">Filter by Status</label>
-                            <select class="form-select" id="am-assignments-status-filter">
+                            <select class="form-select" id="am-assignments-status-filter" data-am-report-filter="status">
                                 <option value="">All Statuses</option>
-                                @foreach($statusMeta ?? [] as $k => $m)
-                                <option value="{{ $k }}">{{ $m['label'] }}</option>
+                                @foreach($statusMeta ?? [] as $status => $metadata)
+                                <option value="{{ $status }}">{{ $metadata['label'] }}</option>
                                 @endforeach
                             </select>
                         </x-am.table-filter>
@@ -76,9 +76,9 @@
                             <label class="form-label small fw-semibold">Asset / Machine*</label>
                             <select class="form-select" name="asset_id" required>
                                 <option value="">Choose asset...</option>
-                                @foreach($assets ?? [] as $a)
-                                <option value="{{ $a->id }}" data-available="{{ $a->available_qty }}">
-                                    {{ $a->asset_name }} {{ $a->asset_code ? '(' . $a->asset_code . ')' : '' }} — Available: {{ $a->available_qty }}
+                                @foreach($assets ?? [] as $asset)
+                                <option value="{{ $asset->id }}" data-available="{{ $asset->available_qty }}">
+                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }} — Available: {{ $asset->available_qty }}
                                 </option>
                                 @endforeach
                             </select>
@@ -87,9 +87,9 @@
                             <label class="form-label small fw-semibold">Worker / Mason*</label>
                             <select class="form-select" name="user_id" required>
                                 <option value="">Choose worker / mason...</option>
-                                @foreach($workers ?? [] as $w)
-                                <option value="{{ $w->id }}">
-                                    {{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }} {{ $w->employee_code ? '(' . $w->employee_code . ')' : '' }}
+                                @foreach($workers ?? [] as $worker)
+                                <option value="{{ $worker->id }}">
+                                    {{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }} {{ $worker->employee_code ? '(' . $worker->employee_code . ')' : '' }}
                                 </option>
                                 @endforeach
                             </select>
@@ -98,8 +98,8 @@
                             <label class="form-label small fw-semibold">Project / Site (Optional)</label>
                             <select class="form-select" name="project_id">
                                 <option value="">General / Unassigned</option>
-                                @foreach($projects ?? [] as $p)
-                                <option value="{{ $p->id }}">{{ $p->project_name }}</option>
+                                @foreach($projects ?? [] as $project)
+                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -114,6 +114,10 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Expected Return Date</label>
                             <input type="date" class="form-control" name="expected_return_date">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="am-handover-condition">Handover Condition</label>
+                            <input id="am-handover-condition" class="form-control" name="handover_condition" maxlength="100" value="Good">
                         </div>
                         <div class="col-12">
                             <label class="form-label small fw-semibold">Remarks</label>
@@ -149,15 +153,19 @@
                         Pending Units: <strong id="am-return-pending-quantity">0</strong> unit(s)
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label small fw-semibold">Returned Good</label>
                             <input type="number" min="0" step="1" class="form-control" name="return_qty" id="am-return-quantity" data-max-unit="pending units" value="0" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold" for="am-needs-repair-quantity">Needs Repair</label>
+                            <input type="number" min="0" step="1" class="form-control" name="needs_repair_qty" id="am-needs-repair-quantity" data-max-unit="pending units" value="0" required>
+                        </div>
+                        <div class="col-md-6">
                             <label class="form-label small fw-semibold">Damaged</label>
                             <input type="number" min="0" step="1" class="form-control" name="damaged_qty" id="am-damaged-quantity" data-max-unit="pending units" value="0" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label class="form-label small fw-semibold">Lost / Missing</label>
                             <input type="number" min="0" step="1" class="form-control" name="lost_qty" id="am-lost-qty" data-max-unit="pending units" value="0" required>
                         </div>
@@ -200,8 +208,8 @@
                             <label class="form-label small fw-semibold">New Worker / Mason*</label>
                             <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
                                 <option value="">Choose worker...</option>
-                                @foreach($workers ?? [] as $w)
-                                <option value="{{ $w->id }}">{{ trim(($w->first_name ?? '') . ' ' . ($w->last_name ?? '')) }}</option>
+                                @foreach($workers ?? [] as $worker)
+                                <option value="{{ $worker->id }}">{{ trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? '')) }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -209,8 +217,8 @@
                             <label class="form-label small fw-semibold">New Project / Site</label>
                             <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
                                 <option value="">General / Unassigned</option>
-                                @foreach($projects ?? [] as $p)
-                                <option value="{{ $p->id }}">{{ $p->project_name }}</option>
+                                @foreach($projects ?? [] as $project)
+                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                                 @endforeach
                             </select>
                         </div>
@@ -342,6 +350,7 @@
             $('#am-return-asset-subtitle').text($(this).data('asset') + ' — ' + $(this).data('holder'));
             $('#am-return-pending-quantity').text(pending);
             $('#am-return-quantity').val(pending).attr('max', pending);
+            $('#am-needs-repair-quantity').val(0).attr('max', pending);
             $('#am-damaged-quantity').val(0).attr('max', pending);
             $('#am-lost-qty').val(0).attr('max', pending);
             $('#am-return-asset-modal').modal('show');
@@ -352,11 +361,11 @@
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
-            const total = fields.return_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
+            const total = fields.return_qty.valueAsNumber + fields.needs_repair_qty.valueAsNumber + fields.damaged_qty.valueAsNumber + fields.lost_qty.valueAsNumber;
             const pending = Number(fields.return_qty.max);
             if (total === 0 || total > pending) {
                 formValidation.formError(this, total === 0
-                    ? 'Returned Good, Damaged, and Lost / Missing must add up to at least 1 unit.'
+                    ? 'Good, Needs Repair, Damaged, and Lost / Missing must add up to at least 1 unit.'
                     : 'Returned Good, Damaged, and Lost / Missing cannot add up to more than ' + pending + ' pending units.');
                 fields.return_qty.focus();
                 return;
@@ -427,7 +436,7 @@
         });
 
         $(document).on('click', '.am-delete-assignment', function() {
-            if (!confirm('Delete this assignment record?')) return;
+            if (!confirm('Void this assignment and restore its pending units to available stock?')) return;
             const scope = document.getElementById('am-assignments-table').closest('.card-soft');
             formValidation.clear(scope);
             const assignmentId = $(this).data('id');
@@ -443,7 +452,7 @@
                     assignmentsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
-                    formValidation.requestError(scope, xhr, 'Error deleting assignment.');
+                    formValidation.requestError(scope, xhr, 'Error voiding assignment.');
                 }
             });
         });

@@ -10,14 +10,14 @@
                     <div class="view-page-tools" data-am-table-toolbar>
                         <x-am.table-filter id="am-assets-filter" label="Filter Assets">
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-condition-filter">Filter by Condition</label>
-                            <select class="form-select mb-2" id="am-assets-condition-filter">
+                            <select class="form-select mb-2" id="am-assets-condition-filter" data-am-report-filter="condition_status">
                                 <option value="">All Conditions</option>
                                 @foreach($conditionLabels as $value => $label)
                                 <option value="{{ $value }}">{{ $label }}</option>
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Filter by Status</label>
-                            <select class="form-select" id="am-assets-status-filter">
+                            <select class="form-select" id="am-assets-status-filter" data-am-report-filter="status">
                                 <option value="">All Statuses</option>
                                 <option value="1">Active</option>
                                 <option value="0">Inactive</option>
@@ -74,6 +74,12 @@
                                 <label class="form-label-joint">Asset Code / Tag (e.g. GRN-01)</label>
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="input-floating-wrap">
+                                <input class="form-control" name="serial_number" id="am-add-serial-number" maxlength="100" placeholder=" ">
+                                <label for="am-add-serial-number" class="form-label-joint">Serial Number (one machine per record)</label>
+                            </div>
+                        </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="category" id="am-add-category" maxlength="80" placeholder=" ">
@@ -82,7 +88,7 @@
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="1" placeholder=" " required>
+                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="0" placeholder=" " required>
                                 <label class="form-label-joint">Initial Quantity*</label>
                             </div>
                         </div>
@@ -156,6 +162,12 @@
                                 <label class="form-label-joint">Asset Code / Tag</label>
                             </div>
                         </div>
+                        <div class="col-md-6">
+                            <div class="input-floating-wrap">
+                                <input class="form-control" name="serial_number" id="am-edit-serial-number" maxlength="100" placeholder=" ">
+                                <label for="am-edit-serial-number" class="form-label-joint">Serial Number (one machine per record)</label>
+                            </div>
+                        </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="category" id="am-edit-category" maxlength="80" placeholder=" ">
@@ -172,16 +184,6 @@
                             <div class="input-floating-wrap">
                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
                                 <label class="form-label-joint">Purchase Cost (&#8377;)</label>
-                            </div>
-                        </div>
-                        <div class="col-md-6">
-                            <div class="input-floating-wrap">
-                                <select class="form-select" name="condition_status" id="am-edit-condition-status" required>
-                                    @foreach($conditionLabels ?? [] as $key => $label)
-                                    <option value="{{ $key }}">{{ $label }}</option>
-                                    @endforeach
-                                </select>
-                                <label class="form-label-joint">Condition*</label>
                             </div>
                         </div>
                         <div class="col-md-6">
@@ -252,12 +254,12 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted mb-0">This asset will be deleted permanently.</p>
+                <p class="text-muted mb-0">This asset will be archived. Its lifecycle history will remain available.</p>
                 <input type="hidden" id="am-delete-asset-id">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="am-confirm-delete-asset-btn">Yes, Delete</button>
+                <button type="button" class="btn btn-danger" id="am-confirm-delete-asset-btn">Archive Asset</button>
             </div>
         </div>
     </div>
@@ -357,7 +359,8 @@
             $('#am-edit-category').val(assetData.category);
             $('#am-edit-total-qty').val(assetData.total_qty).attr('min', Math.max(0, assetData.total_qty - assetData.available_qty));
             $('#am-edit-purchase-cost').val(assetData.purchase_cost);
-            $('#am-edit-condition-status').val(assetData.condition_status);
+            $('#am-edit-serial-number').val(assetData.serial_number);
+            $('#am-edit-total-qty').prop('readOnly', Boolean(assetData.serial_number));
             $('#am-edit-status').val(assetData.status);
             $('#am-edit-notes').val(assetData.notes);
             $('#am-edit-asset-modal').modal('show');
@@ -457,7 +460,7 @@
             formValidation.clear(modal);
             const assetId = $('#am-delete-asset-id').val();
             const actionButton = $(this);
-            actionButton.prop('disabled', true).text('Deleting...');
+            actionButton.prop('disabled', true).text('Archiving...');
 
             $.ajax({
                 url: @js(route('am.assets.destroy', ['id' => '__record_id__'])).replace('__record_id__', encodeURIComponent(assetId)),
@@ -467,17 +470,17 @@
                     _token: "{{ csrf_token() }}"
                 },
                 success: function(response) {
-                    actionButton.prop('disabled', false).text('Yes, Delete');
+                    actionButton.prop('disabled', false).text('Archive Asset');
                     if (response.status === 'success') {
                         $('#am-delete-asset-modal').modal('hide');
                         if (typeof showAlert === 'function') showAlert('success', response.message);
                         assetsTable.ajax.reload(null, false);
                     } else {
-                        formValidation.formError(modal, response.message || 'Error deleting asset.');
+                        formValidation.formError(modal, response.message || 'Error archiving asset.');
                     }
                 },
                 error: function(xhr) {
-                    actionButton.prop('disabled', false).text('Yes, Delete');
+                    actionButton.prop('disabled', false).text('Archive Asset');
                     formValidation.requestError(modal, xhr, 'Error deleting asset.');
                 }
             });

@@ -46,6 +46,9 @@
             </td>
             <td>
                 <strong>{{ $asset->asset_name }}</strong>
+                @if($asset->serial_number)
+                <br><span>Serial: {{ $asset->serial_number }}</span>
+                @endif
                 @if(!empty($asset->notes))
                 <br><span style="color: #666; font-size: 10px;">{{ $asset->notes }}</span>
                 @endif

@@ -10,14 +10,11 @@
                     <div class="view-page-tools" data-am-table-toolbar>
                         <x-am.table-filter id="am-logs-filter" label="Filter Audit Logs">
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-logs-action-filter">Filter by Action</label>
-                            <select class="form-select" id="am-logs-action-filter">
+                            <select class="form-select" id="am-logs-action-filter" data-am-report-filter="action_type">
                                 <option value="">All Actions</option>
-                                <option value="stock_in">Stock In</option>
-                                <option value="issue">Issue</option>
-                                <option value="return">Return</option>
-                                <option value="damage">Damage</option>
-                                <option value="loss">Loss</option>
-                                <option value="transfer">Transfer</option>
+                                @foreach(\App\Models\AmAssetLog::ACTION_LABELS as $action => $label)
+                                    <option value="{{ $action }}">{{ $label }}</option>
+                                @endforeach
                             </select>
                         </x-am.table-filter>
                     </div>

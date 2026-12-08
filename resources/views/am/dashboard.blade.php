@@ -15,7 +15,7 @@
                   </div>
                   <div class="ps-3">
                      <h4 class="fw-bold text-dark mb-0">{{ number_format($totalUnits ?? 0) }} <small class="text-muted fw-normal fs-6">units</small></h4>
-                     <span class="text-muted small pt-1">{{ number_format($totalAssetTypes ?? 0) }} machine / tool types</span>
+                     <span class="text-muted small pt-1">{{ number_format($totalAssetTypes ?? 0) }} asset records ? {{ number_format($scrappedCount ?? 0) }} units scrapped</span>
                   </div>
                </div>
             </div>
@@ -69,7 +69,7 @@
                   </div>
                   <div class="ps-3">
                      <h4 class="fw-bold text-dark mb-0">{{ number_format($repairCount ?? 0) }}</h4>
-                     <span class="text-muted small pt-1">Assets marked for repair</span>
+                     <span class="text-muted small pt-1">At vendor ? {{ number_format($attentionCount ?? 0) }} awaiting inspection / repair</span>
                   </div>
                </div>
             </div>
@@ -143,7 +143,7 @@
                      </tr>
                      @empty
                      <tr>
-                        <td colspan="6" class="text-center text-muted py-4">No asset allocations found yet. Start by adding assets and issuing them to workers!</td>
+                        <td colspan="6" class="text-center text-muted py-4">No asset assignments found yet. Start by adding assets and issuing them to workers!</td>
                      </tr>
                      @endforelse
                   </tbody>
@@ -152,5 +152,34 @@
          </div>
       </div>
    </div>
+   <section class="card-soft p-3 mt-3" aria-labelledby="am-recent-activity-heading">
+      <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+         <h2 class="h6 mb-0" id="am-recent-activity-heading">Recent Lifecycle Events</h2>
+         <a href="{{ route('am.logs.index') }}" class="btn btn-sm btn-outline-secondary">View Audit Logs</a>
+      </div>
+      <div class="table-responsive">
+         <table class="table align-middle mb-0">
+            <thead><tr><th scope="col">Asset</th><th scope="col">Event</th><th scope="col">Units</th><th scope="col">Date</th></tr></thead>
+            <tbody>
+               @forelse($recentLogs ?? [] as $log)
+                  <tr>
+                     <td>
+                        @if($log->asset)
+                           <a href="{{ route('am.assets.lifecycle.show', $log->asset_id) }}">{{ $log->asset->asset_name }}</a>
+                        @else
+                           Asset no longer available
+                        @endif
+                     </td>
+                     <td>{{ \App\Models\AmAssetLog::ACTION_LABELS[$log->action_type] ?? $log->action_type }}</td>
+                     <td>{{ $log->qty }}</td>
+                     <td>{{ ($log->occurred_on ?? $log->created_at)?->format('d M Y') }}</td>
+                  </tr>
+               @empty
+                  <tr><td colspan="4" class="text-body-secondary">No lifecycle events recorded.</td></tr>
+               @endforelse
+            </tbody>
+         </table>
+      </div>
+   </section>
 </section>
 @endsection

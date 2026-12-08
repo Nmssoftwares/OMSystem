@@ -7,7 +7,7 @@ function mountAmTableControls(dataTable, { excelColumns, pdfUrl, formatExcelCell
         buttons: [{
             extend: 'excelHtml5',
             text: '<i class="bi bi-file-earmark-excel text-success me-1" aria-hidden="true"></i>Excel',
-            titleAttr: 'Export to Excel',
+            titleAttr: 'Export this page to Excel',
             exportOptions: {
                 columns: excelColumns,
                 format: { body: formatExcelCell }
@@ -16,7 +16,13 @@ function mountAmTableControls(dataTable, { excelColumns, pdfUrl, formatExcelCell
             text: '<i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>PDF',
             titleAttr: 'Export to PDF',
             action: function() {
-                window.location.href = pdfUrl;
+                const reportUrl = new URL(pdfUrl, window.location.href);
+                toolbar.querySelectorAll('[data-am-report-filter]').forEach(filter => {
+                    if (filter.value !== '') {
+                        reportUrl.searchParams.set(filter.dataset.amReportFilter, filter.value);
+                    }
+                });
+                window.location.href = reportUrl.href;
             }
         }]
     });

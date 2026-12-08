@@ -15,6 +15,7 @@ class AssetLogController extends Controller
     public function index(Request $request)
     {
         $data['title'] = 'AM - Asset Audit Logs';
+
         return view('am.logs', $data);
     }
 
@@ -24,13 +25,13 @@ class AssetLogController extends Controller
         $actionFilter = $request->input('action_type');
 
         $query = AmAssetLog::with([
-            'asset:id,asset_name,asset_code',
+            'asset:id,asset_name,asset_code,serial_number',
             'user:id,first_name,last_name,employee_code',
             'project:id,project_name',
             'performer:id,first_name,last_name',
         ])
             ->where('company_id', $companyId)
-            ->when(!empty($actionFilter), function ($q) use ($actionFilter) {
+            ->when(! empty($actionFilter), function ($q) use ($actionFilter) {
                 $q->where('action_type', $actionFilter);
             });
 
@@ -38,41 +39,48 @@ class AssetLogController extends Controller
             ->addIndexColumn()
             ->addColumn('asset_col', function ($row) {
                 $code = $row->asset && $row->asset->asset_code
-                    ? '<span class="badge bg-light text-dark border me-1">' . e($row->asset->asset_code) . '</span>'
+                    ? '<span class="badge bg-light text-dark border me-1">'.e($row->asset->asset_code).'</span>'
                     : '';
-                return '<div class="fw-bold text-dark">' . $code . e($row->asset->asset_name ?? 'N/A') . '</div>';
+                if (! $row->asset) {
+                    return 'Asset no longer available';
+                }
+                $serial = $row->asset->serial_number ? ' ? '.$row->asset->serial_number : '';
+
+                return '<a class="fw-semibold" href="'.e(route('am.assets.lifecycle.show', $row->asset_id)).'">'.$code.e($row->asset->asset_name.$serial).'</a>';
             })
             ->addColumn('action_badge', function ($row) {
                 $badge = match ($row->action_type) {
                     AmAssetLog::ACTION_STOCK_IN => 'success',
-                    AmAssetLog::ACTION_ISSUE    => 'primary',
-                    AmAssetLog::ACTION_RETURN   => 'info text-dark',
-                    AmAssetLog::ACTION_DAMAGE   => 'warning text-dark',
-                    AmAssetLog::ACTION_LOSS     => 'danger',
+                    AmAssetLog::ACTION_ISSUE => 'primary',
+                    AmAssetLog::ACTION_RETURN => 'info text-dark',
+                    AmAssetLog::ACTION_DAMAGE => 'warning text-dark',
+                    AmAssetLog::ACTION_LOSS => 'danger',
                     AmAssetLog::ACTION_TRANSFER => 'secondary',
-                    default                     => 'dark',
+                    default => 'dark',
                 };
-                return '<span class="badge bg-' . e($badge) . '">' . e(strtoupper(str_replace('_', ' ', (string) $row->action_type))) . '</span>';
+
+                return '<span class="badge bg-'.e($badge).'">'.e(AmAssetLog::ACTION_LABELS[$row->action_type] ?? $row->action_type).'</span>';
             })
             ->addColumn('qty_col', function ($row) {
-                return '<span class="fw-bold text-dark">' . (int) $row->qty . '</span>';
+                return '<span class="fw-bold text-dark">'.(int) $row->qty.'</span>';
             })
             ->addColumn('holder_col', function ($row) {
-                if (!$row->user) {
+                if (! $row->user) {
                     return '<span class="text-muted">-</span>';
                 }
-                return e(trim(($row->user->first_name ?? '') . ' ' . ($row->user->last_name ?? '')));
+
+                return e(trim(($row->user->first_name ?? '').' '.($row->user->last_name ?? '')));
             })
             ->addColumn('project_col', function ($row) {
                 return $row->project ? e($row->project->project_name) : '<span class="text-muted">-</span>';
             })
             ->addColumn('performed_by_col', function ($row) {
                 return $row->performer
-                    ? e(trim(($row->performer->first_name ?? '') . ' ' . ($row->performer->last_name ?? '')))
+                    ? e(trim(($row->performer->first_name ?? '').' '.($row->performer->last_name ?? '')))
                     : 'System';
             })
             ->addColumn('date_col', function ($row) {
-                return $row->created_at ? $row->created_at->format('d-M-Y h:i A') : '-';
+                return $row->occurred_on?->format('d-M-Y') ?? $row->created_at?->format('d-M-Y h:i A') ?? '-';
             })
             ->rawColumns(['asset_col', 'action_badge', 'qty_col', 'holder_col', 'project_col'])
             ->make(true);
@@ -82,23 +90,25 @@ class AssetLogController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $logs = AmAssetLog::with([
-            'asset:id,asset_name,asset_code',
+            'asset:id,asset_name,asset_code,serial_number',
             'user:id,first_name,last_name',
             'project:id,project_name',
             'performer:id,first_name,last_name',
         ])
             ->where('company_id', $companyId)
+            ->when($request->filled('asset_id'), fn ($query) => $query->where('asset_id', $request->integer('asset_id')))
+            ->when($request->filled('action_type'), fn ($query) => $query->where('action_type', $request->string('action_type')->toString()))
             ->latest('id')
             ->get();
 
         $company = Company::find($companyId);
 
         $pdf = Pdf::loadView('am.pdf.logs', [
-            'logs'         => $logs,
+            'logs' => $logs,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ])->setPaper('a4', 'landscape');
 
-        return $pdf->download('AM_Logs_' . date('Ymd_His') . '.pdf');
+        return $pdf->download('AM_Logs_'.date('Ymd_His').'.pdf');
     }
 }
