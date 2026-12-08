@@ -63,40 +63,46 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
         </div>
 
         <div class="row g-2 text-center">
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-success-subtle bg-opacity-25">
                     <div class="small text-muted">Available</div>
                     <div class="fs-5 fw-bold text-success">{{ number_format($asset->status ? (int) $asset->available_qty : 0) }}</div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-primary-subtle bg-opacity-25">
                     <div class="small text-muted">Issued (In Hand)</div>
                     <div class="fs-5 fw-bold text-primary">{{ number_format((int) $asset->issued_qty) }}</div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-warning-subtle bg-opacity-25">
                     <div class="small text-muted">Needs Repair</div>
                     <div class="fs-5 fw-bold text-dark">{{ number_format((int) $asset->needs_repair_qty) }}</div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-danger-subtle bg-opacity-25">
                     <div class="small text-muted">Damaged</div>
                     <div class="fs-5 fw-bold text-danger">{{ number_format((int) $asset->damaged_qty) }}</div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-light">
                     <div class="small text-muted">Under Repair</div>
                     <div class="fs-5 fw-bold text-dark">{{ number_format((int) $asset->in_repair_qty) }}</div>
                 </div>
             </div>
-            <div class="col-6 col-md-4 col-xl-2">
+            <div class="col-6 col-md-4 col-xl">
                 <div class="p-2 rounded border bg-light">
                     <div class="small text-muted">Scrapped</div>
                     <div class="fs-5 fw-bold text-secondary">{{ number_format((int) $asset->scrapped_qty) }}</div>
+                </div>
+            </div>
+            <div class="col-6 col-md-4 col-xl">
+                <div class="p-2 rounded border bg-secondary-subtle bg-opacity-25">
+                    <div class="small text-muted">Lost</div>
+                    <div class="fs-5 fw-bold text-dark">{{ number_format((int) ($totalLostQty ?? 0)) }}</div>
                 </div>
             </div>
         </div>

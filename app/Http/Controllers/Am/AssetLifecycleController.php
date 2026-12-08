@@ -39,12 +39,17 @@ class AssetLifecycleController extends Controller
             ->where('type', AmAssetTransaction::Repair)
             ->sum('repair_cost');
 
+        $totalLostQty = (int) $asset->logs()
+            ->where('action_type', AmAssetLog::ACTION_LOSS)
+            ->sum('qty');
+
         return view('am.asset-lifecycle', [
             'title' => 'AM - Asset Lifecycle',
             'asset' => $asset,
             'stockSources' => self::StockSources,
             'totalPurchaseSpend' => $totalPurchaseSpend,
             'totalRepairSpend' => $totalRepairSpend,
+            'totalLostQty' => $totalLostQty,
             'transactions' => $asset->transactions()->latest('opened_on')->latest('id')->paginate(15, ['*'], 'transactions'),
             'history' => $asset->logs()->with(['user', 'project', 'performer'])->latest('id')->paginate(15, ['*'], 'history'),
             'holders' => $asset->assignments()
@@ -59,6 +64,10 @@ class AssetLifecycleController extends Controller
     {
         $companyId = $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
+
+        $totalLostQty = (int) $asset->logs()
+            ->where('action_type', AmAssetLog::ACTION_LOSS)
+            ->sum('qty');
 
         $openRepairs = $asset->transactions()
             ->where('type', AmAssetTransaction::Repair)
@@ -93,6 +102,7 @@ class AssetLifecycleController extends Controller
                 'damaged_qty' => (int) $asset->damaged_qty,
                 'in_repair_qty' => (int) $asset->in_repair_qty,
                 'scrapped_qty' => (int) $asset->scrapped_qty,
+                'lost_qty' => $totalLostQty,
             ],
             'open_repairs' => $openRepairs,
         ]);
