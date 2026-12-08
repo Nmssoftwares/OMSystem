@@ -107,10 +107,16 @@ class AssetController extends Controller
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
+                $html .= '<a href="' . e(route('am.logs.index', ['asset_id' => $row->id])) . '" '
+                    . 'class="btn btn-sm btn-outline-secondary rounded-circle" '
+                    . 'title="View History" aria-label="View History" '
+                    . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-clock-history fs-6" aria-hidden="true"></i></a>';
+
                 if ($row->trashed()) {
                     $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
                         . 'class="btn btn-sm btn-outline-dark rounded-circle" '
-                        . 'title="Full Lifecycle History" aria-label="Full Lifecycle History" '
+                        . 'title="Full Lifecycle Page" aria-label="Full Lifecycle Page" '
                         . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                         . '<i class="bi bi-box-arrow-up-right fs-6" aria-hidden="true"></i></a>';
                     $html .= '</div>';
@@ -212,7 +218,7 @@ class AssetController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $qty = (int)$validated['total_qty'];
+        $qty = (int) $validated['total_qty'];
         if (! empty($validated['serial_number']) && $qty > 1) {
             throw ValidationException::withMessages([
                 'total_qty' => 'A machine with a serial number can only have 1 unit. Leave serial number blank to add multiple units.',

@@ -51,7 +51,6 @@ class AssetLifecycleController extends Controller
             'totalRepairSpend' => $totalRepairSpend,
             'totalLostQty' => $totalLostQty,
             'transactions' => $asset->transactions()->latest('opened_on')->latest('id')->paginate(15, ['*'], 'transactions'),
-            'history' => $asset->logs()->with(['user', 'project', 'performer'])->latest('id')->paginate(15, ['*'], 'history'),
             'holders' => $asset->assignments()
                 ->whereIn('status', [AmAssetAssignment::STATUS_ISSUED, AmAssetAssignment::STATUS_PARTIAL])
                 ->with(['user', 'project'])

@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Am\AssetAssignmentController;
 use App\Http\Controllers\Am\AssetController;
+use App\Http\Controllers\Am\AssetHistoryController;
 use App\Http\Controllers\Am\AssetLifecycleController;
 use App\Http\Controllers\Am\AssetLogController;
 use App\Http\Controllers\Am\DashboardController;
@@ -34,6 +35,13 @@ Route::controller(AssetLifecycleController::class)->prefix('assets/{id}/lifecycl
     Route::post('/repairs', 'sendForRepair')->name('repairs.store');
     Route::post('/repairs/{repair}/receive', 'receiveFromRepair')->name('repairs.receive');
     Route::post('/scrap', 'scrap')->name('scrap.store');
+});
+
+// 3b. Selected Asset History Routes
+Route::controller(AssetHistoryController::class)->prefix('assets/{id}/history')->name('assets.history.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/datatable', 'datatable')->name('datatable');
+    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });
 
 // 4. Issue, Return, Damage / Loss, Transfer & Void Routes

@@ -25,6 +25,9 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
             </div>
         </div>
         <div class="d-flex flex-wrap gap-2">
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.index', ['asset_id' => $asset->id]) }}">
+                <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Full History
+            </a>
             <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.export.pdf', ['asset_id' => $asset->id]) }}">
                 <i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>History PDF
             </a>
@@ -355,7 +358,7 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
     </section>
 
     <!-- 4. Current Holders -->
-    <section class="card-soft p-3 mb-3">
+    <section class="card-soft p-3">
         <h2 class="h6 fw-bold mb-3">Current Holders (With Workers / Sites)</h2>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
@@ -392,49 +395,6 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
         </div>
         <div class="mt-2">
             {{ $holders->withQueryString()->links('pagination::bootstrap-5') }}
-        </div>
-    </section>
-
-    <!-- 5. Lifecycle Audit History -->
-    <section class="card-soft p-3">
-        <h2 class="h6 fw-bold mb-3">Complete Lifecycle History</h2>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr>
-                        <th>Date</th>
-                        <th>Action</th>
-                        <th class="text-center">Units</th>
-                        <th>Worker / Site</th>
-                        <th>By</th>
-                        <th>Notes</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    @forelse($history as $log)
-                    <tr>
-                        <td>{{ ($log->occurred_on ?? $log->created_at)?->format('d-M-Y') }}</td>
-                        <td><span class="badge bg-light text-dark border">{{ \App\Models\AmAssetLog::ACTION_LABELS[$log->action_type] ?? $log->action_type }}</span></td>
-                        <td class="text-center fw-bold">{{ $log->qty }}</td>
-                        <td>
-                            {{ trim(($log->user->first_name ?? '').' '.($log->user->last_name ?? '')) ?: '-' }}
-                            @if(!empty($log->project->project_name))
-                            <small class="d-block text-muted">{{ $log->project->project_name }}</small>
-                            @endif
-                        </td>
-                        <td>{{ trim(($log->performer->first_name ?? '').' '.($log->performer->last_name ?? '')) ?: '-' }}</td>
-                        <td>{{ $log->condition_note ?: '-' }}</td>
-                    </tr>
-                    @empty
-                    <tr>
-                        <td colspan="6" class="text-center text-muted py-3">No lifecycle history found.</td>
-                    </tr>
-                    @endforelse
-                </tbody>
-            </table>
-        </div>
-        <div class="mt-2">
-            {{ $history->withQueryString()->links('pagination::bootstrap-5') }}
         </div>
     </section>
 
