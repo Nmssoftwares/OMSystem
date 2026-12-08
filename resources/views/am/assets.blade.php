@@ -272,7 +272,7 @@
 <script>
     let assetsTable;
 
-    $(document).ready(function() {
+    jQuery(function($) {
         function syncSerializedInitialQty() {
             const hasSerial = $.trim($('#am-add-serial-number').val()) !== '';
             const qtyInput = $('#am-add-total-qty');

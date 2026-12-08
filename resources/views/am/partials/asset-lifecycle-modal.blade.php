@@ -11,7 +11,7 @@
                 </div>
                 <div class="d-flex align-items-center gap-2">
                     <a href="#" id="am-lc-full-page-link" class="btn btn-sm btn-outline-secondary">
-                        Full Page
+                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Full Page
                     </a>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -19,60 +19,66 @@
 
             <div class="modal-body">
                 <!-- Live Stock Summary -->
-                <div class="row g-2 text-center mb-3">
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Available</div>
-                            <div class="fw-bold text-success" id="am-lc-available">0</div>
-                        </div>
+                <div class="p-3 rounded border bg-light mb-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                        <span class="small fw-bold text-uppercase text-muted">Current Stock Position</span>
+                        <small class="text-muted">Live stock counts for this asset</small>
                     </div>
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Issued</div>
-                            <div class="fw-bold text-primary" id="am-lc-issued">0</div>
+                    <div class="row g-2 text-center">
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Available</div>
+                                <div class="fw-bold text-success fs-6" id="am-lc-available">0</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Needs Repair</div>
-                            <div class="fw-bold text-dark" id="am-lc-needs-repair">0</div>
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Issued</div>
+                                <div class="fw-bold text-primary fs-6" id="am-lc-issued">0</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Damaged</div>
-                            <div class="fw-bold text-danger" id="am-lc-damaged">0</div>
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Needs Repair</div>
+                                <div class="fw-bold text-dark fs-6" id="am-lc-needs-repair">0</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Under Repair</div>
-                            <div class="fw-bold text-dark" id="am-lc-in-repair">0</div>
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Damaged</div>
+                                <div class="fw-bold text-danger fs-6" id="am-lc-damaged">0</div>
+                            </div>
                         </div>
-                    </div>
-                    <div class="col-4 col-md-2">
-                        <div class="p-2 rounded border bg-light">
-                            <div class="small text-muted">Scrapped</div>
-                            <div class="fw-bold text-secondary" id="am-lc-scrapped">0</div>
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Under Repair</div>
+                                <div class="fw-bold text-dark fs-6" id="am-lc-in-repair">0</div>
+                            </div>
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <div class="p-2 rounded border bg-white">
+                                <div class="small text-muted">Scrapped</div>
+                                <div class="fw-bold text-secondary fs-6" id="am-lc-scrapped">0</div>
+                            </div>
                         </div>
                     </div>
                 </div>
 
                 <!-- 3 Simple Action Tabs -->
-                <ul class="nav nav-pills gap-2 mb-3" role="tablist">
+                <ul class="nav nav-pills gap-2 mb-3" id="am-lc-tablist" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" type="button" role="tab">
-                            1. Purchase
+                        <button class="nav-link active fw-semibold" id="am-lc-tab-purchase" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" data-am-lc-action="purchase" type="button" role="tab">
+                            <i class="bi bi-cart-plus me-1" aria-hidden="true"></i>1. Purchase
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" type="button" role="tab">
-                            2. Send for Repair
+                        <button class="nav-link fw-semibold" id="am-lc-tab-repair" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" data-am-lc-action="repair" type="button" role="tab">
+                            <i class="bi bi-wrench-adjustable me-1" aria-hidden="true"></i>2. Send for Repair
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-semibold" data-bs-toggle="pill" data-bs-target="#am-lc-pane-scrap" type="button" role="tab">
-                            3. Scrap
+                        <button class="nav-link fw-semibold" id="am-lc-tab-scrap" data-bs-toggle="pill" data-bs-target="#am-lc-pane-scrap" data-am-lc-action="scrap" type="button" role="tab">
+                            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>3. Scrap
                         </button>
                     </li>
                 </ul>
@@ -84,15 +90,15 @@
                             @csrf
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Vendor Name*</label>
-                                <input name="vendor_name" class="form-control" maxlength="150" required>
+                                <input name="vendor_name" class="form-control" maxlength="150" placeholder="e.g. Sharma Hardware" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Invoice Number*</label>
-                                <input name="invoice_number" class="form-control" maxlength="100" required>
+                                <input name="invoice_number" class="form-control" maxlength="100" placeholder="e.g. INV-104" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Vendor Contact</label>
-                                <input name="vendor_contact" class="form-control" maxlength="150">
+                                <input name="vendor_contact" class="form-control" maxlength="150" placeholder="Phone or contact">
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label small fw-semibold">Quantity*</label>
@@ -100,7 +106,7 @@
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label small fw-semibold">Unit Cost (&#8377;)*</label>
-                                <input type="number" name="unit_cost" class="form-control" min="0" step="0.01" required>
+                                <input type="number" name="unit_cost" class="form-control" min="0" step="0.01" placeholder="0.00" required>
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label small fw-semibold">Purchase Date*</label>
@@ -112,10 +118,7 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Notes</label>
-                                <input name="notes" class="form-control" maxlength="1000">
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-primary" id="am-lc-purchase-submit">Receive Stock</button>
+                                <input name="notes" class="form-control" maxlength="1000" placeholder="Optional purchase note">
                             </div>
                         </form>
                     </div>
@@ -134,11 +137,11 @@
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Repair Vendor*</label>
-                                <input name="vendor_name" class="form-control" maxlength="150" required>
+                                <input name="vendor_name" class="form-control" maxlength="150" placeholder="e.g. City Motor Works" required>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Vendor Contact</label>
-                                <input name="vendor_contact" class="form-control" maxlength="150">
+                                <input name="vendor_contact" class="form-control" maxlength="150" placeholder="Phone or contact">
                             </div>
                             <div class="col-6 col-md-4">
                                 <label class="form-label small fw-semibold">Sent Date*</label>
@@ -150,10 +153,7 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Fault / Repair Notes*</label>
-                                <input name="notes" class="form-control" maxlength="1000" required>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-warning text-dark fw-semibold" id="am-lc-repair-submit">Send to Repair</button>
+                                <input name="notes" class="form-control" maxlength="1000" placeholder="e.g. Motor fault, switch issue" required>
                             </div>
                         </form>
                     </div>
@@ -176,22 +176,56 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-semibold">Reason for Scrap*</label>
-                                <input name="notes" class="form-control" maxlength="1000" required>
-                            </div>
-                            <div class="col-12">
-                                <button type="submit" class="btn btn-outline-danger" id="am-lc-scrap-submit">Mark as Scrapped</button>
+                                <input name="notes" class="form-control" maxlength="1000" placeholder="e.g. Beyond repair, damaged" required>
                             </div>
                         </form>
                     </div>
                 </div>
             </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="am-lc-footer-submit">Receive Stock</button>
+            </div>
         </div>
     </div>
 </div>
 
+@push('scripts')
 <script>
-    $(document).ready(function() {
+    jQuery(function($) {
         let currentLifecycleAssetId = null;
+        let activeLifecycleAction = 'purchase';
+
+        const actionConfig = {
+            purchase: {
+                form: '#am-lc-purchase-form',
+                label: 'Receive Stock',
+                btnClass: 'btn btn-primary'
+            },
+            repair: {
+                form: '#am-lc-repair-form',
+                label: 'Send to Repair',
+                btnClass: 'btn btn-warning text-dark fw-semibold'
+            },
+            scrap: {
+                form: '#am-lc-scrap-form',
+                label: 'Mark as Scrapped',
+                btnClass: 'btn btn-outline-danger'
+            }
+        };
+
+        function syncFooterButton() {
+            const cfg = actionConfig[activeLifecycleAction] || actionConfig.purchase;
+            $('#am-lc-footer-submit')
+                .attr('class', cfg.btnClass)
+                .text(cfg.label);
+        }
+
+        $('#am-lc-tablist button[data-bs-toggle="pill"]').on('shown.bs.tab', function(e) {
+            activeLifecycleAction = $(e.target).data('am-lc-action') || 'purchase';
+            syncFooterButton();
+        });
 
         function populateStockBuckets(asset) {
             const buckets = [{
@@ -253,6 +287,8 @@
             $('#am-lc-purchase-form').attr('action', baseLifecycleUrl + '/purchases');
             $('#am-lc-repair-form').attr('action', baseLifecycleUrl + '/repairs');
             $('#am-lc-scrap-form').attr('action', baseLifecycleUrl + '/scrap');
+
+            syncFooterButton();
         }
 
         function loadLifecycleModal(assetId) {
@@ -263,7 +299,9 @@
                     $('#am-lifecycle-modal').modal('show');
                 }
             }).fail(function(xhr) {
-                formValidation.requestError(document.body, xhr, 'Could not load asset lifecycle details.');
+                if (typeof formValidation !== 'undefined') {
+                    formValidation.requestError(document.body, xhr, 'Could not load asset lifecycle details.');
+                }
             });
         }
 
@@ -272,13 +310,18 @@
             loadLifecycleModal($(this).data('id'));
         });
 
-        function handleLifecycleSubmit(formSelector, btnSelector) {
+        $('#am-lc-footer-submit').on('click', function() {
+            const cfg = actionConfig[activeLifecycleAction] || actionConfig.purchase;
+            $(cfg.form).trigger('submit');
+        });
+
+        function handleLifecycleSubmit(formSelector) {
             $(formSelector).on('submit', function(e) {
                 e.preventDefault();
                 const form = this;
-                if (!formValidation.validate(form)) return;
+                if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
 
-                const btn = $(btnSelector);
+                const btn = $('#am-lc-footer-submit');
                 const originalText = btn.text();
                 btn.prop('disabled', true).text('Saving...');
 
@@ -296,7 +339,7 @@
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message || 'Lifecycle updated.');
                         }
-                        if (typeof assetsTable !== 'undefined') {
+                        if (typeof assetsTable !== 'undefined' && assetsTable) {
                             assetsTable.ajax.reload(null, false);
                         }
                         if (currentLifecycleAssetId) {
@@ -305,14 +348,17 @@
                     },
                     error: function(xhr) {
                         btn.prop('disabled', false).text(originalText);
-                        formValidation.requestError(form, xhr, 'Failed to save lifecycle update.');
+                        if (typeof formValidation !== 'undefined') {
+                            formValidation.requestError(form, xhr, 'Failed to save lifecycle update.');
+                        }
                     }
                 });
             });
         }
 
-        handleLifecycleSubmit('#am-lc-purchase-form', '#am-lc-purchase-submit');
-        handleLifecycleSubmit('#am-lc-repair-form', '#am-lc-repair-submit');
-        handleLifecycleSubmit('#am-lc-scrap-form', '#am-lc-scrap-submit');
+        handleLifecycleSubmit('#am-lc-purchase-form');
+        handleLifecycleSubmit('#am-lc-repair-form');
+        handleLifecycleSubmit('#am-lc-scrap-form');
     });
 </script>
+@endpush

@@ -1,6 +1,11 @@
 @extends('am.layouts.app')
 
 @section('content')
+@php
+$activeLifecycleTab = old('expected_on') !== null || old('source') !== null && old('occurred_on') === null
+? 'repair'
+: (old('occurred_on') !== null ? 'scrap' : 'purchase');
+@endphp
 <section class="section">
     <!-- Top Page Header -->
     <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -108,17 +113,17 @@
     <div class="card-soft p-3 mb-3">
         <ul class="nav nav-pills gap-2 mb-3" id="am-lifecycle-tabs" role="tablist">
             <li class="nav-item" role="presentation">
-                <button class="nav-link active fw-semibold" id="tab-purchase-btn" data-bs-toggle="pill" data-bs-target="#pane-purchase" type="button" role="tab">
+                <button class="nav-link @if($activeLifecycleTab === 'purchase') active @endif fw-semibold" id="tab-purchase-btn" data-bs-toggle="pill" data-bs-target="#pane-purchase" type="button" role="tab">
                     <i class="bi bi-cart-plus me-1"></i>1. Record Purchase
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link fw-semibold" id="tab-repair-btn" data-bs-toggle="pill" data-bs-target="#pane-repair" type="button" role="tab">
+                <button class="nav-link @if($activeLifecycleTab === 'repair') active @endif fw-semibold" id="tab-repair-btn" data-bs-toggle="pill" data-bs-target="#pane-repair" type="button" role="tab">
                     <i class="bi bi-wrench-adjustable me-1"></i>2. Send for Repair
                 </button>
             </li>
             <li class="nav-item" role="presentation">
-                <button class="nav-link fw-semibold" id="tab-scrap-btn" data-bs-toggle="pill" data-bs-target="#pane-scrap" type="button" role="tab">
+                <button class="nav-link @if($activeLifecycleTab === 'scrap') active @endif fw-semibold" id="tab-scrap-btn" data-bs-toggle="pill" data-bs-target="#pane-scrap" type="button" role="tab">
                     <i class="bi bi-trash3 me-1"></i>3. Scrap / Dispose
                 </button>
             </li>
@@ -126,7 +131,7 @@
 
         <div class="tab-content">
             <!-- Purchase Tab -->
-            <div class="tab-pane fade show active" id="pane-purchase" role="tabpanel">
+            <div class="tab-pane fade @if($activeLifecycleTab === 'purchase') show active @endif" id="pane-purchase" role="tabpanel">
                 <form method="POST" action="{{ route('am.assets.lifecycle.purchases.store', $asset->id) }}" class="row g-3">
                     @csrf
                     <div class="col-md-4">
@@ -170,7 +175,7 @@
             </div>
 
             <!-- Send for Repair Tab -->
-            <div class="tab-pane fade" id="pane-repair" role="tabpanel">
+            <div class="tab-pane fade @if($activeLifecycleTab === 'repair') show active @endif" id="pane-repair" role="tabpanel">
                 <form method="POST" action="{{ route('am.assets.lifecycle.repairs.store', $asset->id) }}" class="row g-3">
                     @csrf
                     <div class="col-md-4">
@@ -216,7 +221,7 @@
             </div>
 
             <!-- Scrap Tab -->
-            <div class="tab-pane fade" id="pane-scrap" role="tabpanel">
+            <div class="tab-pane fade @if($activeLifecycleTab === 'scrap') show active @endif" id="pane-scrap" role="tabpanel">
                 <form method="POST" action="{{ route('am.assets.lifecycle.scrap.store', $asset->id) }}" class="row g-3">
                     @csrf
                     <div class="col-md-4">
@@ -320,7 +325,7 @@
                             <button type="button"
                                 class="btn btn-sm btn-outline-primary am-receive-repair-btn"
                                 data-action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}"
-                                data-vendor="{{ $transaction->vendor_name }}"
+                                data-vendor="{{ e($transaction->vendor_name) }}"
                                 data-opened="{{ $transaction->opened_on->toDateString() }}">
                                 Receive Return
                             </button>
@@ -482,7 +487,7 @@
 
 @section('scripts')
 <script>
-    $(document).ready(function() {
+    jQuery(function($) {
         $('.am-receive-repair-btn').on('click', function() {
             const form = $('#am-receive-repair-form');
             form.attr('action', $(this).data('action'));
