@@ -95,12 +95,17 @@ class AssetController extends Controller
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
-                    . 'class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
+                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
                     . 'data-id="' . $row->id . '" '
-                    . 'title="Lifecycle (Purchase, Repair &amp; History)" aria-label="Lifecycle" '
+                    . 'title="Quick Lifecycle (Purchase, Repair &amp; Scrap)" aria-label="Quick Lifecycle" '
                     . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></a>';
+                    . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></button>';
+
+                $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
+                    . 'class="btn btn-sm btn-outline-dark rounded-circle" '
+                    . 'title="Full Lifecycle Page (History, Holders &amp; Repairs)" aria-label="Full Lifecycle Page" '
+                    . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-box-arrow-up-right fs-6" aria-hidden="true"></i></a>';
 
                 if ((int) $row->in_repair_qty > 0) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle am-open-repair-return" '
@@ -322,9 +327,9 @@ class AssetController extends Controller
             }
 
             $serialNumber = $validated['serial_number'] ?? $lockedAsset->serial_number;
-            if ($serialNumber !== null && ($newTotalQty > 1 || ($lockedAsset->serial_number !== null && $newTotalQty !== (int)$lockedAsset->total_qty))) {
+            if ($serialNumber !== null && $newTotalQty > 1) {
                 throw ValidationException::withMessages([
-                    'total_qty' => 'Use purchase or scrap to change serialized stock.',
+                    'total_qty' => 'A machine with a serial number can have at most 1 unit.',
                 ]);
             }
 

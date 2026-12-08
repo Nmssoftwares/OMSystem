@@ -9,12 +9,7 @@
                     </h5>
                     <small class="text-muted" id="am-lc-asset-meta"></small>
                 </div>
-                <div class="d-flex align-items-center gap-2">
-                    <a href="#" id="am-lc-full-page-link" class="btn btn-sm btn-outline-secondary">
-                        <i class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></i>Full Page
-                    </a>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <div class="modal-body">
@@ -61,72 +56,6 @@
                                 <div class="fw-bold text-secondary fs-6" id="am-lc-scrapped">0</div>
                             </div>
                         </div>
-                    </div>
-                </div>
-
-                <!-- Pending Vendor Repairs (Only visible when units are at vendor) -->
-                <div id="am-lc-open-repairs-section" class="p-3 rounded border border-warning bg-warning-subtle bg-opacity-25 mb-3 d-none">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <span class="small fw-bold text-uppercase text-dark">
-                            <i class="bi bi-wrench-adjustable-circle me-1" aria-hidden="true"></i>At Vendor for Repair (Pending Return)
-                        </span>
-                        <span class="badge bg-warning text-dark" id="am-lc-open-repairs-count">0</span>
-                    </div>
-
-                    <div class="table-responsive bg-white rounded border">
-                        <table class="table table-sm table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr>
-                                    <th>Vendor</th>
-                                    <th class="text-center">Units</th>
-                                    <th>Sent Date</th>
-                                    <th>Issue / Notes</th>
-                                    <th class="text-end">Action</th>
-                                </tr>
-                            </thead>
-                            <tbody id="am-lc-open-repairs-tbody"></tbody>
-                        </table>
-                    </div>
-
-                    <!-- Inline Receive Return Form (Shown on Receive Return click) -->
-                    <div id="am-lc-receive-box" class="mt-3 p-3 rounded border bg-white d-none">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <div>
-                                <div class="fw-semibold text-dark" id="am-lc-receive-title">Receive Returned Repair</div>
-                                <small class="text-muted" id="am-lc-receive-subtitle"></small>
-                            </div>
-                            <button type="button" class="btn-close" id="am-lc-receive-close" aria-label="Close"></button>
-                        </div>
-                        <form id="am-lc-receive-form" method="POST" class="row g-2" novalidate>
-                            @csrf
-                            <div class="col-6 col-md-3">
-                                <label class="form-label small fw-semibold mb-1">Return Date*</label>
-                                <input type="date" name="closed_on" id="am-lc-receive-closed-on" class="form-control form-control-sm" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label small fw-semibold mb-1">Repair Cost (&#8377;)*</label>
-                                <input type="number" name="repair_cost" class="form-control form-control-sm" min="0" step="0.01" value="0" required>
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label small fw-semibold mb-1">Invoice No.</label>
-                                <input name="invoice_number" class="form-control form-control-sm" maxlength="100" placeholder="Optional">
-                            </div>
-                            <div class="col-6 col-md-3">
-                                <label class="form-label small fw-semibold mb-1">Result*</label>
-                                <select name="result" class="form-select form-select-sm" required>
-                                    <option value="available_qty">Repaired (Available)</option>
-                                    <option value="damaged_qty">Not Repaired (Damaged)</option>
-                                </select>
-                            </div>
-                            <div class="col-12 col-md-9">
-                                <input name="completion_notes" class="form-control form-control-sm" maxlength="1000" placeholder="Optional service / repair remarks">
-                            </div>
-                            <div class="col-12 col-md-3 d-grid">
-                                <button type="submit" class="btn btn-sm btn-success" id="am-lc-receive-submit">
-                                    <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save Return
-                                </button>
-                            </div>
-                        </form>
                     </div>
                 </div>
 
@@ -328,54 +257,7 @@
             });
         }
 
-        function renderOpenRepairs(openRepairs) {
-            const section = $('#am-lc-open-repairs-section');
-            const tbody = $('#am-lc-open-repairs-tbody');
-            const receiveBox = $('#am-lc-receive-box');
-
-            tbody.empty();
-            receiveBox.addClass('d-none');
-            $('#am-lc-receive-form')[0].reset();
-
-            if (!Array.isArray(openRepairs) || openRepairs.length === 0) {
-                section.addClass('d-none');
-                return;
-            }
-
-            $('#am-lc-open-repairs-count').text(openRepairs.length + ' open');
-            openRepairs.forEach((repair) => {
-                const tr = $('<tr>');
-
-                const vendorTd = $('<td>');
-                vendorTd.append($('<div class="fw-semibold">').text(repair.vendor_name || '-'));
-                if (repair.vendor_contact) {
-                    vendorTd.append($('<small class="text-muted">').text(repair.vendor_contact));
-                }
-
-                const qtyTd = $('<td class="text-center fw-bold">').text(repair.quantity);
-
-                const dateTd = $('<td>');
-                dateTd.append($('<div>').text(repair.opened_on_label || '-'));
-                if (repair.expected_on_label) {
-                    dateTd.append($('<small class="text-muted">').text('Due: ' + repair.expected_on_label));
-                }
-
-                const notesTd = $('<td class="small text-body-secondary">').text(repair.notes || '-');
-
-                const actionTd = $('<td class="text-end">');
-                const receiveBtn = $('<button type="button" class="btn btn-sm btn-outline-primary am-lc-open-receive">')
-                    .text('Receive Return')
-                    .data('repair', repair);
-                actionTd.append(receiveBtn);
-
-                tr.append(vendorTd, qtyTd, dateTd, notesTd, actionTd);
-                tbody.append(tr);
-            });
-
-            section.removeClass('d-none');
-        }
-
-        function renderLifecycleData(asset, openRepairs) {
+        function renderLifecycleData(asset) {
             currentLifecycleAssetId = asset.id;
             $('#am-lc-asset-name').text(asset.asset_name);
 
@@ -383,8 +265,6 @@
             if (asset.asset_code) metaParts.push('Code: ' + asset.asset_code);
             if (asset.serial_number) metaParts.push('Serial: ' + asset.serial_number);
             $('#am-lc-asset-meta').text(metaParts.join(' · '));
-
-            $('#am-lc-full-page-link').attr('href', @js(route('am.assets.lifecycle.show', ['id' => '__id__'])).replace('__id__', encodeURIComponent(asset.id)));
 
             $('#am-lc-available').text(asset.status ? Number(asset.available_qty || 0) : 0);
             $('#am-lc-issued').text(Number(asset.issued_qty || 0));
@@ -395,7 +275,6 @@
 
             $('#am-lc-purchase-qty').attr('max', asset.serial_number ? 1 : 100000);
             populateStockBuckets(asset);
-            renderOpenRepairs(openRepairs);
 
             const baseLifecycleUrl = @js(route('am.assets.lifecycle.show', ['id' => '__id__'])).replace('__id__', encodeURIComponent(asset.id));
             $('#am-lc-purchase-form').attr('action', baseLifecycleUrl + '/purchases');
@@ -409,7 +288,7 @@
             const url = @js(route('am.assets.lifecycle.data', ['id' => '__id__'])).replace('__id__', encodeURIComponent(assetId));
             $.get(url, function(response) {
                 if (response && response.asset) {
-                    renderLifecycleData(response.asset, response.open_repairs || []);
+                    renderLifecycleData(response.asset);
                     $('#am-lifecycle-modal').modal('show');
                 }
             }).fail(function(xhr) {
@@ -422,61 +301,6 @@
         $(document).on('click', '.am-open-lifecycle', function(e) {
             e.preventDefault();
             loadLifecycleModal($(this).data('id'));
-        });
-
-        $(document).on('click', '.am-lc-open-receive', function() {
-            const repair = $(this).data('repair');
-            if (!repair) return;
-
-            const form = $('#am-lc-receive-form');
-            form[0].reset();
-            form.attr('action', repair.receive_url);
-            $('#am-lc-receive-title').text('Receive Return — ' + (repair.vendor_name || 'Vendor'));
-            $('#am-lc-receive-subtitle').text(repair.quantity + ' unit(s) sent on ' + (repair.opened_on_label || '-'));
-            $('#am-lc-receive-closed-on').attr('min', repair.opened_on || '');
-            $('#am-lc-receive-box').removeClass('d-none');
-        });
-
-        $('#am-lc-receive-close').on('click', function() {
-            $('#am-lc-receive-box').addClass('d-none');
-        });
-
-        $('#am-lc-receive-form').on('submit', function(e) {
-            e.preventDefault();
-            const form = this;
-            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
-
-            const btn = $('#am-lc-receive-submit');
-            const originalHtml = btn.html();
-            btn.prop('disabled', true).text('Saving...');
-
-            $.ajax({
-                url: $(form).attr('action'),
-                type: 'POST',
-                data: $(form).serialize(),
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                success: function(response) {
-                    btn.prop('disabled', false).html(originalHtml);
-                    if (typeof showAlert === 'function') {
-                        showAlert('success', response.message || 'Repair return recorded.');
-                    }
-                    if (typeof assetsTable !== 'undefined' && assetsTable) {
-                        assetsTable.ajax.reload(null, false);
-                    }
-                    if (currentLifecycleAssetId) {
-                        loadLifecycleModal(currentLifecycleAssetId);
-                    }
-                },
-                error: function(xhr) {
-                    btn.prop('disabled', false).html(originalHtml);
-                    if (typeof formValidation !== 'undefined') {
-                        formValidation.requestError(form, xhr, 'Failed to save repair return.');
-                    }
-                }
-            });
         });
 
         $('#am-lc-footer-submit').on('click', function() {

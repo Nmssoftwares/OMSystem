@@ -374,14 +374,20 @@
 
         $(document).on('click', '.am-edit-asset', function() {
             const assetData = $(this).data();
+            const isSerialized = Boolean(assetData.serial_number);
+            const minQty = Math.max(0, Number(assetData.total_qty || 0) - Number(assetData.available_qty || 0));
+
             $('#am-edit-asset-id').val(assetData.id);
             $('#am-edit-asset-name').val(assetData.asset_name);
             $('#am-edit-asset-code').val(assetData.asset_code);
             $('#am-edit-category').val(assetData.category);
-            $('#am-edit-total-qty').val(assetData.total_qty).attr('min', Math.max(0, assetData.total_qty - assetData.available_qty));
+            $('#am-edit-total-qty')
+                .val(assetData.total_qty)
+                .attr('min', minQty)
+                .attr('max', isSerialized ? 1 : 100000)
+                .prop('readOnly', false);
             $('#am-edit-purchase-cost').val(assetData.purchase_cost);
             $('#am-edit-serial-number').val(assetData.serial_number);
-            $('#am-edit-total-qty').prop('readOnly', Boolean(assetData.serial_number));
             $('#am-edit-status').val(assetData.status);
             $('#am-edit-notes').val(assetData.notes);
             $('#am-edit-asset-modal').modal('show');
