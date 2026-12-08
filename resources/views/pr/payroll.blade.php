@@ -106,20 +106,20 @@
 </section>
 
 <!-- Settle & Mark Paid Modal -->
-<div class="modal fade" id="payPayrollModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="payPayrollModal" tabindex="-1" aria-labelledby="payPayrollModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="payPayrollForm">
                 @csrf
                 <input type="hidden" id="pay_payroll_id">
-                <div class="modal-header bg-light">
+                <div class="modal-header">
                     <div>
-                        <h5 class="modal-title fw-bold text-dark fs-6 mb-0">Settle &amp; Mark Paid</h5>
+                        <h5 class="modal-title" id="payPayrollModalTitle">Settle &amp; Mark Paid</h5>
                         <small class="text-muted" id="payStaffName"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="d-flex justify-content-between small mb-2 p-2 bg-light rounded">
                         <span>Gross Wage:</span>
                         <strong id="payGrossDisplay">&#8377;0.00</strong>
@@ -177,9 +177,9 @@
                         <h5 class="fw-bold text-success mb-0" id="payNetDisplay">&#8377;0.00</h5>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success btn-sm px-4" id="confirmPayBtn">Mark Paid</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="confirmPayBtn">Mark Paid</button>
                 </div>
             </form>
         </div>

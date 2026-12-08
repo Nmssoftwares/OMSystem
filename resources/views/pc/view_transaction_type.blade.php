@@ -64,40 +64,7 @@
     #transactionTypesTable_wrapper .dataTables_filter {
         display: none !important;
     }
-    .pc-modal.modal-content {
-        overflow: hidden;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px !important;
-    }
-    .pc-modal .modal-header,
-    .pc-modal .modal-footer {
-        padding: 8px 16px;
-        border-color: #e2e8f0;
-    }
-    .pc-modal .modal-body {
-        padding: 8px 16px !important;
-    }
-    .pc-modal .form-control,
-    .pc-modal .form-select {
-        height: 34px;
-        min-height: 34px;
-        padding: 5px 9px;
-        border-radius: 8px;
-        font-size: 0.84rem;
-    }
-    .pc-modal .form-check {
-        margin-top: 8px !important;
-        margin-bottom: 2px;
-    }
-    .pc-modal .form-check-input {
-        width: 36px !important;
-        height: 18px !important;
-    }
-    .pc-modal .btn {
-        border-radius: 8px;
-    }
-    [data-theme="dark"] .pc-slim-bar,
-    [data-theme="dark"] .pc-modal.modal-content {
+    [data-theme="dark"] .pc-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -121,28 +88,6 @@
     [data-theme="dark"] .pc-export-group .btn:hover {
         background: #334155;
         color: #ffffff;
-    }
-    [data-theme="dark"] .pc-modal .form-control,
-    [data-theme="dark"] .pc-modal .form-select {
-        border-color: #475569;
-        background: #1e293b;
-        color: #f1f5f9;
-    }
-    [data-theme="dark"] .pc-modal .modal-title,
-    [data-theme="dark"] .pc-modal .text-dark,
-    [data-theme="dark"] .pc-modal .form-check-label {
-        color: #cbd5e1 !important;
-    }
-    [data-theme="dark"] .pc-modal .text-muted {
-        color: #a6b4c6 !important;
-    }
-    [data-theme="dark"] .pc-modal .modal-header,
-    [data-theme="dark"] .pc-modal .modal-footer {
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] .pc-modal .input-floating-wrap .form-label-joint {
-        background: var(--bs-body-bg);
-        color: #cbd5e1;
     }
 </style>
 
@@ -194,11 +139,11 @@
 </section>
 
 <!-- Add Transaction Type Modal -->
-<div class="modal fade" id="addTypeModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="addTypeModal" tabindex="-1" aria-labelledby="addTypeModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content pc-modal">
-            <div class="modal-header border-bottom">
-                <h6 class="modal-title fw-bold">Add Transaction Type</h6>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title" id="addTypeModalTitle">Add Transaction Type</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addTypeForm" novalidate>
@@ -219,9 +164,9 @@
                         </label>
                     </div>
                 </div>
-                <div class="modal-footer border-top">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm px-4" id="saveTypeBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">Save</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="saveTypeBtn" style="background-color: #1d3557; color: #fff;">Save</button>
                 </div>
             </form>
         </div>
@@ -229,11 +174,11 @@
 </div>
 
 <!-- Edit Transaction Type Modal -->
-<div class="modal fade" id="editTypeModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="editTypeModal" tabindex="-1" aria-labelledby="editTypeModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content pc-modal">
-            <div class="modal-header border-bottom">
-                <h6 class="modal-title fw-bold">Edit Transaction Type</h6>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title" id="editTypeModalTitle">Edit Transaction Type</h6>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editTypeForm" novalidate>
@@ -256,9 +201,9 @@
                         </label>
                     </div>
                 </div>
-                <div class="modal-footer border-top">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm px-4" id="updateTypeBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">Update</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="updateTypeBtn" style="background-color: #1d3557; color: #fff;">Update</button>
                 </div>
             </form>
         </div>
@@ -266,20 +211,20 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteTypeModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteTypeModal" tabindex="-1" aria-labelledby="deleteTypeModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg pc-modal">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This transaction type will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteTypeModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This transaction type will be deleted permanently.</p>
                 <input type="hidden" id="delete_type_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteTypeBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTypeBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

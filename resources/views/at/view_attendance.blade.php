@@ -337,20 +337,20 @@
 </section>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteAttendanceModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteAttendanceModal" tabindex="-1" aria-labelledby="deleteAttendanceModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px;">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Delete Entry?</h5>
-                <p class="text-muted small mb-3">This attendance entry will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteAttendanceModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Delete Entry?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This attendance entry will be deleted permanently.</p>
                 <input type="hidden" id="delete_attendance_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" id="confirmDeleteAttendanceBtn" style="border-radius: 8px;">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteAttendanceBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

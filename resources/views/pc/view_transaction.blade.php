@@ -64,16 +64,7 @@
     #transactionsTable_wrapper .dataTables_filter {
         display: none !important;
     }
-    .pc-modal.modal-content {
-        overflow: hidden;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px !important;
-    }
-    .pc-modal .modal-body {
-        padding: 8px 16px !important;
-    }
-    [data-theme="dark"] .pc-slim-bar,
-    [data-theme="dark"] .pc-modal.modal-content {
+    [data-theme="dark"] .pc-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -97,12 +88,6 @@
     [data-theme="dark"] .pc-export-group .btn:hover {
         background: #334155;
         color: #ffffff;
-    }
-    [data-theme="dark"] .pc-modal .text-dark {
-        color: #cbd5e1 !important;
-    }
-    [data-theme="dark"] .pc-modal .text-muted {
-        color: #a6b4c6 !important;
     }
 </style>
 
@@ -160,20 +145,20 @@
 <!-- Floating Add Button -->
 
 <!-- Delete Modal -->
-<div class="modal fade" id="deleteTxModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteTxModal" tabindex="-1" aria-labelledby="deleteTxModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg pc-modal">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This cash entry will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteTxModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This cash entry will be deleted permanently.</p>
                 <input type="hidden" id="delete_tx_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteTxBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTxBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

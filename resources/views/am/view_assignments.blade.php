@@ -59,18 +59,18 @@
 </section>
 
 <!-- 1. Issue Asset Modal -->
-<div class="modal fade" id="issueAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="issueAssetModal" tabindex="-1" aria-labelledby="issueAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="issueAssetForm" novalidate>
                 @csrf
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold text-dark fs-6">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="issueAssetModalTitle">
                         <i class="bi bi-box-arrow-right me-1 text-primary"></i> Issue Asset to Worker / Site
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Asset / Machine*</label>
@@ -121,9 +121,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4" id="saveIssueBtn">Issue Asset</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveIssueBtn">Issue Asset</button>
                 </div>
             </form>
         </div>
@@ -131,20 +131,20 @@
 </div>
 
 <!-- 2. Return / Damage / Lost Modal -->
-<div class="modal fade" id="returnAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="returnAssetModal" tabindex="-1" aria-labelledby="returnAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="returnAssetForm" novalidate>
                 @csrf
                 <input type="hidden" id="ret_assignment_id">
-                <div class="modal-header bg-light">
+                <div class="modal-header">
                     <div>
-                        <h5 class="modal-title fw-bold text-dark fs-6 mb-0">Return / Damage / Lost Settlement</h5>
+                        <h5 class="modal-title" id="returnAssetModalTitle">Return / Damage / Lost Settlement</h5>
                         <small class="text-muted" id="retSubtitle"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="alert alert-light border small py-2 mb-3">
                         Pending Units: <strong id="retPendingQty">0</strong> unit(s)
                     </div>
@@ -171,9 +171,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success btn-sm px-4" id="confirmReturnBtn">Save Settlement</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="confirmReturnBtn">Save Settlement</button>
                 </div>
             </form>
         </div>
@@ -181,20 +181,20 @@
 </div>
 
 <!-- 3. Transfer Modal -->
-<div class="modal fade" id="transferAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="transferAssetModal" tabindex="-1" aria-labelledby="transferAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="transferAssetForm" novalidate>
                 @csrf
                 <input type="hidden" id="trf_assignment_id">
-                <div class="modal-header bg-light">
+                <div class="modal-header">
                     <div>
-                        <h5 class="modal-title fw-bold text-dark fs-6 mb-0">Transfer Asset to Worker / Site</h5>
+                        <h5 class="modal-title" id="transferAssetModalTitle">Transfer Asset to Worker / Site</h5>
                         <small class="text-muted" id="trfSubtitle"></small>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">New Worker / Mason*</label>
@@ -228,9 +228,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info text-white btn-sm px-4" id="confirmTransferBtn">Transfer</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-info text-white" id="confirmTransferBtn">Transfer</button>
                 </div>
             </form>
         </div>

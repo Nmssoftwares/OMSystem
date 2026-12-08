@@ -32,20 +32,20 @@
 </section>
 
 <!-- Add / Edit Bank Account Modal -->
-<div class="modal fade" id="bankAccountModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="bankAccountModal" tabindex="-1" aria-labelledby="bankAccountModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="bankAccountForm" novalidate>
                 @csrf
                 <input type="hidden" id="account_id" name="account_id">
                 <input type="hidden" id="form_method" value="POST">
 
-                <div class="modal-header border-bottom px-4 py-3">
-                    <h5 class="modal-title fw-bold text-dark" id="bankAccountModalTitle">Add Bank Account</h5>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="bankAccountModalTitle">Add Bank Account</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Bank Name*</label>
@@ -120,9 +120,9 @@
                     </div>
                 </div>
 
-                <div class="modal-footer border-top px-4 py-3">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm px-4" id="saveAccountBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600;">Save Account</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="saveAccountBtn" style="background-color: #334e68; color: #fff; border: none;">Save Account</button>
                 </div>
             </form>
         </div>
@@ -130,20 +130,20 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteAccountModal" tabindex="-1" aria-labelledby="deleteAccountModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This bank account will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteAccountModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This bank account will be deleted permanently.</p>
                 <input type="hidden" id="delete_account_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteAccountBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteAccountBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

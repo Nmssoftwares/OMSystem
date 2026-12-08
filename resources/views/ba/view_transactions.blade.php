@@ -75,17 +75,17 @@
 </section>
 
 <!-- Add Transaction Modal -->
-<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="addTransactionForm" novalidate>
                 @csrf
-                <div class="modal-header border-bottom px-4 py-3">
-                    <h5 class="modal-title fw-bold text-dark">Add Bank Transaction</h5>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addTransactionModalTitle">Add Bank Transaction</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Bank Account*</label>
@@ -160,9 +160,9 @@
                     </div>
                 </div>
 
-                <div class="modal-footer border-top px-4 py-3">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" style="border-radius: 6px; font-weight: 600;" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-sm px-4" id="saveTxBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600;">Save Entry</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="saveTxBtn" style="background-color: #334e68; color: #fff; border: none;">Save Entry</button>
                 </div>
             </form>
         </div>
@@ -170,20 +170,20 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteTxModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteTxModal" tabindex="-1" aria-labelledby="deleteTxModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This entry will be removed and balance adjusted.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteTxModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This entry will be removed and balance adjusted.</p>
                 <input type="hidden" id="delete_tx_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteTxBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTxBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

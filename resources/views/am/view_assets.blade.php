@@ -49,18 +49,18 @@
 </section>
 
 <!-- 1. Add Asset Modal -->
-<div class="modal fade" id="addAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="addAssetModal" tabindex="-1" aria-labelledby="addAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="addAssetForm" novalidate>
                 @csrf
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold text-dark fs-6">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addAssetModalTitle">
                         <i class="bi bi-tools me-1 text-primary"></i> Add Asset / Machine
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -119,9 +119,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4" id="saveAssetBtn">Save Asset</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveAssetBtn">Save Asset</button>
                 </div>
             </form>
         </div>
@@ -129,20 +129,20 @@
 </div>
 
 <!-- 2. Edit Asset Modal -->
-<div class="modal fade" id="editAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="editAssetModal" tabindex="-1" aria-labelledby="editAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="editAssetForm" novalidate>
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_asset_id">
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold text-dark fs-6">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editAssetModalTitle">
                         <i class="bi bi-pencil-square me-1 text-primary"></i> Edit Asset / Machine
                     </h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -201,9 +201,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4" id="updateAssetBtn">Update Asset</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="updateAssetBtn">Update Asset</button>
                 </div>
             </form>
         </div>
@@ -211,15 +211,20 @@
 </div>
 
 <!-- 3. Add Stock Modal -->
-<div class="modal fade" id="addStockModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="addStockModal" tabindex="-1" aria-labelledby="addStockModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="addStockForm" novalidate>
                 @csrf
                 <input type="hidden" id="stock_asset_id">
-                <div class="modal-body p-4">
-                    <h5 class="fw-bold text-dark mb-1">Add Stock Units</h5>
-                    <p class="text-muted small mb-3" id="stockAssetName">Asset</p>
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="addStockModalTitle">Add Stock Units</h5>
+                        <p class="text-muted small mb-0" id="stockAssetName">Asset</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label small fw-semibold">Quantity to Add*</label>
                         <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="add_stock_qty" value="1" required>
@@ -228,10 +233,10 @@
                         <label class="form-label small fw-semibold">Notes</label>
                         <input type="text" class="form-control" name="notes" id="add_stock_notes" maxlength="255" placeholder="Optional purchase/stock note">
                     </div>
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-success btn-sm px-3" id="confirmAddStockBtn">Add Stock</button>
-                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-success" id="confirmAddStockBtn">Add Stock</button>
                 </div>
             </form>
         </div>
@@ -239,20 +244,20 @@
 </div>
 
 <!-- 4. Delete Asset Modal -->
-<div class="modal fade" id="deleteAssetModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteAssetModal" tabindex="-1" aria-labelledby="deleteAssetModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This asset will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteAssetModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This asset will be deleted permanently.</p>
                 <input type="hidden" id="delete_asset_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteAssetBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteAssetBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

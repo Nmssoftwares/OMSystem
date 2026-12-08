@@ -71,16 +71,6 @@
       margin-bottom: 3px;
       display: block;
    }
-   .um-input-sm {
-      height: 34px;
-      font-size: 0.82rem;
-      border-radius: 8px;
-      border-color: #cbd5e1;
-   }
-   .um-input-sm:focus {
-      border-color: #1d3557;
-      box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
-   }
    .um-mod-group {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -230,31 +220,31 @@
 </section>
 
 <!-- 1. Change Password Modal -->
-<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
+      <div class="modal-content">
          <form id="changePasswordForm">
             @csrf
             <input type="hidden" name="user_id" id="modal_user_id">
-            <div class="modal-header bg-light py-2 px-3">
-               <h6 class="modal-title fw-bold text-dark mb-0">
+            <div class="modal-header">
+               <h6 class="modal-title" id="changePasswordModalTitle">
                   <i class="bi bi-key-fill me-1 text-success"></i>Reset Password
                </h6>
-               <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3">
+            <div class="modal-body">
                <label for="modal_password" class="um-field-label">New Password <span class="text-danger">*</span></label>
-               <div class="input-group input-group-sm">
-                  <input type="password" class="form-control um-input-sm" name="password" id="modal_password" minlength="6" placeholder="Min. 6 characters" required style="border-radius: 8px 0 0 8px;">
-                  <button type="button" class="btn btn-outline-secondary" id="toggleModalPwdBtn" title="Show/Hide" style="height: 34px; border-radius: 0 8px 8px 0; border-color: #cbd5e1;">
+               <div class="input-group">
+                  <input type="password" class="form-control" name="password" id="modal_password" minlength="6" placeholder="Min. 6 characters" required>
+                  <button type="button" class="btn btn-outline-secondary" id="toggleModalPwdBtn" title="Show/Hide" aria-label="Show or hide password">
                      <i class="bi bi-eye"></i>
                   </button>
                </div>
-               <small class="text-danger error mt-1 d-block" id="modal_password_error" style="font-size: 0.72rem;"></small>
+               <small class="text-danger error mt-1 d-block" id="modal_password_error"></small>
             </div>
-            <div class="modal-footer bg-light py-2 px-3">
-               <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-               <button type="submit" class="btn btn-success btn-sm px-3 fw-bold" id="savePasswordBtn" style="border-radius: 8px;">Update</button>
+            <div class="modal-footer">
+               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+               <button type="submit" class="btn btn-success" id="savePasswordBtn">Update</button>
             </div>
          </form>
       </div>
@@ -262,26 +252,26 @@
 </div>
 
 <!-- 2. Update Daily Wage Modal -->
-<div class="modal fade" id="updateWageModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="updateWageModal" tabindex="-1" aria-labelledby="updateWageModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
+      <div class="modal-content">
          <form id="updateWageForm">
             @csrf
             <input type="hidden" name="user_id" id="wage_user_id">
-            <div class="modal-header bg-light py-2 px-3">
-               <h6 class="modal-title fw-bold text-dark mb-0">
+            <div class="modal-header">
+               <h6 class="modal-title" id="updateWageModalTitle">
                   <i class="bi bi-currency-rupee me-1 text-warning"></i>Update Daily Wage
                </h6>
-               <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3">
+            <div class="modal-body">
                <label for="modal_current_wage" class="um-field-label">Daily Wage (₹) <span class="text-danger">*</span></label>
-               <input type="number" step="1" min="1" class="form-control form-control-sm um-input-sm" name="current_wage" id="modal_current_wage" placeholder="Enter daily wage amount" required>
-               <small class="text-danger error mt-1 d-block" id="modal_wage_error" style="font-size: 0.72rem;"></small>
+               <input type="number" step="1" min="1" class="form-control" name="current_wage" id="modal_current_wage" placeholder="Enter daily wage amount" required>
+               <small class="text-danger error mt-1 d-block" id="modal_wage_error"></small>
             </div>
-            <div class="modal-footer bg-light py-2 px-3">
-               <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-               <button type="submit" class="btn btn-warning btn-sm px-3 fw-bold text-dark" id="saveWageBtn" style="border-radius: 8px;">Update Wage</button>
+            <div class="modal-footer">
+               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+               <button type="submit" class="btn btn-warning text-dark" id="saveWageBtn">Update Wage</button>
             </div>
          </form>
       </div>
@@ -289,18 +279,18 @@
 </div>
 
 <!-- 3. Wage History Logs Modal -->
-<div class="modal fade" id="wageHistoryModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="wageHistoryModal" tabindex="-1" aria-labelledby="wageHistoryModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
-         <div class="modal-header bg-light py-2 px-3">
-            <h6 class="modal-title fw-bold text-dark mb-0">
+      <div class="modal-content">
+         <div class="modal-header">
+            <h6 class="modal-title" id="wageHistoryModalTitle">
                <i class="bi bi-clock-history me-1 text-info"></i>Daily Wage Audit Logs
             </h6>
-            <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
-         <div class="modal-body p-3" style="max-height: 70vh; overflow-y: auto;">
+         <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
             <div class="table-responsive border rounded-3">
-               <table class="table table-hover table-sm align-middle mb-0" style="font-size: 0.84rem;">
+               <table class="table table-hover table-sm align-middle mb-0">
                   <thead class="table-light">
                      <tr>
                         <th class="py-2 ps-3">Old Wage</th>
@@ -315,35 +305,35 @@
                </table>
             </div>
          </div>
-         <div class="modal-footer bg-light py-2 px-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Close</button>
+         <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
          </div>
       </div>
    </div>
 </div>
 
 <!-- 4. Manage Modules Modal -->
-<div class="modal fade" id="manageModulesModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="manageModulesModal" tabindex="-1" aria-labelledby="manageModulesModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
+      <div class="modal-content">
          <form id="manageModulesForm">
             @csrf
             <input type="hidden" name="user_id" id="module_user_id">
-            <div class="modal-header bg-light py-2 px-3">
-               <h6 class="modal-title fw-bold text-dark mb-0">
+            <div class="modal-header">
+               <h6 class="modal-title" id="manageModulesModalTitle">
                   <i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i>Manage Assigned Modules
                </h6>
-               <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-3" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
                <div id="modulesContainer" class="row g-2">
                   <!-- Dynamically Loaded Modules via AJAX -->
                </div>
-               <small class="text-danger error mt-2 d-block" id="modal_modules_error" style="font-size: 0.72rem;"></small>
+               <small class="text-danger error mt-2 d-block" id="modal_modules_error"></small>
             </div>
-            <div class="modal-footer bg-light py-2 px-3">
-               <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-               <button type="submit" class="btn btn-sm px-4 fw-bold" id="saveModulesBtn" style="background-color: #1d3557; color: #fff; border-radius: 8px;">Save Modules</button>
+            <div class="modal-footer">
+               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+               <button type="submit" class="btn" id="saveModulesBtn" style="background-color: #1d3557; color: #fff;">Save Modules</button>
             </div>
          </form>
       </div>

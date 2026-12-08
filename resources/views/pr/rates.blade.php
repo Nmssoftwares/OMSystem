@@ -84,15 +84,20 @@
 </section>
 
 <!-- 1. Edit Wage Rate Modal -->
-<div class="modal fade" id="editRateModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="editRateModal" tabindex="-1" aria-labelledby="editRateModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="editRateForm">
                 @csrf
                 @method('PUT')
-                <div class="modal-body p-4">
-                    <h5 class="fw-bold text-dark mb-1">Update Daily Wage</h5>
-                    <p class="text-muted small mb-3" id="rateStaffSubtitle">Staff Member</p>
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title" id="editRateModalTitle">Update Daily Wage</h5>
+                        <p class="text-muted small mb-0" id="rateStaffSubtitle">Staff Member</p>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
 
                     <input type="hidden" id="rate_user_id">
 
@@ -110,10 +115,10 @@
                         <label class="form-label-joint">Daily Wage Rate (₹)</label>
                     </div>
 
-                    <div class="d-flex justify-content-end gap-2">
-                        <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                        <button type="submit" class="btn btn-primary btn-sm px-3" id="saveRateBtn">Save Rate</button>
-                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveRateBtn">Save Rate</button>
                 </div>
             </form>
         </div>
@@ -121,19 +126,19 @@
 </div>
 
 <!-- 2. Daily Wage Audit Logs Modal -->
-<div class="modal fade" id="wageHistoryModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="wageHistoryModal" tabindex="-1" aria-labelledby="wageHistoryModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <div class="modal-header bg-light">
+        <div class="modal-content">
+            <div class="modal-header">
                 <div>
-                    <h5 class="modal-title fw-bold text-dark fs-6 mb-0">
+                    <h5 class="modal-title" id="wageHistoryModalTitle">
                         <i class="bi bi-clock-history me-1 text-info"></i> Daily Wage Audit Logs
                     </h5>
                     <small class="text-muted" id="wageHistoryStaffName"></small>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
                 <div class="table-responsive">
                     <table class="table table-bordered table-striped align-middle mb-0">
                         <thead>
@@ -150,8 +155,8 @@
                     </table>
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Close</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>

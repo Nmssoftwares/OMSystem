@@ -33,24 +33,24 @@
 </section>
 
 <!-- Password Reset Modal -->
-<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-         <div class="modal-header border-0 pb-0">
-            <h5 class="modal-title fw-bold text-dark"><i class="bi bi-key text-primary me-2"></i>Reset Admin Password</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      <div class="modal-content">
+         <div class="modal-header">
+            <h5 class="modal-title" id="changePasswordModalTitle"><i class="bi bi-key text-primary me-2"></i>Reset Admin Password</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
          <form id="passwordModalForm">
-            <div class="modal-body pt-3">
+            <div class="modal-body">
                <input type="hidden" id="userId">
 
                <div class="mb-3">
                   <label for="password" class="form-label fw-semibold small">New Password <span class="text-danger">*</span></label>
                   <div class="input-group">
                      <input type="password" class="form-control" id="password" name="password" placeholder="Minimum 6 characters">
-                     <span class="input-group-text toggle-modal-password bg-light" data-target="#password" style="cursor: pointer;">
-                        <i class="bi bi-eye"></i>
-                     </span>
+                     <button type="button" class="btn btn-outline-secondary toggle-modal-password" data-target="#password" aria-label="Show or hide new password">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                     </button>
                   </div>
                   <small class="text-danger error" id="password_error"></small>
                </div>
@@ -59,16 +59,16 @@
                   <label for="confirm_password" class="form-label fw-semibold small">Confirm Password <span class="text-danger">*</span></label>
                   <div class="input-group">
                      <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Re-enter new password">
-                     <span class="input-group-text toggle-modal-password bg-light" data-target="#confirm_password" style="cursor: pointer;">
-                        <i class="bi bi-eye"></i>
-                     </span>
+                     <button type="button" class="btn btn-outline-secondary toggle-modal-password" data-target="#confirm_password" aria-label="Show or hide password confirmation">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                     </button>
                   </div>
                   <small class="text-danger error" id="confirm_password_error"></small>
                </div>
             </div>
-            <div class="modal-footer border-0 pt-0">
-               <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn px-4" id="updatePasswordBtn" style="background-color: #334e68; color: #fff;">Update Password</button>
+            <div class="modal-footer">
+               <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+               <button type="submit" class="btn" id="updatePasswordBtn" style="background-color: #334e68; color: #fff;">Update Password</button>
             </div>
          </form>
       </div>
@@ -76,36 +76,36 @@
 </div>
 
 <!-- Manage Modules Modal -->
-<div class="modal fade" id="changeCompanyModule" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="changeCompanyModule" tabindex="-1" aria-labelledby="changeCompanyModuleTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-         <div class="modal-header border-bottom py-3 px-4">
+      <div class="modal-content">
+         <div class="modal-header">
             <div class="d-flex align-items-center gap-2">
                <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
                   <i class="bi bi-grid-3x3-gap fs-5"></i>
                </div>
                <div>
-                  <h5 class="modal-title fw-bold text-dark mb-0">Manage Subscribed Modules</h5>
+                  <h5 class="modal-title" id="changeCompanyModuleTitle">Manage Subscribed Modules</h5>
                   <small class="text-muted">Configure active groups and features for this company.</small>
                </div>
             </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             <input type="hidden" id="company_id">
          </div>
-         <div class="modal-body p-4" style="max-height: 70vh; overflow-y: auto;">
-            <div class="d-flex justify-content-between align-items-center mb-3">
+         <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                <span class="text-muted small">Select or toggle features:</span>
-               <div class="d-flex gap-1">
-                  <button type="button" class="btn btn-sm btn-outline-primary py-0 px-2" id="modalSelectAll">Select All</button>
-                  <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="modalDeselectAll">Deselect All</button>
+               <div class="d-flex flex-wrap gap-2">
+                  <button type="button" class="btn btn-outline-primary" id="modalSelectAll">Select All</button>
+                  <button type="button" class="btn btn-outline-secondary" id="modalDeselectAll">Deselect All</button>
                </div>
             </div>
             <div id="moduleCheckboxContainer"></div>
             <small class="text-danger error d-block mt-2" id="modules_modal_error"></small>
          </div>
-         <div class="modal-footer border-top py-2 px-4">
-            <button class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
-            <button class="btn px-4" id="saveModules" style="background-color: #334e68; color: #fff;">Save Changes</button>
+         <div class="modal-footer">
+            <button class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button class="btn" id="saveModules" style="background-color: #334e68; color: #fff;">Save Changes</button>
          </div>
       </div>
    </div>

@@ -4,6 +4,155 @@
 
 @import url("./form-focus.css");
 
+/* Bootstrap dialogs */
+.modal {
+    --dialog-padding-inline: clamp(1rem, 4vw, 1.5rem);
+    --dialog-text-size: 0.875rem;
+    --dialog-support-size: 0.8125rem;
+    --dialog-control-height: 2.625rem;
+    --dialog-control-radius: 0.5rem;
+    --bs-border-radius: var(--dialog-control-radius);
+    --bs-border-radius-sm: var(--dialog-control-radius);
+}
+
+.modal > .modal-dialog {
+    width: min(var(--dialog-width, 36rem), calc(100% - 2rem));
+    max-width: none;
+    margin-inline: auto;
+}
+
+.modal > .modal-sm {
+    --dialog-width: 24rem;
+}
+
+.modal > .modal-lg {
+    --dialog-width: 54rem;
+}
+
+.modal .modal-content {
+    border: 1px solid var(--bs-border-color);
+    border-radius: 0.875rem;
+    box-shadow: var(--bs-box-shadow-lg);
+    font-size: var(--dialog-text-size);
+    line-height: 1.5;
+}
+
+.modal .modal-header,
+.modal .modal-footer {
+    padding: 1rem var(--dialog-padding-inline);
+    background-color: var(--bs-tertiary-bg);
+    border-color: var(--bs-border-color);
+}
+
+.modal .modal-header {
+    border-top-left-radius: inherit;
+    border-top-right-radius: inherit;
+    gap: 0.75rem;
+}
+
+.modal .modal-title {
+    margin: 0;
+    color: var(--bs-emphasis-color);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+}
+
+.modal .modal-header .btn-close {
+    flex-shrink: 0;
+    margin: 0 0 0 auto;
+}
+
+.modal .modal-body {
+    padding: 1.25rem var(--dialog-padding-inline);
+    overflow-wrap: anywhere;
+}
+
+.modal .modal-body > :last-child {
+    margin-bottom: 0;
+}
+
+.modal .modal-body .row {
+    --bs-gutter-x: 1rem;
+    --bs-gutter-y: 1rem;
+}
+
+.modal .modal-body :is(.form-label, .um-field-label, .ps-field-label) {
+    margin-bottom: 0.5rem;
+    font-size: var(--dialog-text-size);
+    font-weight: 600;
+}
+
+.modal .modal-body .input-floating-wrap .form-label-joint {
+    background-color: var(--bs-modal-bg);
+    font-size: var(--dialog-support-size);
+    font-weight: 600;
+}
+
+.modal .modal-body :is(.form-control, .form-select, .input-group-text) {
+    min-height: var(--dialog-control-height);
+    font-size: var(--dialog-text-size);
+}
+
+.modal .modal-body .input-group > .btn {
+    min-width: 2.75rem;
+    min-height: var(--dialog-control-height);
+}
+
+.modal .modal-body .input-group > .invalid-feedback {
+    order: 1;
+    margin-inline: 0;
+}
+
+.modal :is(.modal-header, .modal-body) :is(small, .small, .form-text, .invalid-feedback, .error):where(:not(.form-label, .form-check-label)) {
+    font-size: var(--dialog-support-size);
+}
+
+.modal .modal-body :is(.invalid-feedback, .error) {
+    margin-top: 0.5rem;
+}
+
+.modal .modal-body .error {
+    display: block;
+}
+
+.modal .modal-body .error:empty {
+    display: none !important;
+}
+
+.modal .modal-footer {
+    gap: 0.5rem;
+    border-bottom-right-radius: inherit;
+    border-bottom-left-radius: inherit;
+}
+
+.modal .modal-footer > * {
+    margin: 0;
+}
+
+.modal :is(.modal-body, .modal-footer) .btn {
+    --bs-btn-font-size: var(--dialog-text-size);
+    --bs-btn-border-radius: var(--dialog-control-radius);
+}
+
+.modal .modal-footer .btn {
+    --bs-btn-padding-x: 1rem;
+    --bs-btn-padding-y: 0.5rem;
+    --bs-btn-font-weight: 600;
+    min-height: var(--dialog-control-height);
+}
+
+html[data-theme="dark"] .modal {
+    --bs-modal-bg: #1b2838;
+}
+
+@media (max-width: 575.98px) {
+    .modal .modal-body :is(.form-control, .form-select) {
+        font-size: 1rem;
+    }
+}
+
 :root {
     --sidebar-width: 260px;
     --header-height: 60px;

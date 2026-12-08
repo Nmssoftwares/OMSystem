@@ -35,16 +35,16 @@
 <!-- Floating Add Button -->
 
 <!-- ADD MODAL -->
-<div class="modal fade" id="addBankModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="addBankModal" tabindex="-1" aria-labelledby="addBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="addBankForm" novalidate enctype="multipart/form-data">
                 @csrf
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold text-dark fs-6"><i class="bi bi-bank me-1 text-primary"></i> Add User Bank & UPI Details</h5>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="addBankModalTitle"><i class="bi bi-bank me-1 text-primary"></i> Add User Bank & UPI Details</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -127,9 +127,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4" id="saveBankBtn">Save Details</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="saveBankBtn">Save Details</button>
                 </div>
             </form>
         </div>
@@ -137,18 +137,18 @@
 </div>
 
 <!-- EDIT MODAL (Similar Structure with prefix edit_) -->
-<div class="modal fade" id="editBankModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="editBankModal" tabindex="-1" aria-labelledby="editBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+        <div class="modal-content">
             <form id="editBankForm" novalidate enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_bank_id">
-                <div class="modal-header bg-light">
-                    <h5 class="modal-title fw-bold text-dark fs-6"><i class="bi bi-pencil-square me-1 text-primary"></i> Edit Bank & UPI Details</h5>
+                <div class="modal-header">
+                    <h5 class="modal-title" id="editBankModalTitle"><i class="bi bi-pencil-square me-1 text-primary"></i> Edit Bank & UPI Details</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body p-4">
+                <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -231,9 +231,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary btn-sm px-4" id="updateBankBtn">Update Details</button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="updateBankBtn">Update Details</button>
                 </div>
             </form>
         </div>
@@ -241,20 +241,20 @@
 </div>
 
 <!-- 3. DELETE MODAL -->
-<div class="modal fade" id="deleteBankModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteBankModal" tabindex="-1" aria-labelledby="deleteBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
-            <div class="modal-body text-center p-4">
-                <div class="text-danger mb-3">
-                    <i class="bi bi-exclamation-circle fs-1"></i>
-                </div>
-                <h5 class="fw-bold text-dark mb-1">Are you sure?</h5>
-                <p class="text-muted small mb-3">This bank record will be deleted permanently.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="deleteBankModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">This bank record will be deleted permanently.</p>
                 <input type="hidden" id="delete_bank_id">
-                <div class="d-flex justify-content-center gap-2">
-                    <button type="button" class="btn btn-secondary btn-sm px-3" data-bs-dismiss="modal">Cancel</button>
-                    <button type="button" class="btn btn-danger btn-sm px-3" id="confirmDeleteBankBtn">Yes, Delete</button>
-                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBankBtn">Yes, Delete</button>
             </div>
         </div>
     </div>

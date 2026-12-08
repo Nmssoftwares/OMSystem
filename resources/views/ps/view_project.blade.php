@@ -90,23 +90,6 @@
         background: #334155;
         color: #ffffff;
     }
-    [data-theme="dark"] #deleteProjectModal .modal-content {
-        background: var(--bs-body-bg);
-        color: #e2e8f0;
-    }
-    [data-theme="dark"] #deleteProjectModal .modal-title {
-        color: #f1f5f9 !important;
-    }
-    [data-theme="dark"] #deleteProjectModal .modal-header,
-    [data-theme="dark"] #deleteProjectModal .modal-footer {
-        border-color: rgba(255, 255, 255, 0.12);
-    }
-    [data-theme="dark"] #deleteProjectModal .modal-body p {
-        color: #cbd5e1 !important;
-    }
-    [data-theme="dark"] #deleteProjectModal .btn-close {
-        filter: invert(1) grayscale(100%) brightness(200%);
-    }
 </style>
 
 <section class="section">
@@ -167,22 +150,22 @@
 </section>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 14px; overflow: hidden;">
-            <div class="modal-header py-2 px-3">
-                <h6 class="modal-title fw-bold text-dark mb-0">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title" id="deleteProjectModalTitle">
                     <i class="bi bi-exclamation-circle-fill text-danger me-1"></i>Delete Project?
                 </h6>
-                <button type="button" class="btn-close btn-sm" data-bs-dismiss="modal" aria-label="Close"></button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body py-2 px-3">
+            <div class="modal-body">
                 <p class="text-muted small mb-0">This project will be deleted permanently.</p>
                 <input type="hidden" id="delete_project_id">
             </div>
-            <div class="modal-footer py-2 px-3">
-                <button type="button" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" data-bs-dismiss="modal" style="border-radius: 8px;">Cancel</button>
-                <button type="button" class="btn btn-danger btn-sm px-3 fw-semibold" id="confirmDeleteBtn" style="border-radius: 8px;">Yes, Delete</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
             </div>
         </div>
     </div>
