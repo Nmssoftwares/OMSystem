@@ -1,263 +1,302 @@
 @extends('ps.layouts.app')
 
-@section('content')
+@section('styles')
 <style>
-   .ps-kpi-strip {
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
+   .ps-dashboard {
+      display: grid;
+      gap: 1rem;
+   }
+
+   .ps-dashboard-header,
+   .ps-dashboard-metric,
+   .ps-dashboard-recent {
+      background: var(--bs-body-bg);
+      border: 1px solid var(--bs-border-color-translucent);
       border-radius: 14px;
-      padding: 10px 16px;
    }
-   .ps-kpi-items {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 10px 20px;
+
+   .ps-dashboard-header,
+   .ps-dashboard-recent-header {
+      padding: 1rem clamp(1rem, 2vw, 1.5rem);
    }
-   .ps-kpi-item {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      padding-right: 18px;
-      border-right: 1px solid #e2e8f0;
+
+   .ps-dashboard h1 {
+      font-size: clamp(1.25rem, 2vw, 1.625rem);
+      font-weight: 700;
    }
-   .ps-kpi-item:last-child {
-      border-right: none;
-      padding-right: 0;
+
+   .ps-dashboard h2 {
+      font-size: 1rem;
+      font-weight: 700;
    }
-   .ps-kpi-icon {
-      width: 34px;
-      height: 34px;
-      border-radius: 9px;
+
+   .ps-dashboard-action {
+      min-height: 40px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
-      flex-shrink: 0;
-   }
-   .ps-kpi-val {
-      font-size: 1.15rem;
-      font-weight: 800;
-      color: #0f172a;
-      line-height: 1.1;
-   }
-   .ps-kpi-lbl {
-      font-size: 0.7rem;
-      font-weight: 600;
-      color: #64748b;
-      text-transform: uppercase;
-      letter-spacing: 0.25px;
+      gap: 0.375rem;
    }
 
-   /* Edge-to-Edge Table Card */
-   .ps-table-card {
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 14px;
-      overflow: hidden;
-      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+   .ps-dashboard .view-page-action {
+      min-height: 40px;
+      padding-inline: 1rem;
+      font-size: 0.875rem;
    }
-   .ps-table-head-bar {
-      padding: 11px 16px;
-      border-bottom: 1px solid #e2e8f0;
+
+   .ps-dashboard-action:focus-visible {
+      outline: 2px solid var(--bs-primary-text-emphasis);
+      outline-offset: 2px;
+   }
+
+   .ps-dashboard-metrics {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.75rem;
+   }
+
+   .ps-dashboard-metric {
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 10px;
-   }
-   .ps-table thead th {
-      background-color: #f8fafc;
-      font-size: 0.72rem;
-      text-transform: uppercase;
-      letter-spacing: 0.4px;
-      color: #64748b;
-      padding: 11px 14px;
-      border-bottom: 1px solid #e2e8f0;
-      white-space: nowrap;
-   }
-   .ps-table tbody td {
-      padding: 11px 14px;
-      font-size: 0.85rem;
-      border-bottom: 1px solid #f1f5f9;
-   }
-   .ps-table tbody tr:last-child td {
-      border-bottom: none;
-   }
-   .ps-table tbody tr:hover {
-      background-color: #f8fafc;
+      align-items: flex-start;
+      gap: 0.75rem;
+      padding: clamp(0.75rem, 2vw, 1.25rem);
    }
 
-   @media (max-width: 767.98px) {
-      .ps-kpi-item {
-         border-right: none;
-         padding-right: 0;
+   .ps-dashboard-metric-icon {
+      display: grid;
+      width: 2.25rem;
+      height: 2.25rem;
+      flex: none;
+      place-items: center;
+      border-radius: 0.625rem;
+   }
+
+   .ps-dashboard-metric dt {
+      color: var(--bs-secondary-color);
+      font-size: 0.8125rem;
+      font-weight: 600;
+   }
+
+   .ps-dashboard-metric dd {
+      margin: 0;
+      color: var(--bs-emphasis-color);
+      font-size: 1.625rem;
+      font-weight: 700;
+      line-height: 1.2;
+      font-variant-numeric: tabular-nums;
+   }
+
+   .ps-dashboard-recent {
+      min-width: 0;
+      overflow: hidden;
+   }
+
+   .ps-dashboard-recent-header {
+      border-bottom: 1px solid var(--bs-border-color-translucent);
+   }
+
+   .ps-dashboard-table th,
+   .ps-dashboard-table td {
+      padding: 0.875rem clamp(0.75rem, 1.5vw, 1.25rem);
+      overflow-wrap: anywhere;
+   }
+
+   .ps-dashboard-table thead th {
+      background: var(--bs-tertiary-bg);
+      color: var(--bs-secondary-color);
+      font-size: 0.8125rem;
+      font-weight: 600;
+   }
+
+   .ps-dashboard-table tbody {
+      font-size: 0.875rem;
+   }
+
+   .ps-dashboard-table tbody tr:last-child > * {
+      border-bottom: 0;
+   }
+
+   .ps-dashboard-table .badge {
+      white-space: normal;
+      text-align: start;
+   }
+
+   .ps-dashboard-field-label {
+      display: none;
+      color: var(--bs-secondary-color);
+      font-size: 0.75rem;
+      font-weight: 600;
+   }
+
+   .ps-dashboard-empty {
+      padding: 2.5rem 1rem;
+      text-align: center;
+   }
+
+   @media (min-width: 768px) {
+      .ps-dashboard-metrics {
+         grid-template-columns: repeat(4, minmax(0, 1fr));
       }
    }
 
-   /* Dark Mode Support */
-   [data-theme="dark"] .ps-kpi-strip,
-   [data-theme="dark"] .ps-table-card {
-      background: var(--bs-body-bg) !important;
-      border-color: rgba(255, 255, 255, 0.14);
-   }
-   [data-theme="dark"] .ps-kpi-item {
-      border-right-color: rgba(255, 255, 255, 0.12);
-   }
-   [data-theme="dark"] .ps-kpi-val {
-      color: #f8fafc;
-   }
-   [data-theme="dark"] .ps-table-head-bar {
-      border-bottom-color: rgba(255, 255, 255, 0.12);
-   }
-   [data-theme="dark"] .ps-table thead th {
-      background-color: rgba(255, 255, 255, 0.04);
-      color: #cbd5e1;
-      border-color: rgba(255, 255, 255, 0.12);
-   }
-   [data-theme="dark"] .ps-table tbody td {
-      border-color: rgba(255, 255, 255, 0.08);
+   @media (max-width: 767.98px) {
+      .ps-dashboard-table,
+      .ps-dashboard-table tbody {
+         display: block;
+      }
+
+      .ps-dashboard-table thead {
+         position: absolute;
+         width: 1px;
+         height: 1px;
+         clip-path: inset(50%);
+         overflow: hidden;
+         white-space: nowrap;
+      }
+
+      .ps-dashboard-table tbody tr {
+         display: grid;
+         grid-template-columns: repeat(2, minmax(0, 1fr));
+         gap: 0.75rem;
+         padding: 1rem;
+         border-bottom: 1px solid var(--bs-border-color-translucent);
+      }
+
+      .ps-dashboard-table tbody tr:last-child {
+         border-bottom: 0;
+      }
+
+      .ps-dashboard-table tbody tr > * {
+         padding: 0;
+         border: 0;
+      }
+
+      .ps-dashboard-table tbody tr > :first-child {
+         grid-column: 1 / -1;
+      }
+
+      .ps-dashboard-field-label {
+         display: block;
+         margin-bottom: 0.125rem;
+      }
    }
 </style>
+@endsection
 
+@section('content')
 @php
    $total = (int) ($totalProjects ?? 0);
    $active = (int) ($activeProjects ?? 0);
    $inactive = (int) ($inactiveProjects ?? 0);
-   $types = (int) ($totalTypes ?? 0);
    $activeRate = $total > 0 ? round(($active / $total) * 100) : 0;
 @endphp
 
-<section class="section">
-   <!-- Row 1: Single Compact KPI Strip -->
-   <div class="ps-kpi-strip mb-3 d-flex flex-wrap justify-content-between align-items-center gap-3">
-      <div class="ps-kpi-items">
-         <div class="ps-kpi-item">
-            <div class="ps-kpi-icon" style="background: #e0e7ff; color: #1d3557;">
-               <i class="bi bi-building-fill"></i>
-            </div>
-            <div>
-               <div class="ps-kpi-val">{{ $total }}</div>
-               <div class="ps-kpi-lbl">Total Projects</div>
-            </div>
-         </div>
+<div class="ps-dashboard">
+   <header class="view-page-header ps-dashboard-header d-flex flex-wrap justify-content-between align-items-center gap-3">
+      <h1 class="mb-0">Projects Dashboard</h1>
+      <a href="{{ route('ps.projects.create') }}" class="btn view-page-action ps-dashboard-action">
+         <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Project
+      </a>
+   </header>
 
-         <div class="ps-kpi-item">
-            <div class="ps-kpi-icon" style="background: #dcfce7; color: #16a34a;">
-               <i class="bi bi-geo-alt-fill"></i>
-            </div>
-            <div>
-               <div class="ps-kpi-val">{{ $active }}</div>
-               <div class="ps-kpi-lbl">Active Sites</div>
-            </div>
-         </div>
-
-         <div class="ps-kpi-item">
-            <div class="ps-kpi-icon" style="background: #f1f5f9; color: #64748b;">
-               <i class="bi bi-check2-circle"></i>
-            </div>
-            <div>
-               <div class="ps-kpi-val">{{ $inactive }}</div>
-               <div class="ps-kpi-lbl">Completed / Inactive</div>
-            </div>
-         </div>
-
-         <div class="ps-kpi-item">
-            <div class="ps-kpi-icon" style="background: #e0f2fe; color: #0284c7;">
-               <i class="bi bi-tags-fill"></i>
-            </div>
-            <div>
-               <div class="ps-kpi-val">{{ $types }}</div>
-               <div class="ps-kpi-lbl">Project Types</div>
-            </div>
-         </div>
+   <section class="ps-dashboard-metrics" aria-label="Project summary">
+      <div class="ps-dashboard-metric">
+         <span class="ps-dashboard-metric-icon bg-primary-subtle text-primary-emphasis" aria-hidden="true"><i class="bi bi-buildings"></i></span>
+         <dl class="mb-0">
+            <dt>Total Projects</dt>
+            <dd>{{ $total }}</dd>
+         </dl>
       </div>
-
-      <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-1" style="font-size: 0.74rem; font-weight: 700;">
-         <i class="bi bi-activity me-1"></i>Active: {{ $activeRate }}%
-      </span>
-   </div>
-
-   <!-- Row 2: Edge-to-Edge Recent Projects Card -->
-   <div class="ps-table-card">
-      <div class="ps-table-head-bar">
-         <div class="d-flex align-items-center gap-2">
-            <h6 class="fw-bold text-dark mb-0" style="font-size: 0.95rem;">
-               <i class="bi bi-kanban-fill text-primary me-1"></i>Recent Projects / Sites
-            </h6>
-         </div>
-         <div class="d-flex flex-wrap align-items-center gap-2">
-            <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-               <i class="bi bi-list-ul me-1"></i>View All
-            </a>
-         </div>
+      <div class="ps-dashboard-metric">
+         <span class="ps-dashboard-metric-icon bg-success-subtle text-success-emphasis" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+         <dl class="mb-0">
+            <dt>Active Sites</dt>
+            <dd>{{ $active }}</dd>
+         </dl>
       </div>
-
-      <div class="table-responsive">
-         <table class="table table-hover align-middle mb-0 ps-table">
-            <thead>
-               <tr>
-                  <th>Project / Site</th>
-                  <th>Type</th>
-                  <th>Client / Owner</th>
-                  <th>Timeline</th>
-                  <th class="text-center">Status</th>
-               </tr>
-            </thead>
-            <tbody>
-               @forelse($recentProjects ?? [] as $project)
-               <tr>
-                  <td>
-                     <div class="fw-bold text-dark">{{ $project->project_name }}</div>
-                     @if(!empty($project->project_label))
-                     <small class="text-muted" style="font-size: 0.74rem;">{{ $project->project_label }}</small>
-                     @endif
-                  </td>
-                  <td>
-                     <span class="badge bg-light text-secondary border rounded-pill px-2 py-1 fw-semibold" style="font-size: 0.72rem;">
-                        {{ $project->projectType->type_name ?? 'General' }}
-                     </span>
-                  </td>
-                  <td>
-                     <div class="fw-medium text-dark">{{ $project->owner_name ?: '-' }}</div>
-                     @if(!empty($project->owner_label))
-                     <small class="text-muted" style="font-size: 0.74rem;">{{ $project->owner_label }}</small>
-                     @endif
-                  </td>
-                  <td>
-                     <small class="text-muted fw-medium">
-                        <i class="bi bi-calendar3 me-1 opacity-75"></i>
-                        {{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-M-Y') : '-' }}
-                        <span class="mx-1">&rarr;</span>
-                        {{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-M-Y') : 'Ongoing' }}
-                     </small>
-                  </td>
-                  <td class="text-center">
-                     @if((int) ($project->status ?? 1) === 1)
-                     <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">Active</span>
-                     @else
-                     <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle rounded-pill px-2 py-1" style="font-size: 0.72rem;">Inactive</span>
-                     @endif
-                  </td>
-               </tr>
-               @empty
-               <tr>
-                  <td colspan="5" class="text-center py-4">
-                     <i class="bi bi-building-x text-muted d-block mb-2" style="font-size: 28px;"></i>
-                     <div class="fw-bold text-dark mb-1">No projects found yet</div>
-                     <a href="{{ route('ps.projects.create') }}" class="btn btn-sm px-3 mt-2 fw-semibold" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                        <i class="bi bi-plus-lg me-1"></i>Add Project
-                     </a>
-                  </td>
-               </tr>
-               @endforelse
-            </tbody>
-         </table>
+      <div class="ps-dashboard-metric">
+         <span class="ps-dashboard-metric-icon bg-secondary-subtle text-secondary-emphasis" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+         <dl class="mb-0">
+            <dt>Completed / Inactive</dt>
+            <dd>{{ $inactive }}</dd>
+         </dl>
       </div>
-   </div>
-</section>
+      <div class="ps-dashboard-metric">
+         <span class="ps-dashboard-metric-icon bg-info-subtle text-info-emphasis" aria-hidden="true"><i class="bi bi-activity"></i></span>
+         <dl class="mb-0">
+            <dt>Active Rate</dt>
+            <dd>{{ $activeRate }}%</dd>
+         </dl>
+      </div>
+   </section>
 
-<a href="{{ route('ps.projects.create') }}" class="floating-action-btn" title="Add Project" aria-label="Add Project">
-   <i class="bi bi-plus-lg" aria-hidden="true"></i>
-</a>
+   <section class="ps-dashboard-recent" aria-labelledby="recentProjectsHeading">
+      <header class="ps-dashboard-recent-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+         <h2 class="mb-0" id="recentProjectsHeading">Recent Projects / Sites</h2>
+         <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm ps-dashboard-action px-3">
+            View All Projects <i class="bi bi-arrow-right" aria-hidden="true"></i>
+         </a>
+      </header>
+
+      @if(!empty($recentProjects) && count($recentProjects) > 0)
+      <table class="table table-hover align-middle mb-0 ps-dashboard-table" role="table" aria-labelledby="recentProjectsHeading">
+         <thead role="rowgroup">
+            <tr role="row">
+               <th scope="col" role="columnheader">Project / Site</th>
+               <th scope="col" role="columnheader">Type</th>
+               <th scope="col" role="columnheader">Client / Owner</th>
+               <th scope="col" role="columnheader">Timeline</th>
+               <th scope="col" role="columnheader">Status</th>
+            </tr>
+         </thead>
+         <tbody role="rowgroup">
+            @foreach($recentProjects as $project)
+            <tr role="row">
+               <th scope="row" role="rowheader" class="fw-semibold">
+                  {{ $project->project_name }}
+                  @if(!empty($project->project_label))
+                  <small class="d-block text-body-secondary fw-normal">{{ $project->project_label }}</small>
+                  @endif
+               </th>
+               <td role="cell">
+                  <span class="ps-dashboard-field-label" aria-hidden="true">Type</span>
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">{{ $project->projectType->type_name ?? 'General' }}</span>
+               </td>
+               <td role="cell">
+                  <span class="ps-dashboard-field-label" aria-hidden="true">Client / Owner</span>
+                  {{ $project->owner_name ?: '-' }}
+                  @if(!empty($project->owner_label))
+                  <small class="d-block text-body-secondary">{{ $project->owner_label }}</small>
+                  @endif
+               </td>
+               <td role="cell">
+                  <span class="ps-dashboard-field-label" aria-hidden="true">Timeline</span>
+                  <span class="text-body-secondary">
+                     <span class="text-nowrap">{{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-M-Y') : '-' }}</span>
+                     &rarr;
+                     <span class="text-nowrap">{{ $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('d-M-Y') : 'Ongoing' }}</span>
+                  </span>
+               </td>
+               <td role="cell">
+                  <span class="ps-dashboard-field-label" aria-hidden="true">Status</span>
+                  @if((int) ($project->status ?? 1) === 1)
+                  <span class="badge bg-success-subtle text-success-emphasis rounded-pill">Active</span>
+                  @else
+                  <span class="badge bg-secondary-subtle text-secondary-emphasis rounded-pill">Inactive</span>
+                  @endif
+               </td>
+            </tr>
+            @endforeach
+         </tbody>
+      </table>
+      @else
+      <div class="ps-dashboard-empty">
+         <i class="bi bi-building-x fs-3 text-body-secondary" aria-hidden="true"></i>
+         <p class="fw-semibold mt-2 mb-1">No projects yet</p>
+         <p class="text-body-secondary small mb-0">New projects will appear here.</p>
+      </div>
+      @endif
+   </section>
+</div>
 @endsection
