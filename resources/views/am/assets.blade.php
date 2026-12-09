@@ -98,9 +98,9 @@
                                     </option>
                                     @endforeach
                                 </select>
-                                <label for="am-add-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
+                                <label for="am-add-vendor-id" class="form-label-joint">Source Vendor (Required for Payment)</label>
                             </div>
-                            <small class="text-muted d-block mt-1">Select if received from a vendor for ledger tracking.</small>
+                            <small class="text-muted d-block mt-1">Required if recording payment; extra paid amount stays as advance.</small>
                         </div>
 
                         <div class="col-md-4">
@@ -163,6 +163,7 @@
                                             </button>
                                         </div>
                                         <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder="0.00">
+                                        <div class="small mt-1" id="am-add-payment-status-hint"></div>
                                     </div>
                                     <div class="col-md-4">
                                         <label class="form-label small fw-semibold mb-1" for="am-add-payment-mode">Payment Mode</label>
@@ -407,6 +408,32 @@
             });
         }
 
+        function syncAddPaymentStatusHint() {
+            const paidRaw = $('#am-add-paid-amount').val();
+            const paid = Math.max(0, Number(paidRaw || 0));
+            const hintEl = $('#am-add-payment-status-hint');
+
+            if (paidRaw === '' || paid <= 0) {
+                hintEl.removeClass('text-danger text-info text-success').addClass('text-muted').text('');
+                return;
+            }
+
+            const diff = Math.round((currentAddTotalAmount - paid) * 100) / 100;
+            if (diff > 0) {
+                hintEl.removeClass('text-muted text-info text-success')
+                    .addClass('text-danger fw-semibold')
+                    .html('Remaining Due: &#8377;' + formatInr(diff));
+            } else if (diff < 0) {
+                hintEl.removeClass('text-muted text-danger text-success')
+                    .addClass('text-info fw-semibold')
+                    .html('Advance Credit: &#8377;' + formatInr(Math.abs(diff)));
+            } else {
+                hintEl.removeClass('text-muted text-danger text-info')
+                    .addClass('text-success fw-semibold')
+                    .html('Full Bill Settled');
+            }
+        }
+
         function syncAddTotalAmount() {
             const qty = Math.max(0, Number($('#am-add-total-qty').val() || 0));
             const cost = Math.max(0, Number($('#am-add-purchase-cost').val() || 0));
@@ -414,6 +441,7 @@
 
             $('#am-add-total-amount-preview').html('Total Amount: <strong>&#8377;' + formatInr(currentAddTotalAmount) + '</strong>');
             $('#am-add-pay-full-btn').toggleClass('d-none', currentAddTotalAmount <= 0);
+            syncAddPaymentStatusHint();
         }
 
         function syncAddStockTotalAmount() {
@@ -435,12 +463,13 @@
         }
 
         $('#am-add-total-qty, #am-add-purchase-cost').on('input change', syncAddTotalAmount);
+        $('#am-add-paid-amount').on('input change', syncAddPaymentStatusHint);
         $('#am-add-stock-qty, #am-add-stock-cost').on('input change', syncAddStockTotalAmount);
         $('#am-add-bank-account-id').on('change', syncAddBankHint);
 
         $('#am-add-pay-full-btn').on('click', function() {
             if (currentAddTotalAmount > 0) {
-                $('#am-add-paid-amount').val(currentAddTotalAmount.toFixed(2)).focus();
+                $('#am-add-paid-amount').val(currentAddTotalAmount.toFixed(2)).trigger('change').focus();
             }
         });
 
