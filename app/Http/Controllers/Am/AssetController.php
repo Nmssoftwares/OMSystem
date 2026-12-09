@@ -50,6 +50,9 @@ class AssetController extends Controller
             ? AmAsset::onlyTrashed()
             : AmAsset::query())
             ->where('company_id', $companyId)
+            ->with([
+                'transactions' => fn($q) => $q->where('type', AmAssetTransaction::Purchase)->orderBy('id'),
+            ])
             ->when(! empty($conditionFilter), function ($q) use ($conditionFilter) {
                 $q->where('condition_status', $conditionFilter);
             })
@@ -119,6 +122,11 @@ class AssetController extends Controller
                 </div>';
             })
             ->addColumn('action', function ($row) {
+                $purchaseTx = $row->relationLoaded('transactions') && $row->transactions->count() === 1
+                    ? $row->transactions->first()
+                    : null;
+                $vendorId = $purchaseTx?->vendor_id ?? '';
+
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
                 $html .= '<a href="' . e(route('am.assets.history.index', $row->id)) . '" '
@@ -169,6 +177,7 @@ class AssetController extends Controller
 
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle am-edit-asset" '
                     . 'data-id="' . $row->id . '" '
+                    . 'data-vendor_id="' . e($vendorId) . '" '
                     . 'data-asset_name="' . e($row->asset_name) . '" '
                     . 'data-asset_code="' . e($row->asset_code ?? '') . '" '
                     . 'data-serial_number="' . e($row->serial_number ?? '') . '" '
@@ -379,6 +388,11 @@ class AssetController extends Controller
                     })
                     ->ignore($asset->id),
             ],
+            'vendor_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
+            ],
             'category' => 'nullable|string|max:80',
             'total_qty' => 'required|integer|min:0|max:100000',
             'purchase_cost' => 'nullable|numeric|min:0|max:999999999.99',
@@ -430,6 +444,49 @@ class AssetController extends Controller
 
             $lockedAsset->updateConditionFromStock();
             $lockedAsset->save();
+
+            $selectedVendor = ! empty($validated['vendor_id'])
+                ? AmVendor::forCompany($companyId)->active()->find((int) $validated['vendor_id'])
+                : null;
+
+            $purchaseTransactions = $lockedAsset->transactions()
+                ->where('company_id', $companyId)
+                ->where('type', AmAssetTransaction::Purchase)
+                ->lockForUpdate()
+                ->get();
+
+            $updatedUnitCost = round((float) ($validated['purchase_cost'] ?? 0), 2);
+
+            if ($purchaseTransactions->count() === 1) {
+                $initialPurchase = $purchaseTransactions->first();
+                $updatedPurchaseQty = max(0, (int) $initialPurchase->quantity + $quantityChange);
+
+                $initialPurchase->update([
+                    'vendor_id' => $selectedVendor?->id,
+                    'vendor_name' => $selectedVendor?->vendor_name ?? $initialPurchase->vendor_name,
+                    'vendor_contact' => $selectedVendor
+                        ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null))
+                        : $initialPurchase->vendor_contact,
+                    'quantity' => $updatedPurchaseQty,
+                    'unit_cost' => $updatedUnitCost,
+                ]);
+            } elseif ($purchaseTransactions->count() === 0 && $selectedVendor && $newTotalQty > 0) {
+                AmAssetTransaction::create([
+                    'company_id' => $companyId,
+                    'asset_id' => $lockedAsset->id,
+                    'vendor_id' => $selectedVendor->id,
+                    'type' => AmAssetTransaction::Purchase,
+                    'quantity' => $newTotalQty,
+                    'unit_cost' => $updatedUnitCost,
+                    'invoice_number' => null,
+                    'vendor_name' => $selectedVendor->vendor_name,
+                    'vendor_contact' => $selectedVendor->phone ?: ($selectedVendor->email ?? null),
+                    'opened_on' => today(),
+                    'closed_on' => today(),
+                    'notes' => $validated['notes'] ?? 'Asset purchase linked via edit.',
+                    'created_by' => auth()->id(),
+                ]);
+            }
 
             if ($quantityChange !== 0) {
                 $lockedAsset->logs()->create([
@@ -585,7 +642,7 @@ class AssetController extends Controller
             ->when($request->filled('condition_status'), fn($query) => $query->where('condition_status', $request->string('condition_status')->toString()))
             ->when(
                 $statusFilter !== null && $statusFilter !== '' && $statusFilter !== 'archived',
-                fn($query) => $query->where('status', (int) $statusFilter)
+                fn($query) => $query->where('status', (int)$statusFilter)
             )
             ->orderBy('asset_name')
             ->get();

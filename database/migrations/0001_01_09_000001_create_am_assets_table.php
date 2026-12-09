@@ -30,8 +30,8 @@ return new class extends Migration
             $table->softDeletes();
 
             $table->index(['company_id', 'status']);
-            $table->unique(['company_id', 'asset_code']);
-            $table->unique(['company_id', 'serial_number']);
+            $table->unique(['company_id', 'asset_code', 'deleted_at']);
+            $table->unique(['company_id', 'serial_number', 'deleted_at']);
         });
     }
 

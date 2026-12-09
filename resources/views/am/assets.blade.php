@@ -203,25 +203,38 @@
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <select class="form-select" name="status" id="am-edit-status" required>
-                                    <option value="1">Active</option>
-                                    <option value="0">Inactive</option>
+                                <select class="form-select" name="vendor_id" id="am-edit-vendor-id">
+                                    <option value="">None / Opening Stock</option>
+                                    @foreach($purchaseVendors ?? [] as $vendor)
+                                    <option value="{{ $vendor->id }}">
+                                        {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
                                 </select>
-                                <label class="form-label-joint">Status*</label>
+                                <label for="am-edit-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
                             </div>
-                            <small class="text-muted d-block mt-1">Controls whether this asset is active in stock.</small>
+                            <small class="text-muted d-block mt-1">Update vendor linked to purchase bill.</small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-edit-total-qty" placeholder=" " required>
                                 <label class="form-label-joint">Total Quantity*</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
                                 <label class="form-label-joint">Purchase Cost (&#8377;)</label>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="status" id="am-edit-status" required>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                </select>
+                                <label class="form-label-joint">Status*</label>
                             </div>
                         </div>
 
@@ -426,6 +439,7 @@
             $('#am-edit-asset-name').val(assetData.asset_name);
             $('#am-edit-asset-code').val(assetData.asset_code);
             $('#am-edit-category').val(assetData.category);
+            $('#am-edit-vendor-id').val(assetData.vendor_id ? String(assetData.vendor_id) : '');
             $('#am-edit-total-qty')
                 .val(assetData.total_qty)
                 .attr('min', minQty)
