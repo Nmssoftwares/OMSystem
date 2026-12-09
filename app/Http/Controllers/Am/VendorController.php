@@ -188,6 +188,41 @@ class VendorController extends Controller
         ]);
     }
 
+    public function exportLedgerPdf(Request $request, int $id)
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->withTrashed()->findOrFail($id);
+
+        $bills = $vendor->transactions()
+            ->with('asset:id,asset_name,asset_code')
+            ->orderByDesc('opened_on')
+            ->orderByDesc('id')
+            ->get();
+
+        $payments = $vendor->payments()
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id')
+            ->get();
+
+        $company = Company::find($companyId);
+
+        $pdf = Pdf::loadView('am.pdf.vendor-ledger', [
+            'vendor' => $vendor,
+            'summary' => $vendor->getLedgerSummary(),
+            'bills' => $bills,
+            'payments' => $payments,
+            'paymentModes' => AmVendorPayment::MODES,
+            'company_name' => $company ? $company->company_name : 'OMSystem Portal',
+            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
+        ]);
+
+        $fileCode = $vendor->vendor_code
+            ? preg_replace('/[^A-Za-z0-9_-]/', '_', $vendor->vendor_code)
+            : $vendor->id;
+
+        return $pdf->download('AM_Vendor_Ledger_' . $fileCode . '_' . date('Ymd_His') . '.pdf');
+    }
+
     public function storePayment(Request $request, int $id): JsonResponse
     {
         $companyId = $request->user()->company_id;
