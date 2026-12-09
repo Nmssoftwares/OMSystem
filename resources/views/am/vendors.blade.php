@@ -324,7 +324,11 @@
                         bankBadge + '</td>' +
                         '<td><div class="small fw-medium">Ref: ' + escapeHtml(p.reference_no) + '</div>' +
                         '<div class="small text-muted">' + escapeHtml(p.notes) + '</div></td>' +
-                        '<td class="text-end pe-3 fw-semibold text-success">' + formatMoney(p.amount) + balAfterText + '</td>' +
+                        '<td class="text-end pe-3"><div class="fw-semibold text-success">' + formatMoney(p.amount) + '</div>' +
+                        balAfterText +
+                        '<button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1 am-revert-payment" ' +
+                        'data-payment-id="' + Number(p.id) + '" data-amount="' + escapeHtml(formatMoney(p.amount)) + '" title="Revert Payment">' +
+                        '<i class="bi bi-arrow-counterclockwise me-1"></i>Revert</button></td>' +
                         '</tr>'
                     );
                 });
@@ -344,6 +348,42 @@
                 }
             });
         }
+
+        $(document).on('click', '.am-revert-payment', function() {
+            const paymentId = $(this).data('payment-id');
+            const amtLabel = $(this).data('amount') || '';
+            const vendorId = activeLedgerVendorId || $('#am-khata-vendor-id').val();
+            if (!vendorId || !paymentId) return;
+
+            if (!confirm('Revert payment of ' + amtLabel + '? Bank balance (if debited) will be restored.')) {
+                return;
+            }
+
+            const url = "{{ route('am.vendors.payments.destroy', ['id' => '__id__', 'paymentId' => '__pid__']) }}"
+                .replace('__id__', encodeURIComponent(vendorId))
+                .replace('__pid__', encodeURIComponent(paymentId));
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: {
+                    _method: 'DELETE',
+                    _token: csrfToken
+                },
+                success: function(res) {
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', res.message || 'Payment reverted.');
+                    }
+                    loadVendorLedger(vendorId, false);
+                    vendorsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.body, xhr, 'Error reverting payment.');
+                    }
+                }
+            });
+        });
 
         const vendorsTable = $('#am-vendors-table').DataTable({
             processing: true,

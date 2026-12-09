@@ -415,6 +415,60 @@ class VendorController extends Controller
         ]);
     }
 
+    public function destroyPayment(Request $request, int $id, int $paymentId): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+
+        DB::transaction(function () use ($request, $companyId, $vendor, $paymentId): void {
+            /** @var AmVendorPayment $payment */
+            $payment = AmVendorPayment::forCompany($companyId)
+                ->where('vendor_id', $vendor->id)
+                ->lockForUpdate()
+                ->findOrFail($paymentId);
+
+            $amount = round((float) $payment->amount, 2);
+
+            if ($payment->bank_account_id !== null) {
+                /** @var BankAccount|null $bankAccount */
+                $bankAccount = BankAccount::where('company_id', $companyId)
+                    ->lockForUpdate()
+                    ->find($payment->bank_account_id);
+
+                if ($bankAccount) {
+                    $restoredBalance = round((float) $bankAccount->current_balance + $amount, 2);
+                    $bankAccount->current_balance = $restoredBalance;
+                    $bankAccount->save();
+
+                    $modeLabel = AmVendorPayment::MODES[(int) $payment->payment_mode] ?? 'Bank Transfer';
+                    BankTransaction::create([
+                        'company_id' => $companyId,
+                        'bank_account_id' => $bankAccount->id,
+                        'project_id' => null,
+                        'type' => 'credit',
+                        'source_module' => 'am_vendor_payment_reversal',
+                        'reference_id' => $payment->id,
+                        'amount' => $amount,
+                        'balance_after' => $restoredBalance,
+                        'transaction_date' => today()->toDateString(),
+                        'payment_mode' => $modeLabel,
+                        'reference_no' => $payment->reference_no,
+                        'notes' => 'Reversal of vendor payment #' . $payment->id . ' (' . $vendor->vendor_name . ')',
+                        'created_by' => $request->user()->id,
+                    ]);
+                }
+            }
+
+            $payment->delete();
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Payment reverted and bank balance restored.',
+            'summary' => $vendor->fresh()->getLedgerSummary(),
+        ]);
+    }
+
     public function store(Request $request): JsonResponse
     {
         $companyId = $request->user()->company_id;

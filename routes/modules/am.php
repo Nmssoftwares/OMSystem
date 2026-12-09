@@ -72,6 +72,7 @@ Route::controller(VendorController::class)->prefix('vendors')->name('vendors.')-
     Route::get('/datatable', 'datatable')->name('datatable');
     Route::get('/{id}/ledger', 'ledger')->name('ledger');
     Route::post('/{id}/payments', 'storePayment')->name('payments.store');
+    Route::delete('/{id}/payments/{paymentId}', 'destroyPayment')->name('payments.destroy');
     Route::post('/store', 'store')->name('store');
     Route::put('/update/{id}', 'update')->name('update');
     Route::post('/update-status', 'updateStatus')->name('update-status');
