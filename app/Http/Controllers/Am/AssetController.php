@@ -7,6 +7,9 @@ use App\Models\AmAsset;
 use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
+use App\Models\AmVendorPayment;
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -28,8 +31,16 @@ class AssetController extends Controller
             ->orderBy('vendor_name')
             ->get();
 
+        $bankAccounts = BankAccount::where('company_id', $companyId)
+            ->where('status', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('bank_name')
+            ->get();
+
         $data['title'] = 'AM - Assets & Machines';
         $data['conditionLabels'] = AmAsset::CONDITION_LABELS;
+        $data['paymentModes'] = AmVendorPayment::MODES;
+        $data['bankAccounts'] = $bankAccounts;
         $data['purchaseVendors'] = $vendors->filter(
             fn($v) => in_array($v->vendor_type, [AmVendor::TYPE_PURCHASE, AmVendor::TYPE_BOTH], true)
         )->values();
@@ -252,12 +263,28 @@ class AssetController extends Controller
             'condition_status' => ['required', Rule::in(array_keys(AmAsset::CONDITION_LABELS))],
             'status' => 'required|in:0,1',
             'notes' => 'nullable|string|max:1000',
+            'paid_amount' => 'nullable|numeric|min:0|max:999999999.99|decimal:0,2',
+            'bank_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('bank_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)),
+            ],
+            'payment_mode' => ['nullable', Rule::in(array_keys(AmVendorPayment::MODES))],
+            'payment_reference_no' => 'nullable|string|max:120',
+            'payment_notes' => 'nullable|string|max:500',
         ]);
 
         $qty = (int) $validated['total_qty'];
         if (! empty($validated['serial_number']) && $qty > 1) {
             throw ValidationException::withMessages([
                 'total_qty' => 'A machine with a serial number can only have 1 unit. Leave serial number blank to add multiple units.',
+            ]);
+        }
+
+        $paidAmount = round((float) ($validated['paid_amount'] ?? 0), 2);
+        if ($paidAmount > 0 && empty($validated['vendor_id'])) {
+            throw ValidationException::withMessages([
+                'paid_amount' => 'Select a source vendor to record a payment.',
             ]);
         }
 
@@ -288,34 +315,107 @@ class AssetController extends Controller
                 'created_by' => auth()->id(),
             ]);
 
-            if ($qty > 0 && ! $isRetired) {
-                $transactionId = null;
+            $transactionId = null;
+            $vendor = null;
 
-                if (! empty($validated['vendor_id'])) {
-                    $vendor = AmVendor::forCompany($companyId)->active()->find((int) $validated['vendor_id']);
-                    if ($vendor) {
-                        $purchaseTx = AmAssetTransaction::create([
-                            'company_id' => $companyId,
-                            'asset_id' => $asset->id,
-                            'vendor_id' => $vendor->id,
-                            'parent_transaction_id' => null,
-                            'type' => AmAssetTransaction::TYPE_PURCHASE,
-                            'quantity' => $qty,
-                            'unit_cost' => round((float) ($validated['purchase_cost'] ?? 0), 2),
-                            'invoice_number' => ! empty($validated['invoice_number'])
-                                ? trim((string) $validated['invoice_number'])
-                                : null,
-                            'vendor_name' => $vendor->vendor_name,
-                            'vendor_contact' => $vendor->phone ?: ($vendor->email ?? null),
-                            'opened_on' => today(),
-                            'closed_on' => today(),
-                            'notes' => $validated['notes'] ?? 'Initial asset purchase bill.',
-                            'created_by' => auth()->id(),
+            if (! empty($validated['vendor_id'])) {
+                $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $validated['vendor_id']);
+            }
+
+            if ($qty > 0 && ! $isRetired && $vendor) {
+                $purchaseTx = AmAssetTransaction::create([
+                    'company_id' => $companyId,
+                    'asset_id' => $asset->id,
+                    'vendor_id' => $vendor->id,
+                    'parent_transaction_id' => null,
+                    'type' => AmAssetTransaction::TYPE_PURCHASE,
+                    'quantity' => $qty,
+                    'unit_cost' => round((float) ($validated['purchase_cost'] ?? 0), 2),
+                    'invoice_number' => ! empty($validated['invoice_number'])
+                        ? trim((string) $validated['invoice_number'])
+                        : null,
+                    'vendor_name' => $vendor->vendor_name,
+                    'vendor_contact' => $vendor->phone ?: ($vendor->email ?? null),
+                    'opened_on' => today(),
+                    'closed_on' => today(),
+                    'notes' => $validated['notes'] ?? 'Initial asset purchase bill.',
+                    'created_by' => auth()->id(),
+                ]);
+                $transactionId = $purchaseTx->id;
+            }
+
+            if ($paidAmount > 0 && $vendor) {
+                $paymentMode = (int) ($validated['payment_mode'] ?? AmVendorPayment::MODE_CASH);
+                $paymentRef = ! empty($validated['payment_reference_no'])
+                    ? trim((string) $validated['payment_reference_no'])
+                    : (! empty($validated['invoice_number']) ? trim((string) $validated['invoice_number']) : null);
+                $paymentNotes = ! empty($validated['payment_notes'])
+                    ? trim((string) $validated['payment_notes'])
+                    : 'Payment recorded while adding asset: ' . $asset->asset_name;
+
+                $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
+                $bankTransactionId = null;
+
+                if ($bankAccountId !== null) {
+                    /** @var BankAccount $bankAccount */
+                    $bankAccount = BankAccount::where('company_id', $companyId)
+                        ->where('status', 1)
+                        ->lockForUpdate()
+                        ->findOrFail($bankAccountId);
+
+                    $currentBalance = round((float) $bankAccount->current_balance, 2);
+                    $isOdAccount = strtoupper((string) $bankAccount->account_type) === 'OD';
+
+                    if (! $isOdAccount && $currentBalance < $paidAmount) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Insufficient balance in ' . $bankAccount->bank_name . ' (Available: ₹' . number_format($currentBalance, 2) . ').',
                         ]);
-                        $transactionId = $purchaseTx->id;
                     }
+
+                    $newBalance = round($currentBalance - $paidAmount, 2);
+                    $bankAccount->current_balance = $newBalance;
+                    $bankAccount->save();
+
+                    $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
+                    $bankTxn = BankTransaction::create([
+                        'company_id' => $companyId,
+                        'bank_account_id' => $bankAccount->id,
+                        'project_id' => null,
+                        'type' => 'debit',
+                        'source_module' => 'am_vendor_payment',
+                        'reference_id' => null,
+                        'amount' => $paidAmount,
+                        'balance_after' => $newBalance,
+                        'transaction_date' => today()->toDateString(),
+                        'payment_mode' => $modeLabel,
+                        'reference_no' => $paymentRef,
+                        'notes' => $paymentNotes . ' — Vendor: ' . $vendor->vendor_name,
+                        'created_by' => auth()->id(),
+                    ]);
+
+                    $bankTransactionId = $bankTxn->id;
                 }
 
+                $payment = AmVendorPayment::create([
+                    'company_id' => $companyId,
+                    'vendor_id' => $vendor->id,
+                    'asset_transaction_id' => $transactionId,
+                    'bank_account_id' => $bankAccountId,
+                    'bank_transaction_id' => $bankTransactionId,
+                    'amount' => $paidAmount,
+                    'payment_date' => today()->toDateString(),
+                    'payment_mode' => $paymentMode,
+                    'reference_no' => $paymentRef,
+                    'notes' => $paymentNotes,
+                    'created_by' => auth()->id(),
+                ]);
+
+                if ($bankTransactionId !== null) {
+                    BankTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                }
+            }
+
+            if ($qty > 0 && ! $isRetired) {
                 AmAssetLog::create([
                     'company_id' => $companyId,
                     'asset_id' => $asset->id,

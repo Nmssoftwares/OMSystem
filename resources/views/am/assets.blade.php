@@ -114,6 +114,9 @@
                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-add-purchase-cost" placeholder=" ">
                                 <label class="form-label-joint">Unit Purchase Cost (&#8377;)</label>
                             </div>
+                            <div class="small fw-semibold text-primary mt-1" id="am-add-total-amount-preview">
+                                Total Amount: &#8377;0.00
+                            </div>
                         </div>
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
@@ -139,6 +142,60 @@
                                     <option value="0">Inactive</option>
                                 </select>
                                 <label class="form-label-joint">Status*</label>
+                            </div>
+                        </div>
+
+                        <!-- Optional Initial Vendor Payment Details -->
+                        <div class="col-12">
+                            <div class="p-3 rounded-3 border bg-light">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <span class="small fw-bold text-uppercase text-muted">
+                                        <i class="bi bi-cash-coin me-1 text-success" aria-hidden="true"></i>Initial Payment Details (Optional)
+                                    </span>
+                                    <span class="small text-muted" id="am-add-payment-bank-hint"></span>
+                                </div>
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <div class="d-flex justify-content-between align-items-center mb-1">
+                                            <label class="form-label small fw-semibold mb-0" for="am-add-paid-amount">Paid Amount (&#8377;)</label>
+                                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
+                                                Pay Full
+                                            </button>
+                                        </div>
+                                        <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder="0.00">
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold mb-1" for="am-add-payment-mode">Payment Mode</label>
+                                        <select class="form-select" name="payment_mode" id="am-add-payment-mode">
+                                            @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
+                                            <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label small fw-semibold mb-1" for="am-add-bank-account-id">Company Bank Account</label>
+                                        <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
+                                            <option value="" data-balance="">None (Cash / Outside Bank)</option>
+                                            @foreach($bankAccounts ?? [] as $acc)
+                                            @php
+                                            $accNoStr = (string) $acc->account_number;
+                                            $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+                                            @endphp
+                                            <option value="{{ $acc->id }}" data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}">
+                                                {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                            </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1" for="am-add-payment-ref">Transaction / Reference No.</label>
+                                        <input type="text" class="form-control" name="payment_reference_no" id="am-add-payment-ref" maxlength="120" placeholder="UTR / UPI Ref / Cheque No.">
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label small fw-semibold mb-1" for="am-add-payment-notes">Payment Remarks</label>
+                                        <input type="text" class="form-control" name="payment_notes" id="am-add-payment-notes" maxlength="500" placeholder="Optional payment note">
+                                    </div>
+                                </div>
                             </div>
                         </div>
 
@@ -278,6 +335,9 @@
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Unit Cost (&#8377;)</label>
                             <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="unit_cost" id="am-add-stock-cost" placeholder="0.00">
+                            <div class="small fw-semibold text-primary mt-1" id="am-add-stock-total-preview">
+                                Total Amount: &#8377;0.00
+                            </div>
                         </div>
                         <div class="col-md-6">
                             <label class="form-label small fw-semibold">Vendor (Optional)</label>
@@ -338,6 +398,52 @@
     let assetsTable;
 
     jQuery(function($) {
+        let currentAddTotalAmount = 0;
+
+        function formatInr(amount) {
+            return Number(amount || 0).toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function syncAddTotalAmount() {
+            const qty = Math.max(0, Number($('#am-add-total-qty').val() || 0));
+            const cost = Math.max(0, Number($('#am-add-purchase-cost').val() || 0));
+            currentAddTotalAmount = Math.round(qty * cost * 100) / 100;
+
+            $('#am-add-total-amount-preview').html('Total Amount: <strong>&#8377;' + formatInr(currentAddTotalAmount) + '</strong>');
+            $('#am-add-pay-full-btn').toggleClass('d-none', currentAddTotalAmount <= 0);
+        }
+
+        function syncAddStockTotalAmount() {
+            const qty = Math.max(0, Number($('#am-add-stock-qty').val() || 0));
+            const cost = Math.max(0, Number($('#am-add-stock-cost').val() || 0));
+            const total = Math.round(qty * cost * 100) / 100;
+
+            $('#am-add-stock-total-preview').html('Total Amount: <strong>&#8377;' + formatInr(total) + '</strong>');
+        }
+
+        function syncAddBankHint() {
+            const selected = $('#am-add-bank-account-id').find('option:selected');
+            const bal = selected.attr('data-balance');
+            if (!bal) {
+                $('#am-add-payment-bank-hint').text('');
+                return;
+            }
+            $('#am-add-payment-bank-hint').html('Available: <strong>&#8377;' + formatInr(bal) + '</strong>');
+        }
+
+        $('#am-add-total-qty, #am-add-purchase-cost').on('input change', syncAddTotalAmount);
+        $('#am-add-stock-qty, #am-add-stock-cost').on('input change', syncAddStockTotalAmount);
+        $('#am-add-bank-account-id').on('change', syncAddBankHint);
+
+        $('#am-add-pay-full-btn').on('click', function() {
+            if (currentAddTotalAmount > 0) {
+                $('#am-add-paid-amount').val(currentAddTotalAmount.toFixed(2)).focus();
+            }
+        });
+
         function syncSerializedInitialQty() {
             const hasSerial = $.trim($('#am-add-serial-number').val()) !== '';
             const qtyInput = $('#am-add-total-qty');
@@ -347,6 +453,7 @@
             } else {
                 qtyInput.prop('readOnly', false);
             }
+            syncAddTotalAmount();
         }
 
         function syncEditSerializedQty() {
@@ -364,7 +471,11 @@
         }
 
         $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
-        $('#am-add-asset-modal').on('shown.bs.modal', syncSerializedInitialQty);
+        $('#am-add-asset-modal').on('shown.bs.modal', function() {
+            syncSerializedInitialQty();
+            syncAddTotalAmount();
+            syncAddBankHint();
+        });
         $('#am-add-asset-modal').on('hidden.bs.modal', function() {
             $('#am-add-total-qty').prop('readOnly', false);
         });
@@ -442,6 +553,8 @@
                     $('#am-add-asset-modal').modal('hide');
                     $('#am-add-asset-form')[0].reset();
                     $('#am-add-total-qty').prop('readOnly', false);
+                    syncAddTotalAmount();
+                    syncAddBankHint();
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assetsTable.ajax.reload(null, false);
                 },
@@ -506,6 +619,7 @@
             $('#am-add-stock-vendor-id').val('');
             $('#am-add-stock-invoice').val('');
             $('#am-add-stock-notes').val('');
+            syncAddStockTotalAmount();
             $('#am-add-stock-modal').modal('show');
         });
 
