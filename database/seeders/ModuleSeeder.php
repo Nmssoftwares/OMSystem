@@ -2,7 +2,6 @@
 
 namespace Database\Seeders;
 
-use App\Models\Module;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -16,18 +15,21 @@ class ModuleSeeder extends Seeder
         $now = now();
 
         DB::table('modules')->upsert([
+            // 1. System & Access Control
             [
                 'name'          => 'User Management',
                 'short_name'    => 'UM',
                 'group_name'    => 'System & Access Control',
                 'group_order'   => 1,
-                'description'   => 'Create and manage admin, sub-admins, and users.',
+                'description'   => 'Create and manage admin, sub-admins, users, and access roles.',
                 'icon'          => 'bi bi-people-fill',
                 'dashboard_url' => 'um/dashboard',
                 'status'        => 1,
                 'created_at'    => $now,
                 'updated_at'    => $now,
             ],
+
+            // 2. Construction & Operations
             [
                 'name'          => 'Project Setup',
                 'short_name'    => 'PS',
@@ -44,22 +46,10 @@ class ModuleSeeder extends Seeder
                 'name'          => 'Attendance',
                 'short_name'    => 'AT',
                 'group_name'    => 'Construction & Operations',
-                'group_order'   => 3,
-                'description'   => Module::ATTENDANCE_DESCRIPTION,
+                'group_order'   => 2,
+                'description'   => 'Track daily attendance of workers, masons, and staff, and generate attendance reports.',
                 'icon'          => 'bi bi-calendar-check-fill',
                 'dashboard_url' => 'at/dashboard',
-                'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
-            ],
-            [
-                'name'          => 'Petty Cash',
-                'short_name'    => 'PC',
-                'group_name'    => 'Construction & Operations',
-                'group_order'   => 4,
-                'description'   => 'Manage daily site expenses, labour advances, and miscellaneous cash transactions.',
-                'icon'          => 'bi bi-wallet2',
-                'dashboard_url' => 'pc/dashboard',
                 'status'        => 1,
                 'created_at'    => $now,
                 'updated_at'    => $now,
@@ -68,8 +58,8 @@ class ModuleSeeder extends Seeder
                 'name'          => 'Asset Management',
                 'short_name'    => 'AM',
                 'group_name'    => 'Construction & Operations',
-                'group_order'   => 5,
-                'description'   => 'Track machines, tools, and assets issued to workers, masons, and project sites.',
+                'group_order'   => 2,
+                'description'   => 'Manage machines, tools, asset assignments, vendors, purchases, repairs, and audit logs.',
                 'icon'          => 'bi bi-tools',
                 'dashboard_url' => 'am/dashboard',
                 'status'        => 1,
@@ -77,11 +67,25 @@ class ModuleSeeder extends Seeder
                 'updated_at'    => $now,
             ],
             [
+                'name'          => 'Petty Cash',
+                'short_name'    => 'PC',
+                'group_name'    => 'Construction & Operations',
+                'group_order'   => 2,
+                'description'   => 'Manage daily site expenses, labour advances, and miscellaneous cash transactions.',
+                'icon'          => 'bi bi-wallet2',
+                'dashboard_url' => 'pc/dashboard',
+                'status'        => 1,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ],
+
+            // 3. Finance & Accounts
+            [
                 'name'          => 'Bank Accounts',
                 'short_name'    => 'BA',
                 'group_name'    => 'Finance & Accounts',
-                'group_order'   => 6,
-                'description'   => 'Configure and manage multiple company bank accounts, IFSC details, and account balances.',
+                'group_order'   => 3,
+                'description'   => 'Configure and manage company bank accounts, IFSC details, and account balances.',
                 'icon'          => 'bi bi-bank',
                 'dashboard_url' => 'ba/dashboard',
                 'status'        => 1,
@@ -92,8 +96,8 @@ class ModuleSeeder extends Seeder
                 'name'          => 'Payroll',
                 'short_name'    => 'PR',
                 'group_name'    => 'Finance & Accounts',
-                'group_order'   => 7,
-                'description'   => 'Calculate monthly wages from attendance day units, adjust advances, and settle payouts.',
+                'group_order'   => 3,
+                'description'   => 'Calculate wages from attendance day units, adjust advances, and settle payouts.',
                 'icon'          => 'bi bi-cash-stack',
                 'dashboard_url' => 'pr/dashboard',
                 'status'        => 1,

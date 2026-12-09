@@ -63,9 +63,12 @@ Route::controller(AssetLogController::class)->prefix('logs')->name('logs.')->gro
     Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });
 
+// 6. Vendors & Vendor Ledger Routes
 Route::controller(VendorController::class)->prefix('vendors')->name('vendors.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('/datatable', 'datatable')->name('datatable');
+    Route::get('/{id}/ledger', 'ledger')->name('ledger');
+    Route::post('/{id}/payments', 'storePayment')->name('payments.store');
     Route::post('/store', 'store')->name('store');
     Route::put('/update/{id}', 'update')->name('update');
     Route::post('/update-status', 'updateStatus')->name('update-status');

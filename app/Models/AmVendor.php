@@ -65,4 +65,32 @@ class AmVendor extends Model
     {
         return $this->hasMany(AmAssetTransaction::class, 'vendor_id');
     }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(AmVendorPayment::class, 'vendor_id');
+    }
+
+    public function getLedgerSummary(): array
+    {
+        $purchaseTotal = (float) $this->transactions()
+            ->where('type', AmAssetTransaction::Purchase)
+            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total')
+            ->value('total');
+
+        $repairTotal = (float) $this->transactions()
+            ->where('type', AmAssetTransaction::Repair)
+            ->whereNotNull('closed_on')
+            ->sum('repair_cost');
+
+        $totalBilled = $purchaseTotal + $repairTotal;
+        $totalPaid = (float) $this->payments()->sum('amount');
+        $balanceDue = round($totalBilled - $totalPaid, 2);
+
+        return [
+            'total_billed' => round($totalBilled, 2),
+            'total_paid' => round($totalPaid, 2),
+            'balance_due' => $balanceDue,
+        ];
+    }
 }

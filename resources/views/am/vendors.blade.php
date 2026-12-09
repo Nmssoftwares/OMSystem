@@ -140,6 +140,8 @@
         </div>
     </div>
 </div>
+
+@include('am.partials.vendor-khata-modal')
 @endsection
 
 @section('scripts')
@@ -148,6 +150,94 @@
         const csrfToken = "{{ csrf_token() }}";
         const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
+        const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-khata-modal'));
+        let activeLedgerVendorId = null;
+
+        function formatMoney(val) {
+            const num = Number(val || 0);
+            return '&#8377;' + num.toLocaleString('en-IN', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        function renderLedger(data) {
+            const vendor = data.vendor || {};
+            const summary = data.summary || {};
+            const bills = Array.isArray(data.bills) ? data.bills : [];
+            const payments = Array.isArray(data.payments) ? data.payments : [];
+
+            activeLedgerVendorId = vendor.id;
+            $('#am-khata-vendor-id').val(vendor.id || '');
+            $('#am-khata-vendor-name').text(vendor.vendor_name || 'Vendor');
+
+            const meta = [];
+            if (vendor.vendor_code) meta.push('Code: ' + vendor.vendor_code);
+            if (vendor.phone) meta.push('Phone: ' + vendor.phone);
+            $('#am-khata-vendor-meta').text(meta.join(' · '));
+
+            $('#am-khata-total-billed').html(formatMoney(summary.total_billed));
+            $('#am-khata-total-paid').html(formatMoney(summary.total_paid));
+            $('#am-khata-balance-due').html(formatMoney(summary.balance_due));
+
+            const billsTbody = $('#am-khata-bills-tbody').empty();
+            if (bills.length === 0) {
+                billsTbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No bills recorded.</td></tr>');
+            } else {
+                bills.forEach(function(b) {
+                    const badgeClass = b.type === 'purchase' ? 'bg-success' : 'bg-warning text-dark';
+                    const pendingTag = b.is_pending_repair ?
+                        ' <span class="badge bg-light text-dark border">At Vendor</span>' :
+                        '';
+                    billsTbody.append(
+                        '<tr>' +
+                        '<td><span class="badge ' + badgeClass + '">' + escapeHtml(b.type_label) + '</span>' +
+                        '<div class="small text-muted">' + escapeHtml(b.date_label) + '</div></td>' +
+                        '<td><div class="fw-semibold">' + escapeHtml(b.invoice_number) + pendingTag + '</div>' +
+                        '<div class="small text-muted">' + escapeHtml(b.asset_name) + ' (' + Number(b.quantity || 0) + ' unit)</div></td>' +
+                        '<td class="text-end fw-semibold">' + formatMoney(b.amount) + '</td>' +
+                        '</tr>'
+                    );
+                });
+            }
+
+            const paymentsTbody = $('#am-khata-payments-tbody').empty();
+            if (payments.length === 0) {
+                paymentsTbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No payments recorded.</td></tr>');
+            } else {
+                payments.forEach(function(p) {
+                    paymentsTbody.append(
+                        '<tr>' +
+                        '<td><div class="fw-semibold">' + escapeHtml(p.payment_date_label) + '</div>' +
+                        '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span></td>' +
+                        '<td><div class="small">' + escapeHtml(p.reference_no) + '</div>' +
+                        '<div class="small text-muted">' + escapeHtml(p.notes) + '</div></td>' +
+                        '<td class="text-end fw-semibold text-success">' + formatMoney(p.amount) + '</td>' +
+                        '</tr>'
+                    );
+                });
+            }
+        }
+
+        function loadVendorLedger(vendorId) {
+            const url = "{{ route('am.vendors.ledger', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(vendorId));
+            $.get(url, function(res) {
+                renderLedger(res);
+                ledgerModal.show();
+            }).fail(function(xhr) {
+                if (typeof formValidation !== 'undefined') {
+                    formValidation.requestError(document.body, xhr, 'Could not load vendor ledger.');
+                }
+            });
+        }
 
         // 1. DataTable setup
         const vendorsTable = $('#am-vendors-table').DataTable({
@@ -333,6 +423,55 @@
                 },
                 complete: function() {
                     deleteBtn.prop('disabled', false).text('Confirm');
+                }
+            });
+        });
+
+        // 7. Vendor Ledger open & save payment
+        $(document).on('click', '.am-open-vendor-ledger', function() {
+            const vendorId = $(this).data('id');
+            const paymentForm = document.getElementById('am-vendor-payment-form');
+            if (paymentForm) {
+                paymentForm.reset();
+                $('#am-payment-date').val("{{ today()->toDateString() }}");
+                if (typeof formValidation !== 'undefined') {
+                    formValidation.clear(paymentForm);
+                }
+            }
+            loadVendorLedger(vendorId);
+        });
+
+        $('#am-vendor-payment-form').on('submit', function(e) {
+            e.preventDefault();
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(this)) {
+                return;
+            }
+
+            const vendorId = activeLedgerVendorId || $('#am-khata-vendor-id').val();
+            if (!vendorId) return;
+
+            const url = "{{ route('am.vendors.payments.store', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(vendorId));
+            const btn = $('#am-save-payment-btn').prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function(res) {
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', res.message || 'Payment recorded.');
+                    }
+                    document.getElementById('am-vendor-payment-form').reset();
+                    $('#am-payment-date').val("{{ today()->toDateString() }}");
+                    loadVendorLedger(vendorId);
+                },
+                error: function(xhr) {
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('am-vendor-payment-form'), xhr, 'Error saving payment.');
+                    }
+                },
+                complete: function() {
+                    btn.prop('disabled', false).html('<i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Save Payment');
                 }
             });
         });

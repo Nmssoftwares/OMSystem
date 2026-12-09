@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Am;
 
 use App\Http\Controllers\Controller;
+use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
+use App\Models\AmVendorPayment;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
@@ -79,6 +82,11 @@ class VendorController extends Controller
             })
             ->addColumn('action', function ($row) {
                 return '<div class="d-flex align-items-center justify-content-center gap-1">'
+                    . '<button type="button" class="btn btn-sm btn-outline-success rounded-circle am-open-vendor-ledger" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'data-name="' . e($row->vendor_name) . '" '
+                    . 'title="Vendor Ledger / Payments" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-journal-text fs-6"></i></button>'
                     . '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle am-edit-vendor" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-vendor_name="' . e($row->vendor_name) . '" '
@@ -101,6 +109,99 @@ class VendorController extends Controller
             })
             ->rawColumns(['vendor_info', 'type_badge', 'contact_col', 'status_badge', 'action'])
             ->make(true);
+    }
+
+    public function ledger(Request $request, int $id): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+
+        $bills = $vendor->transactions()
+            ->with('asset:id,asset_name,asset_code')
+            ->orderByDesc('opened_on')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (AmAssetTransaction $tx) {
+                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
+                $amount = $isPurchase
+                    ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
+                    : ($tx->closed_on ? round((float) ($tx->repair_cost ?? 0), 2) : 0.00);
+
+                return [
+                    'id' => $tx->id,
+                    'type' => $tx->type,
+                    'type_label' => $isPurchase ? 'Purchase' : 'Repair',
+                    'date_label' => ($tx->closed_on ?? $tx->opened_on)?->format('d-M-Y') ?? '-',
+                    'invoice_number' => $tx->invoice_number ?: '-',
+                    'asset_name' => $tx->asset?->asset_name ?? 'Asset',
+                    'quantity' => (int) $tx->quantity,
+                    'is_pending_repair' => ! $isPurchase && ! $tx->closed_on,
+                    'amount' => $amount,
+                ];
+            })
+            ->values();
+
+        $payments = $vendor->payments()
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id')
+            ->get()
+            ->map(function (AmVendorPayment $payment) {
+                return [
+                    'id' => $payment->id,
+                    'amount' => round((float) $payment->amount, 2),
+                    'payment_date_label' => $payment->payment_date?->format('d-M-Y') ?? '-',
+                    'payment_mode' => $payment->payment_mode,
+                    'payment_mode_label' => AmVendorPayment::MODES[$payment->payment_mode] ?? ucfirst((string) $payment->payment_mode),
+                    'reference_no' => $payment->reference_no ?: '-',
+                    'notes' => $payment->notes ?: '-',
+                ];
+            })
+            ->values();
+
+        return response()->json([
+            'vendor' => [
+                'id' => $vendor->id,
+                'vendor_name' => $vendor->vendor_name,
+                'vendor_code' => $vendor->vendor_code,
+                'phone' => $vendor->phone,
+            ],
+            'summary' => $vendor->getLedgerSummary(),
+            'bills' => $bills,
+            'payments' => $payments,
+        ]);
+    }
+
+    public function storePayment(Request $request, int $id): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99', 'decimal:0,2'],
+            'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'payment_mode' => ['required', Rule::in(array_keys(AmVendorPayment::MODES))],
+            'reference_no' => ['nullable', 'string', 'max:120'],
+            'notes' => ['nullable', 'string', 'max:500'],
+        ]);
+
+        DB::transaction(function () use ($request, $companyId, $vendor, $validated): void {
+            AmVendorPayment::create([
+                'company_id' => $companyId,
+                'vendor_id' => $vendor->id,
+                'amount' => round((float) $validated['amount'], 2),
+                'payment_date' => $validated['payment_date'],
+                'payment_mode' => $validated['payment_mode'],
+                'reference_no' => ! empty($validated['reference_no']) ? trim($validated['reference_no']) : null,
+                'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+                'created_by' => $request->user()->id,
+            ]);
+        });
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Payment recorded successfully.',
+            'summary' => $vendor->fresh()->getLedgerSummary(),
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -201,14 +302,14 @@ class VendorController extends Controller
         $companyId = $request->user()->company_id;
         $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
 
-        if ($vendor->transactions()->exists()) {
+        if ($vendor->transactions()->exists() || $vendor->payments()->exists()) {
             $vendor->status = 0;
             $vendor->save();
             $vendor->delete();
 
             return response()->json([
                 'status' => 'success',
-                'message' => 'Vendor archived. Past purchase/repair records are preserved.',
+                'message' => 'Vendor archived. Past purchase, repair, and payment records are preserved.',
             ]);
         }
 
