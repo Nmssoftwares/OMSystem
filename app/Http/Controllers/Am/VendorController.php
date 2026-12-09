@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
 use App\Models\AmVendorPayment;
+use App\Models\BankAccount;
+use App\Models\BankTransaction;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -13,15 +15,26 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\Facades\DataTables;
 
 class VendorController extends Controller
 {
     public function index()
     {
+        $companyId = auth()->user()->company_id;
+
+        $bankAccounts = BankAccount::where('company_id', $companyId)
+            ->where('status', 1)
+            ->orderByDesc('is_default')
+            ->orderBy('bank_name')
+            ->get();
+
         return view('am.vendors', [
             'title' => 'AM - Vendors',
             'vendorTypes' => AmVendor::TYPE_LABELS,
+            'paymentModes' => AmVendorPayment::MODES,
+            'bankAccounts' => $bankAccounts,
         ]);
     }
 
@@ -141,20 +154,27 @@ class VendorController extends Controller
 
         $bills = $rawTransactions
             ->map(function (AmAssetTransaction $tx) {
-                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
-                $amount = $isPurchase
-                    ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
-                    : ($tx->closed_on ? round((float) ($tx->repair_cost ?? 0), 2) : 0.00);
+                $txType = (int) $tx->type;
+                $isPurchase = $txType === AmAssetTransaction::TYPE_PURCHASE;
+                $isReturn = $txType === AmAssetTransaction::TYPE_PURCHASE_RETURN;
+                $isRepair = $txType === AmAssetTransaction::TYPE_REPAIR;
+
+                $amount = match (true) {
+                    $isPurchase => round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2),
+                    $isReturn => -round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2),
+                    $isRepair && $tx->closed_on => round((float) ($tx->repair_cost ?? 0), 2),
+                    default => 0.00,
+                };
 
                 return [
                     'id' => $tx->id,
-                    'type' => $tx->type,
-                    'type_label' => $isPurchase ? 'Purchase' : 'Repair',
+                    'type' => $txType,
+                    'type_label' => AmAssetTransaction::TYPE_LABELS[$txType] ?? 'Transaction',
                     'date_label' => ($tx->closed_on ?? $tx->opened_on)?->format('d-M-Y') ?? '-',
                     'invoice_number' => $tx->invoice_number ?: '-',
                     'asset_name' => $tx->asset?->asset_name ?? 'Asset',
                     'quantity' => (int) $tx->quantity,
-                    'is_pending_repair' => ! $isPurchase && ! $tx->closed_on,
+                    'is_pending_repair' => $isRepair && ! $tx->closed_on,
                     'amount' => $amount,
                 ];
             })
@@ -162,19 +182,25 @@ class VendorController extends Controller
 
         $billOptions = $rawTransactions
             ->filter(function (AmAssetTransaction $tx) {
-                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
-                $amount = $isPurchase
-                    ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
-                    : ($tx->closed_on ? round((float) ($tx->repair_cost ?? 0), 2) : 0.00);
+                $txType = (int) $tx->type;
+                if ($txType === AmAssetTransaction::TYPE_PURCHASE) {
+                    return round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2) > 0;
+                }
+                if ($txType === AmAssetTransaction::TYPE_REPAIR && $tx->closed_on) {
+                    return round((float) ($tx->repair_cost ?? 0), 2) > 0;
+                }
 
-                return $amount > 0;
+                return false;
             })
             ->map(function (AmAssetTransaction $tx) {
-                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
+                $txType = (int) $tx->type;
+                $isPurchase = $txType === AmAssetTransaction::TYPE_PURCHASE;
                 $amount = $isPurchase
                     ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
                     : round((float) ($tx->repair_cost ?? 0), 2);
-                $inv = $tx->invoice_number ? 'Inv #' . $tx->invoice_number : ($isPurchase ? 'Purchase #' . $tx->id : 'Repair #' . $tx->id);
+                $inv = $tx->invoice_number
+                    ? 'Inv #' . $tx->invoice_number
+                    : ($isPurchase ? 'Purchase #' . $tx->id : 'Repair #' . $tx->id);
                 $asset = $tx->asset?->asset_name ?? 'Asset';
 
                 return [
@@ -185,7 +211,11 @@ class VendorController extends Controller
             ->values();
 
         $payments = $vendor->payments()
-            ->with('transaction:id,type,invoice_number')
+            ->with([
+                'transaction:id,type,invoice_number',
+                'bankAccount:id,bank_name,account_number,account_type',
+                'bankTransaction:id,balance_after,reference_no',
+            ])
             ->orderByDesc('payment_date')
             ->orderByDesc('id')
             ->get()
@@ -193,18 +223,34 @@ class VendorController extends Controller
                 $tx = $payment->transaction;
                 $billRef = null;
                 if ($tx) {
+                    $typeLabel = AmAssetTransaction::TYPE_LABELS[(int) $tx->type] ?? 'Txn';
                     $billRef = $tx->invoice_number
                         ? 'Bill: ' . $tx->invoice_number
-                        : ucfirst((string) $tx->type) . ' #' . $tx->id;
+                        : $typeLabel . ' #' . $tx->id;
                 }
+
+                $bankInfo = null;
+                if ($payment->bankAccount) {
+                    $accNo = (string) $payment->bankAccount->account_number;
+                    $masked = strlen($accNo) > 4 ? '••' . substr($accNo, -4) : $accNo;
+                    $bankInfo = $payment->bankAccount->bank_name . ' (' . $masked . ')';
+                }
+
+                $balanceAfter = $payment->bankTransaction?->balance_after !== null
+                    ? round((float) $payment->bankTransaction->balance_after, 2)
+                    : null;
 
                 return [
                     'id' => $payment->id,
                     'amount' => round((float) $payment->amount, 2),
                     'payment_date_label' => $payment->payment_date?->format('d-M-Y') ?? '-',
-                    'payment_mode' => $payment->payment_mode,
-                    'payment_mode_label' => AmVendorPayment::MODES[$payment->payment_mode] ?? ucfirst((string) $payment->payment_mode),
-                    'reference_no' => $payment->reference_no ?: '-',
+                    'payment_mode' => (int) $payment->payment_mode,
+                    'payment_mode_label' => AmVendorPayment::MODES[(int) $payment->payment_mode] ?? 'Cash',
+                    'reference_no' => $payment->reference_no ?: ($payment->bankTransaction?->reference_no ?: '-'),
+                    'bank_account_id' => $payment->bank_account_id,
+                    'bank_info' => $bankInfo,
+                    'bank_transaction_id' => $payment->bank_transaction_id,
+                    'balance_after' => $balanceAfter,
                     'bill_ref' => $billRef,
                     'notes' => $payment->notes ?: '-',
                 ];
@@ -237,6 +283,7 @@ class VendorController extends Controller
             ->get();
 
         $payments = $vendor->payments()
+            ->with(['bankAccount:id,bank_name,account_number', 'bankTransaction:id,balance_after'])
             ->orderByDesc('payment_date')
             ->orderByDesc('id')
             ->get();
@@ -273,6 +320,13 @@ class VendorController extends Controller
                     fn($q) => $q->where('company_id', $companyId)->where('vendor_id', $vendor->id)
                 ),
             ],
+            'bank_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('bank_accounts', 'id')->where(
+                    fn($q) => $q->where('company_id', $companyId)->where('status', 1)
+                ),
+            ],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99', 'decimal:0,2'],
             'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'payment_mode' => ['required', Rule::in(array_keys(AmVendorPayment::MODES))],
@@ -280,20 +334,78 @@ class VendorController extends Controller
             'notes' => ['nullable', 'string', 'max:500'],
         ]);
 
-        DB::transaction(function () use ($request, $companyId, $vendor, $validated): void {
-            AmVendorPayment::create([
+        $paymentMode = (int) $validated['payment_mode'];
+        $amount = round((float) $validated['amount'], 2);
+        $referenceNo = ! empty($validated['reference_no']) ? trim((string) $validated['reference_no']) : null;
+        $notes = ! empty($validated['notes']) ? trim((string) $validated['notes']) : null;
+
+        DB::transaction(function () use ($request, $companyId, $vendor, $validated, $paymentMode, $amount, $referenceNo, $notes): void {
+            $bankTransactionId = null;
+            $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
+
+            if ($bankAccountId !== null) {
+                /** @var BankAccount $bankAccount */
+                $bankAccount = BankAccount::where('company_id', $companyId)
+                    ->where('status', 1)
+                    ->lockForUpdate()
+                    ->findOrFail($bankAccountId);
+
+                $currentBalance = round((float) $bankAccount->current_balance, 2);
+                $isOdAccount = strtoupper((string) $bankAccount->account_type) === 'OD';
+
+                if (! $isOdAccount && $currentBalance < $amount) {
+                    throw ValidationException::withMessages([
+                        'bank_account_id' => 'Insufficient balance in ' . $bankAccount->bank_name . ' (Available: ₹' . number_format($currentBalance, 2) . ').',
+                    ]);
+                }
+
+                $newBalance = round($currentBalance - $amount, 2);
+                $bankAccount->current_balance = $newBalance;
+                $bankAccount->save();
+
+                $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
+                $txnNotes = $notes
+                    ? $notes . ' — Vendor: ' . $vendor->vendor_name
+                    : 'Vendor payment to ' . $vendor->vendor_name;
+
+                $bankTxn = BankTransaction::create([
+                    'company_id' => $companyId,
+                    'bank_account_id' => $bankAccount->id,
+                    'project_id' => null,
+                    'type' => 'debit',
+                    'source_module' => 'am_vendor_payment',
+                    'reference_id' => null,
+                    'amount' => $amount,
+                    'balance_after' => $newBalance,
+                    'transaction_date' => $validated['payment_date'],
+                    'payment_mode' => $modeLabel,
+                    'reference_no' => $referenceNo,
+                    'notes' => $txnNotes,
+                    'created_by' => $request->user()->id,
+                ]);
+
+                $bankTransactionId = $bankTxn->id;
+            }
+
+            $payment = AmVendorPayment::create([
                 'company_id' => $companyId,
                 'vendor_id' => $vendor->id,
                 'asset_transaction_id' => ! empty($validated['asset_transaction_id'])
                     ? (int) $validated['asset_transaction_id']
                     : null,
-                'amount' => round((float) $validated['amount'], 2),
+                'bank_account_id' => $bankAccountId,
+                'bank_transaction_id' => $bankTransactionId,
+                'amount' => $amount,
                 'payment_date' => $validated['payment_date'],
-                'payment_mode' => $validated['payment_mode'],
-                'reference_no' => ! empty($validated['reference_no']) ? trim($validated['reference_no']) : null,
-                'notes' => ! empty($validated['notes']) ? trim($validated['notes']) : null,
+                'payment_mode' => $paymentMode,
+                'reference_no' => $referenceNo,
+                'notes' => $notes,
                 'created_by' => $request->user()->id,
             ]);
+
+            if ($bankTransactionId !== null) {
+                BankTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+            }
         });
 
         return response()->json([

@@ -1,4 +1,10 @@
-<div class="modal fade" id="am-repair-return-modal" tabindex="-1" aria-labelledby="am-repair-return-modal-title" aria-hidden="true">
+<div class="modal fade"
+    id="am-repair-return-modal"
+    tabindex="-1"
+    aria-labelledby="am-repair-return-modal-title"
+    aria-hidden="true"
+    data-default-date="{{ today()->toDateString() }}"
+    data-lifecycle-url-template="{{ route('am.assets.lifecycle.data', ['id' => '__id__']) }}">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="am-repair-return-form" method="POST" novalidate>
@@ -59,6 +65,9 @@
 @push('scripts')
 <script>
     jQuery(function($) {
+        const modalEl = document.getElementById('am-repair-return-modal');
+        const defaultReturnDate = modalEl ? (modalEl.getAttribute('data-default-date') || '') : '';
+        const lifecycleDataUrlTemplate = modalEl ? (modalEl.getAttribute('data-lifecycle-url-template') || '') : '';
         let currentRepairAssetId = null;
         let openRepairsList = [];
 
@@ -76,7 +85,8 @@
         }
 
         function openRepairReturnModal(assetId) {
-            const url = @js(route('am.assets.lifecycle.data', ['id' => '__id__'])).replace('__id__', encodeURIComponent(assetId));
+            if (!lifecycleDataUrlTemplate) return;
+            const url = lifecycleDataUrlTemplate.replace('__id__', encodeURIComponent(assetId));
             $.get(url, function(response) {
                 const repairs = response && Array.isArray(response.open_repairs) ? response.open_repairs : [];
                 if (!response || !response.asset || repairs.length === 0) {
@@ -104,8 +114,14 @@
                     );
                 });
 
-                $('#am-repair-return-form')[0].reset();
-                $('#am-rr-closed-on').val($('#am-rr-closed-on').attr('value') || '');
+                const formEl = document.getElementById('am-repair-return-form');
+                if (formEl) {
+                    formEl.reset();
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.clear(formEl);
+                    }
+                }
+                $('#am-rr-closed-on').val(defaultReturnDate);
                 $('#am-rr-repair-cost').val('0');
                 syncSelectedRepair();
                 $('#am-repair-return-modal').modal('show');
@@ -148,6 +164,9 @@
                     }
                     if (typeof assetsTable !== 'undefined' && assetsTable) {
                         assetsTable.ajax.reload(null, false);
+                    }
+                    if (typeof window.onAmRepairReturnSaved === 'function') {
+                        window.onAmRepairReturnSaved(response);
                     }
                     currentRepairAssetId = null;
                 },

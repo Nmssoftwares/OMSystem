@@ -44,13 +44,20 @@ class DashboardController extends Controller
             ->distinct('user_id')
             ->count('user_id');
 
-        $totalPurchaseSpend = (float) AmAssetTransaction::where('company_id', $companyId)
-            ->where('type', AmAssetTransaction::Purchase)
+        $grossPurchaseSpend = (float) AmAssetTransaction::where('company_id', $companyId)
+            ->where('type', AmAssetTransaction::TYPE_PURCHASE)
             ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_spend')
             ->value('total_spend');
 
+        $purchaseReturnSpend = (float) AmAssetTransaction::where('company_id', $companyId)
+            ->where('type', AmAssetTransaction::TYPE_PURCHASE_RETURN)
+            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_return')
+            ->value('total_return');
+
+        $totalPurchaseSpend = max(0, round($grossPurchaseSpend - $purchaseReturnSpend, 2));
+
         $totalRepairSpend = (float) AmAssetTransaction::where('company_id', $companyId)
-            ->where('type', AmAssetTransaction::Repair)
+            ->where('type', AmAssetTransaction::TYPE_REPAIR)
             ->whereNotNull('closed_on')
             ->sum('repair_cost');
 
@@ -63,17 +70,23 @@ class DashboardController extends Controller
 
         $totalVendorDue = round($vendors->sum(function (AmVendor $vendor) {
             $purchaseTotal = (float) $vendor->transactions
-                ->where('type', AmAssetTransaction::Purchase)
+                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
+                ->sum(fn($tx) => (float) $tx->quantity * (float) ($tx->unit_cost ?? 0));
+
+            $purchaseReturnTotal = (float) $vendor->transactions
+                ->where('type', AmAssetTransaction::TYPE_PURCHASE_RETURN)
                 ->sum(fn($tx) => (float) $tx->quantity * (float) ($tx->unit_cost ?? 0));
 
             $repairTotal = (float) $vendor->transactions
-                ->where('type', AmAssetTransaction::Repair)
+                ->where('type', AmAssetTransaction::TYPE_REPAIR)
                 ->whereNotNull('closed_on')
                 ->sum(fn($tx) => (float) ($tx->repair_cost ?? 0));
 
             $paidTotal = (float) $vendor->payments->sum(fn($p) => (float) $p->amount);
 
-            return max(0, ($purchaseTotal + $repairTotal) - $paidTotal);
+            $billed = max(0, ($purchaseTotal - $purchaseReturnTotal) + $repairTotal);
+
+            return max(0, $billed - $paidTotal);
         }), 2);
 
         $recentAssignments = AmAssetAssignment::with([

@@ -8,12 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AmVendorPayment extends Model
 {
+    public const MODE_CASH = 1;
+    public const MODE_UPI = 2;
+    public const MODE_BANK_TRANSFER = 3;
+    public const MODE_CHEQUE = 4;
+    public const MODE_OTHER = 5;
+
     public const MODES = [
-        'cash' => 'Cash',
-        'upi' => 'UPI',
-        'bank_transfer' => 'Bank Transfer',
-        'cheque' => 'Cheque',
-        'other' => 'Other',
+        self::MODE_CASH => 'Cash',
+        self::MODE_UPI => 'UPI',
+        self::MODE_BANK_TRANSFER => 'Bank Transfer',
+        self::MODE_CHEQUE => 'Cheque',
+        self::MODE_OTHER => 'Other',
     ];
 
     protected $table = 'am_vendor_payments';
@@ -22,6 +28,8 @@ class AmVendorPayment extends Model
         'company_id',
         'vendor_id',
         'asset_transaction_id',
+        'bank_account_id',
+        'bank_transaction_id',
         'amount',
         'payment_date',
         'payment_mode',
@@ -33,6 +41,7 @@ class AmVendorPayment extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'payment_date' => 'date',
+        'payment_mode' => 'integer',
     ];
 
     public function scopeForCompany(Builder $query, int $companyId): Builder
@@ -48,5 +57,15 @@ class AmVendorPayment extends Model
     public function transaction(): BelongsTo
     {
         return $this->belongsTo(AmAssetTransaction::class, 'asset_transaction_id');
+    }
+
+    public function bankAccount(): BelongsTo
+    {
+        return $this->belongsTo(BankAccount::class, 'bank_account_id');
+    }
+
+    public function bankTransaction(): BelongsTo
+    {
+        return $this->belongsTo(BankTransaction::class, 'bank_transaction_id');
     }
 }

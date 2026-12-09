@@ -180,6 +180,10 @@
 <script>
     $(function() {
         const csrfToken = "{{ csrf_token() }}";
+        const TYPE_PURCHASE = 1;
+        const TYPE_PURCHASE_RETURN = 2;
+        const TYPE_REPAIR = 3;
+
         const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
         const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
@@ -189,7 +193,8 @@
 
         function formatMoney(val) {
             const num = Number(val || 0);
-            return '&#8377;' + num.toLocaleString('en-IN', {
+            const sign = num < 0 ? '-' : '';
+            return sign + '&#8377;' + Math.abs(num).toLocaleString('en-IN', {
                 minimumFractionDigits: 2,
                 maximumFractionDigits: 2
             });
@@ -202,6 +207,26 @@
                 .replace(/>/g, '&gt;')
                 .replace(/"/g, '&quot;');
         }
+
+        function syncBankBalanceHint() {
+            const selected = $('#am-payment-bank-account-id').find('option:selected');
+            const bal = selected.attr('data-balance');
+            const accType = (selected.attr('data-type') || '').toUpperCase();
+            if (!bal) {
+                $('#am-payment-bank-balance-hint')
+                    .removeClass('text-success text-warning')
+                    .addClass('text-muted')
+                    .text('Select a bank account to debit balance & record bank transaction.');
+                return;
+            }
+            const typeText = accType ? ' · ' + escapeHtml(accType) : '';
+            $('#am-payment-bank-balance-hint')
+                .removeClass('text-muted text-warning')
+                .addClass('text-success')
+                .html('Available Bank Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
+        }
+
+        $('#am-payment-bank-account-id').on('change', syncBankBalanceHint);
 
         function resetLedgerToOverview() {
             $('#am-ledger-inner-tabs .nav-link').removeClass('active');
@@ -251,17 +276,27 @@
                 billsTbody.append('<tr><td colspan="3" class="text-center text-muted py-4">No bills recorded.</td></tr>');
             } else {
                 bills.forEach(function(b) {
-                    const badgeClass = b.type === 'purchase' ? 'bg-success' : 'bg-warning text-dark';
+                    const txType = Number(b.type);
+                    let badgeClass = 'bg-warning text-dark';
+                    if (txType === TYPE_PURCHASE) {
+                        badgeClass = 'bg-success';
+                    } else if (txType === TYPE_PURCHASE_RETURN) {
+                        badgeClass = 'bg-info text-dark';
+                    }
+
                     const pendingTag = b.is_pending_repair ?
                         ' <span class="badge bg-light text-dark border">At Vendor</span>' :
                         '';
+                    const qtyPrefix = txType === TYPE_PURCHASE_RETURN ? '-' : '';
+                    const amountClass = txType === TYPE_PURCHASE_RETURN ? 'text-info' : 'text-dark';
+
                     billsTbody.append(
                         '<tr>' +
                         '<td class="ps-3"><span class="badge ' + badgeClass + '">' + escapeHtml(b.type_label) + '</span>' +
                         '<div class="small text-muted">' + escapeHtml(b.date_label) + '</div></td>' +
                         '<td><div class="fw-semibold">' + escapeHtml(b.invoice_number) + pendingTag + '</div>' +
-                        '<div class="small text-muted">' + escapeHtml(b.asset_name) + ' (' + Number(b.quantity || 0) + ' unit)</div></td>' +
-                        '<td class="text-end pe-3 fw-semibold">' + formatMoney(b.amount) + '</td>' +
+                        '<div class="small text-muted">' + escapeHtml(b.asset_name) + ' (' + qtyPrefix + Number(b.quantity || 0) + ' unit)</div></td>' +
+                        '<td class="text-end pe-3 fw-semibold ' + amountClass + '">' + formatMoney(b.amount) + '</td>' +
                         '</tr>'
                     );
                 });
@@ -275,13 +310,21 @@
                     const billBadge = p.bill_ref ?
                         ' <span class="badge bg-primary-subtle text-primary border">' + escapeHtml(p.bill_ref) + '</span>' :
                         '';
+                    const bankBadge = p.bank_info ?
+                        '<div class="small text-primary mt-1"><i class="bi bi-bank me-1"></i>' + escapeHtml(p.bank_info) + '</div>' :
+                        '';
+                    const balAfterText = (p.balance_after !== null && p.balance_after !== undefined) ?
+                        '<div class="small text-muted">Bank Bal: ' + formatMoney(p.balance_after) + '</div>' :
+                        '';
+
                     paymentsTbody.append(
                         '<tr>' +
                         '<td class="ps-3"><div class="fw-semibold">' + escapeHtml(p.payment_date_label) + '</div>' +
-                        '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span>' + billBadge + '</td>' +
-                        '<td><div class="small">' + escapeHtml(p.reference_no) + '</div>' +
+                        '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span>' + billBadge +
+                        bankBadge + '</td>' +
+                        '<td><div class="small fw-medium">Ref: ' + escapeHtml(p.reference_no) + '</div>' +
                         '<div class="small text-muted">' + escapeHtml(p.notes) + '</div></td>' +
-                        '<td class="text-end pe-3 fw-semibold text-success">' + formatMoney(p.amount) + '</td>' +
+                        '<td class="text-end pe-3 fw-semibold text-success">' + formatMoney(p.amount) + balAfterText + '</td>' +
                         '</tr>'
                     );
                 });
@@ -494,6 +537,7 @@
             if (paymentForm) {
                 paymentForm.reset();
                 $('#am-payment-date').val("{{ today()->toDateString() }}");
+                syncBankBalanceHint();
                 if (typeof formValidation !== 'undefined') {
                     formValidation.clear(paymentForm);
                 }
@@ -530,6 +574,7 @@
                     }
                     document.getElementById('am-vendor-payment-form').reset();
                     $('#am-payment-date').val("{{ today()->toDateString() }}");
+                    syncBankBalanceHint();
                     resetLedgerToOverview();
                     loadVendorLedger(vendorId, false);
                     vendorsTable.ajax.reload(null, false);

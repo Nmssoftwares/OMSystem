@@ -49,7 +49,7 @@
                                 <div class="p-3 rounded-3 border bg-light h-100">
                                     <div class="small fw-semibold text-muted text-uppercase mb-1">Total Billed</div>
                                     <div class="fs-4 fw-bold text-dark" id="am-khata-total-billed">&#8377;0.00</div>
-                                    <div class="small text-muted">Purchases &amp; completed repairs</div>
+                                    <div class="small text-muted">Purchases, returns &amp; completed repairs</div>
                                 </div>
                             </div>
 
@@ -97,7 +97,7 @@
                             <table class="table table-sm table-hover align-middle mb-0">
                                 <thead class="table-light sticky-top">
                                     <tr>
-                                        <th class="ps-3">Date / Mode</th>
+                                        <th class="ps-3">Date / Mode / Account</th>
                                         <th>Ref / Notes</th>
                                         <th class="text-end pe-3">Paid Amount</th>
                                     </tr>
@@ -117,11 +117,32 @@
                             @csrf
                             <input type="hidden" name="vendor_id" id="am-khata-vendor-id">
 
-                            <div class="col-12">
+                            <div class="col-md-6">
                                 <label class="form-label small fw-semibold mb-1" for="am-payment-bill-id">Against Specific Bill (Optional)</label>
                                 <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select">
                                     <option value="">General / Overall Vendor Balance</option>
                                 </select>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold mb-1" for="am-payment-bank-account-id">Company Bank Account</label>
+                                <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select">
+                                    <option value="" data-balance="">None (Cash / Outside Bank)</option>
+                                    @foreach($bankAccounts ?? [] as $acc)
+                                    @php
+                                    $accNoStr = (string) $acc->account_number;
+                                    $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+                                    @endphp
+                                    <option value="{{ $acc->id }}"
+                                        data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}"
+                                        data-type="{{ $acc->account_type ?? '' }}">
+                                        {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <div class="small text-muted mt-1" id="am-payment-bank-balance-hint">
+                                    Select a bank account to debit balance &amp; record bank transaction.
+                                </div>
                             </div>
 
                             <div class="col-sm-6">
@@ -142,15 +163,15 @@
                             <div class="col-sm-6">
                                 <label class="form-label small fw-semibold mb-1" for="am-payment-mode">Payment Mode*</label>
                                 <select name="payment_mode" id="am-payment-mode" class="form-select" required>
-                                    @foreach(\App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
+                                    @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
                                     <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
                                     @endforeach
                                 </select>
                             </div>
 
                             <div class="col-sm-6">
-                                <label class="form-label small fw-semibold mb-1" for="am-payment-ref">Reference No.</label>
-                                <input type="text" name="reference_no" id="am-payment-ref" class="form-control" maxlength="120" placeholder="UPI / Cheque / Ref">
+                                <label class="form-label small fw-semibold mb-1" for="am-payment-ref">Transaction / Reference No.</label>
+                                <input type="text" name="reference_no" id="am-payment-ref" class="form-control" maxlength="120" placeholder="UTR / UPI Ref / Cheque No.">
                             </div>
 
                             <div class="col-12">

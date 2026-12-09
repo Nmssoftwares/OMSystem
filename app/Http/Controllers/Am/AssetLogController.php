@@ -14,9 +14,10 @@ class AssetLogController extends Controller
 {
     public function index(Request $request)
     {
-        $data['title'] = 'AM - Asset Audit Logs';
-
-        return view('am.logs', $data);
+        return view('am.logs', [
+            'title' => 'AM - Asset Audit Logs',
+            'actionLabels' => AmAssetLog::ACTION_LABELS,
+        ]);
     }
 
     public function datatable(Request $request): JsonResponse
