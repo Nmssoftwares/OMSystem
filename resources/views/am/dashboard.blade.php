@@ -70,9 +70,39 @@
                   <div class="ps-3">
                      <h4 class="fw-bold text-dark mb-0">{{ number_format($repairCount ?? 0) }}</h4>
                      <span class="text-muted small pt-1">At vendor &middot; {{ number_format($attentionCount ?? 0) }} awaiting inspection / repair</span>
-                     <div class="text-muted small">Repair spend: &#8377;{{ number_format((float) ($totalRepairSpend ?? 0), 2) }}</div>
                   </div>
                </div>
+            </div>
+         </div>
+      </div>
+   </div>
+
+   <!-- Financial Summary Strip (Purchases, Repairs & Vendor Dues) -->
+   <div class="row g-3 mb-4">
+      <div class="col-md-4">
+         <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body py-3">
+               <div class="small text-muted text-uppercase fw-bold">Total Purchase Spend</div>
+               <div class="fs-5 fw-bold text-dark mt-1">&#8377;{{ number_format((float) ($totalPurchaseSpend ?? 0), 2) }}</div>
+            </div>
+         </div>
+      </div>
+      <div class="col-md-4">
+         <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body py-3">
+               <div class="small text-muted text-uppercase fw-bold">Completed Repair Spend</div>
+               <div class="fs-5 fw-bold text-dark mt-1">&#8377;{{ number_format((float) ($totalRepairSpend ?? 0), 2) }}</div>
+            </div>
+         </div>
+      </div>
+      <div class="col-md-4">
+         <div class="card shadow-sm border-0 h-100" style="border-radius: 12px;">
+            <div class="card-body py-3 d-flex justify-content-between align-items-center">
+               <div>
+                  <div class="small text-danger text-uppercase fw-bold">Total Vendor Due</div>
+                  <div class="fs-5 fw-bold text-danger mt-1">&#8377;{{ number_format((float) ($totalVendorDue ?? 0), 2) }}</div>
+               </div>
+               <a href="{{ route('am.vendors.index') }}" class="btn btn-sm btn-outline-danger">View Vendors</a>
             </div>
          </div>
       </div>
@@ -90,6 +120,9 @@
                   </a>
                   <a href="{{ route('am.assets.index') }}" class="btn btn-sm btn-outline-primary px-3" style="border-radius: 6px; font-weight: 600;">
                      Assets &amp; Machines
+                  </a>
+                  <a href="{{ route('am.vendors.index') }}" class="btn btn-sm btn-outline-success px-3" style="border-radius: 6px; font-weight: 600;">
+                     Vendors
                   </a>
                   <a href="{{ route('am.logs.index') }}" class="btn btn-sm btn-outline-secondary px-3" style="border-radius: 6px; font-weight: 600;">
                      Asset Audit Logs
@@ -111,7 +144,8 @@
                   <tbody>
                      @forelse($recentAssignments ?? [] as $item)
                      @php
-                     $meta =$statusMeta[$item->status] ?? ['label' => 'Issued', 'badge' => 'primary'];$fullName = trim(($item->user->first_name ?? '') . ' ' . ($item->user->last_name ?? ''));
+                     $meta = $statusMeta[$item->status] ?? ['label' => 'Issued', 'badge' => 'primary'];
+                     $fullName = trim(($item->user->first_name ?? '') . ' ' . ($item->user->last_name ?? ''));
                      @endphp
                      <tr>
                         <td>

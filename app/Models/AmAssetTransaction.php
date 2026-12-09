@@ -22,6 +22,7 @@ class AmAssetTransaction extends Model
     protected $fillable = [
         'company_id',
         'asset_id',
+        'vendor_id',
         'type',
         'quantity',
         'vendor_name',
@@ -56,6 +57,11 @@ class AmAssetTransaction extends Model
     public function asset(): BelongsTo
     {
         return $this->belongsTo(AmAsset::class, 'asset_id')->withTrashed();
+    }
+
+    public function vendor(): BelongsTo
+    {
+        return $this->belongsTo(AmVendor::class, 'vendor_id')->withTrashed();
     }
 
     public function creator(): BelongsTo

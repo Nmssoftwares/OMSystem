@@ -7,6 +7,7 @@ use App\Models\AmAsset;
 use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
+use App\Models\AmVendor;
 
 class DashboardController extends Controller
 {
@@ -43,9 +44,37 @@ class DashboardController extends Controller
             ->distinct('user_id')
             ->count('user_id');
 
+        $totalPurchaseSpend = (float) AmAssetTransaction::where('company_id', $companyId)
+            ->where('type', AmAssetTransaction::Purchase)
+            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_spend')
+            ->value('total_spend');
+
         $totalRepairSpend = (float) AmAssetTransaction::where('company_id', $companyId)
             ->where('type', AmAssetTransaction::Repair)
+            ->whereNotNull('closed_on')
             ->sum('repair_cost');
+
+        $vendors = AmVendor::forCompany($companyId)
+            ->with([
+                'transactions' => fn($q) => $q->select('id', 'vendor_id', 'type', 'quantity', 'unit_cost', 'repair_cost', 'closed_on'),
+                'payments' => fn($q) => $q->select('id', 'vendor_id', 'amount'),
+            ])
+            ->get();
+
+        $totalVendorDue = round($vendors->sum(function (AmVendor $vendor) {
+            $purchaseTotal = (float) $vendor->transactions
+                ->where('type', AmAssetTransaction::Purchase)
+                ->sum(fn($tx) => (float) $tx->quantity * (float) ($tx->unit_cost ?? 0));
+
+            $repairTotal = (float) $vendor->transactions
+                ->where('type', AmAssetTransaction::Repair)
+                ->whereNotNull('closed_on')
+                ->sum(fn($tx) => (float) ($tx->repair_cost ?? 0));
+
+            $paidTotal = (float) $vendor->payments->sum(fn($p) => (float) $p->amount);
+
+            return max(0, ($purchaseTotal + $repairTotal) - $paidTotal);
+        }), 2);
 
         $recentAssignments = AmAssetAssignment::with([
             'asset:id,asset_name,asset_code,category,serial_number',
@@ -78,7 +107,9 @@ class DashboardController extends Controller
             'repairCount' => $repairCount,
             'attentionCount' => $attentionCount,
             'scrappedCount' => (int) AmAsset::withTrashed()->where('company_id', $companyId)->sum('scrapped_qty'),
+            'totalPurchaseSpend' => $totalPurchaseSpend,
             'totalRepairSpend' => $totalRepairSpend,
+            'totalVendorDue' => $totalVendorDue,
             'recentAssignments' => $recentAssignments,
             'recentLogs' => $recentLogs,
             'statusMeta' => AmAssetAssignment::STATUS_META,

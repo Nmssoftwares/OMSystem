@@ -149,8 +149,9 @@ class AssetLifecycleController extends Controller
         $vendorContact = ! empty($receipt['vendor_contact'])
             ? $receipt['vendor_contact']
             : ($vendor->phone ?: ($vendor->email ?? null));
+        $unitCost = round((float) $receipt['unit_cost'], 2);
 
-        DB::transaction(function () use ($request, $id, $receipt, $vendor, $vendorName, $vendorContact): void {
+        DB::transaction(function () use ($request, $id, $receipt, $vendor, $vendorName, $vendorContact, $unitCost): void {
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $receipt['quantity'];
 
@@ -176,6 +177,7 @@ class AssetLifecycleController extends Controller
                 'vendor_id' => $vendor->id,
                 'vendor_name' => $vendorName,
                 'vendor_contact' => $vendorContact,
+                'unit_cost' => $unitCost,
                 'type' => AmAssetTransaction::Purchase,
                 'company_id' => $asset->company_id,
                 'created_by' => $request->user()->id,

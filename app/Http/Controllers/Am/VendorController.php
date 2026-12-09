@@ -73,6 +73,23 @@ class VendorController extends Controller
 
                 return ! empty($parts) ? implode('', $parts) : '<span class="text-muted">-</span>';
             })
+            ->addColumn('balance_due_col', function ($row) {
+                $summary = $row->getLedgerSummary();
+                $due = (float) ($summary['balance_due'] ?? 0);
+                $billed = (float) ($summary['total_billed'] ?? 0);
+
+                if ($due > 0) {
+                    return '<span class="fw-bold text-danger">&#8377;' . number_format($due, 2) . '</span>'
+                        . '<small class="text-muted d-block">Billed: &#8377;' . number_format($billed, 2) . '</small>';
+                }
+
+                if ($due < 0) {
+                    return '<span class="fw-bold text-info">&#8377;' . number_format(abs($due), 2) . '</span>'
+                        . '<small class="text-muted d-block">Advance</small>';
+                }
+
+                return '<span class="badge bg-light text-success border">Settled (&#8377;0.00)</span>';
+            })
             ->addColumn('status_badge', function ($row) {
                 $checked = (int) $row->status === 1 ? 'checked' : '';
 
@@ -107,7 +124,7 @@ class VendorController extends Controller
                     . '<i class="bi bi-trash3 fs-6"></i></button>'
                     . '</div>';
             })
-            ->rawColumns(['vendor_info', 'type_badge', 'contact_col', 'status_badge', 'action'])
+            ->rawColumns(['vendor_info', 'type_badge', 'contact_col', 'balance_due_col', 'status_badge', 'action'])
             ->make(true);
     }
 

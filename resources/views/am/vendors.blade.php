@@ -40,6 +40,7 @@
                                 <th>Vendor</th>
                                 <th>Type</th>
                                 <th>Contact</th>
+                                <th class="text-end">Balance Due</th>
                                 <th class="text-center">Status</th>
                                 <th class="text-center">Action</th>
                             </tr>
@@ -320,6 +321,13 @@
                     orderable: false
                 },
                 {
+                    data: 'balance_due_col',
+                    name: 'id',
+                    className: 'text-end',
+                    orderable: false,
+                    searchable: false
+                },
+                {
                     data: 'status_badge',
                     name: 'status',
                     className: 'text-center'
@@ -512,6 +520,7 @@
                     $('#am-payment-date').val("{{ today()->toDateString() }}");
                     resetLedgerToOverview();
                     loadVendorLedger(vendorId, false);
+                    vendorsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
                     if (typeof formValidation !== 'undefined') {

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Am;
 use App\Http\Controllers\Controller;
 use App\Models\AmAsset;
 use App\Models\AmAssetLog;
+use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -223,6 +224,12 @@ class AssetController extends Controller
                     return $query->where('company_id', $companyId)->whereNotNull('serial_number');
                 }),
             ],
+            'vendor_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
+            ],
+            'invoice_number' => 'nullable|string|max:100',
             'category' => 'nullable|string|max:80',
             'total_qty' => 'required|integer|min:0|max:100000',
             'purchase_cost' => 'nullable|numeric|min:0|max:999999999.99',
@@ -231,7 +238,7 @@ class AssetController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $qty = (int)$validated['total_qty'];
+        $qty = (int) $validated['total_qty'];
         if (! empty($validated['serial_number']) && $qty > 1) {
             throw ValidationException::withMessages([
                 'total_qty' => 'A machine with a serial number can only have 1 unit. Leave serial number blank to add multiple units.',
@@ -265,17 +272,46 @@ class AssetController extends Controller
                 'created_by' => auth()->id(),
             ]);
 
-            if ($qty > 0 && !$isRetired) {
+            if ($qty > 0 && ! $isRetired) {
+                $transactionId = null;
+
+                if (! empty($validated['vendor_id'])) {
+                    $vendor = AmVendor::forCompany($companyId)->active()->find((int) $validated['vendor_id']);
+                    if ($vendor) {
+                        $purchaseTx = AmAssetTransaction::create([
+                            'company_id' => $companyId,
+                            'asset_id' => $asset->id,
+                            'vendor_id' => $vendor->id,
+                            'type' => AmAssetTransaction::Purchase,
+                            'quantity' => $qty,
+                            'unit_cost' => round((float) ($validated['purchase_cost'] ?? 0), 2),
+                            'invoice_number' => ! empty($validated['invoice_number'])
+                                ? trim((string) $validated['invoice_number'])
+                                : null,
+                            'vendor_name' => $vendor->vendor_name,
+                            'vendor_contact' => $vendor->phone ?: ($vendor->email ?? null),
+                            'opened_on' => today(),
+                            'closed_on' => today(),
+                            'notes' => $validated['notes'] ?? 'Initial asset purchase bill.',
+                            'created_by' => auth()->id(),
+                        ]);
+                        $transactionId = $purchaseTx->id;
+                    }
+                }
+
                 AmAssetLog::create([
                     'company_id' => $companyId,
                     'asset_id' => $asset->id,
                     'assignment_id' => null,
                     'user_id' => null,
                     'project_id' => null,
+                    'asset_transaction_id' => $transactionId,
                     'action_type' => AmAssetLog::ACTION_STOCK_IN,
                     'qty' => $qty,
                     'occurred_on' => today(),
-                    'condition_note' => 'Opening stock recorded.',
+                    'condition_note' => $transactionId
+                        ? 'Opening stock received from vendor.'
+                        : 'Opening stock recorded.',
                     'performed_by' => auth()->id(),
                 ]);
             }
@@ -356,8 +392,8 @@ class AssetController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($id);
 
-            $currentlyOut = max(0, (int) $lockedAsset->total_qty - (int)$lockedAsset->available_qty);
-            $newTotalQty = (int)$validated['total_qty'];
+            $currentlyOut = max(0, (int) $lockedAsset->total_qty - (int) $lockedAsset->available_qty);
+            $newTotalQty = (int) $validated['total_qty'];
 
             if ($newTotalQty < $currentlyOut) {
                 DB::rollBack();
@@ -375,7 +411,7 @@ class AssetController extends Controller
                 ]);
             }
 
-            $quantityChange = $newTotalQty - (int)$lockedAsset->total_qty;
+            $quantityChange = $newTotalQty - (int) $lockedAsset->total_qty;
             $newAvailableQty = $newTotalQty - $currentlyOut;
 
             $lockedAsset->update([
@@ -549,7 +585,7 @@ class AssetController extends Controller
             ->when($request->filled('condition_status'), fn($query) => $query->where('condition_status', $request->string('condition_status')->toString()))
             ->when(
                 $statusFilter !== null && $statusFilter !== '' && $statusFilter !== 'archived',
-                fn($query) => $query->where('status', (int)$statusFilter)
+                fn($query) => $query->where('status', (int) $statusFilter)
             )
             ->orderBy('asset_name')
             ->get();
