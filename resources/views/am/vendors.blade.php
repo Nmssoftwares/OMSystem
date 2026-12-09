@@ -182,9 +182,6 @@
         const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
         const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
-        const recordPaymentModal = new bootstrap.Modal(document.getElementById('am-record-payment-modal'));
-        const billsModal = new bootstrap.Modal(document.getElementById('am-vendor-bills-modal'));
-        const paymentsModal = new bootstrap.Modal(document.getElementById('am-vendor-payments-modal'));
         let activeLedgerVendorId = null;
         let activeLedgerVendorName = 'Vendor';
         let currentBalanceDue = 0;
@@ -205,6 +202,13 @@
                 .replace(/"/g, '&quot;');
         }
 
+        function resetLedgerToOverview() {
+            $('#am-ledger-inner-tabs .nav-link').removeClass('active');
+            $('#am-tab-overview-btn').addClass('active');
+            $('#am-pane-bills, #am-pane-payments, #am-pane-add-payment').removeClass('show active');
+            $('#am-pane-overview').addClass('show active');
+        }
+
         function renderLedger(data) {
             const vendor = data.vendor || {};
             const summary = data.summary || {};
@@ -218,7 +222,6 @@
             $('#am-khata-vendor-id').val(vendor.id || '');
             $('#am-khata-vendor-name').text(activeLedgerVendorName);
             $('.am-detail-vendor-name').text(activeLedgerVendorName);
-            $('#am-payment-modal-vendor-sub').text(activeLedgerVendorName + ' · Due: ' + Number(currentBalanceDue).toFixed(2));
 
             const meta = [];
             if (vendor.vendor_code) meta.push('Code: ' + vendor.vendor_code);
@@ -467,28 +470,16 @@
         });
 
         $(document).on('click', '.am-open-vendor-ledger', function() {
-            loadVendorLedger($(this).data('id'), true);
-        });
-
-        $('#am-open-record-payment-btn').on('click', function() {
             const paymentForm = document.getElementById('am-vendor-payment-form');
             if (paymentForm) {
                 paymentForm.reset();
-                $('#am-khata-vendor-id').val(activeLedgerVendorId || '');
                 $('#am-payment-date').val("{{ today()->toDateString() }}");
                 if (typeof formValidation !== 'undefined') {
                     formValidation.clear(paymentForm);
                 }
             }
-            recordPaymentModal.show();
-        });
-
-        $('#am-open-bills-modal-btn').on('click', function() {
-            billsModal.show();
-        });
-
-        $('#am-open-payments-modal-btn').on('click', function() {
-            paymentsModal.show();
+            resetLedgerToOverview();
+            loadVendorLedger($(this).data('id'), true);
         });
 
         $('#am-fill-full-due-btn').on('click', function() {
@@ -514,10 +505,12 @@
                 type: 'POST',
                 data: $(this).serialize(),
                 success: function(res) {
-                    recordPaymentModal.hide();
                     if (typeof showAlert === 'function') {
                         showAlert('success', res.message || 'Payment recorded.');
                     }
+                    document.getElementById('am-vendor-payment-form').reset();
+                    $('#am-payment-date').val("{{ today()->toDateString() }}");
+                    resetLedgerToOverview();
                     loadVendorLedger(vendorId, false);
                 },
                 error: function(xhr) {
