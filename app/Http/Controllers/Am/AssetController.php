@@ -51,7 +51,7 @@ class AssetController extends Controller
             : AmAsset::query())
             ->where('company_id', $companyId)
             ->with([
-                'transactions' => fn($q) => $q->where('type', AmAssetTransaction::Purchase)->orderBy('id'),
+                'transactions' => fn($q) => $q->where('type', AmAssetTransaction::TYPE_PURCHASE)->orderBy('id'),
             ])
             ->when(! empty($conditionFilter), function ($q) use ($conditionFilter) {
                 $q->where('condition_status', $conditionFilter);
@@ -122,10 +122,10 @@ class AssetController extends Controller
                 </div>';
             })
             ->addColumn('action', function ($row) {
-                $purchaseTx = $row->relationLoaded('transactions') && $row->transactions->count() === 1
-                    ? $row->transactions->first()
+                $latestPurchaseTx = $row->relationLoaded('transactions') && $row->transactions->isNotEmpty()
+                    ? $row->transactions->last()
                     : null;
-                $vendorId = $purchaseTx?->vendor_id ?? '';
+                $vendorId = $latestPurchaseTx?->vendor_id ?? '';
 
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
@@ -292,7 +292,8 @@ class AssetController extends Controller
                             'company_id' => $companyId,
                             'asset_id' => $asset->id,
                             'vendor_id' => $vendor->id,
-                            'type' => AmAssetTransaction::Purchase,
+                            'parent_transaction_id' => null,
+                            'type' => AmAssetTransaction::TYPE_PURCHASE,
                             'quantity' => $qty,
                             'unit_cost' => round((float) ($validated['purchase_cost'] ?? 0), 2),
                             'invoice_number' => ! empty($validated['invoice_number'])
@@ -447,31 +448,65 @@ class AssetController extends Controller
             $lockedAsset->save();
 
             $selectedVendorId = ! empty($validated['vendor_id']) ? (int) $validated['vendor_id'] : null;
-            $selectedVendor = $selectedVendorId ? AmVendor::forCompany($companyId)->active()->find($selectedVendorId) : null;
+            $selectedVendor = $selectedVendorId
+                ? AmVendor::forCompany($companyId)->active()->find($selectedVendorId)
+                : null;
 
             $purchaseTransactions = $lockedAsset->transactions()
                 ->where('company_id', $companyId)
-                ->where('type', AmAssetTransaction::Purchase)
+                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
+                ->orderBy('id')
                 ->lockForUpdate()
                 ->get();
 
             $updatedUnitCost = round((float) ($validated['purchase_cost'] ?? 0), 2);
 
-            if ($purchaseTransactions->count() === 1) {
-                $initialPurchase = $purchaseTransactions->first();
-                $updatedPurchaseQty = max(0, (int) $initialPurchase->quantity + $quantityChange);
-                $initialPurchase->vendor_id = $selectedVendor?->id;
-                $initialPurchase->vendor_name = $selectedVendor?->vendor_name ?? $initialPurchase->vendor_name;
-                $initialPurchase->vendor_contact = $selectedVendor ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null)) : $initialPurchase->vendor_contact;
-                $initialPurchase->quantity = $updatedPurchaseQty;
-                $initialPurchase->unit_cost = $updatedUnitCost;
-                $initialPurchase->save();
-            } elseif ($purchaseTransactions->count() === 0 && $selectedVendor && $newTotalQty > 0) {
+            if ($purchaseTransactions->count() >= 1) {
+                $currentVendorId = (int) ($purchaseTransactions->last()->vendor_id ?? 0);
+                $vendorChanged = $currentVendorId !== (int) ($selectedVendor?->id ?? 0);
+
+                if ($purchaseTransactions->count() === 1) {
+                    $initialPurchase = $purchaseTransactions->first();
+                    $updatedPurchaseQty = max(0, (int) $initialPurchase->quantity + $quantityChange);
+
+                    $initialPurchase->vendor_id = $selectedVendor?->id;
+                    $initialPurchase->vendor_name = $selectedVendor?->vendor_name ?? $initialPurchase->vendor_name;
+                    $initialPurchase->vendor_contact = $selectedVendor
+                        ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null))
+                        : $initialPurchase->vendor_contact;
+                    $initialPurchase->quantity = $updatedPurchaseQty;
+                    $initialPurchase->unit_cost = $updatedUnitCost;
+                    $initialPurchase->save();
+                } else {
+                    if ($vendorChanged) {
+                        foreach ($purchaseTransactions as $pTx) {
+                            $pTx->vendor_id = $selectedVendor?->id;
+                            $pTx->vendor_name = $selectedVendor?->vendor_name ?? $pTx->vendor_name;
+                            $pTx->vendor_contact = $selectedVendor
+                                ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null))
+                                : $pTx->vendor_contact;
+                            $pTx->save();
+                        }
+                    }
+
+                    if ($quantityChange !== 0) {
+                        $lastPurchase = $purchaseTransactions->last();
+                        $lastPurchase->quantity = max(1, (int) $lastPurchase->quantity + $quantityChange);
+                        $lastPurchase->unit_cost = $updatedUnitCost;
+                        $lastPurchase->save();
+                    } elseif (array_key_exists('purchase_cost', $validated) && $validated['purchase_cost'] !== null && $validated['purchase_cost'] !== '') {
+                        $lastPurchase = $purchaseTransactions->last();
+                        $lastPurchase->unit_cost = $updatedUnitCost;
+                        $lastPurchase->save();
+                    }
+                }
+            } elseif ($selectedVendor && $newTotalQty > 0) {
                 $purchaseTx = new AmAssetTransaction();
                 $purchaseTx->company_id = $companyId;
                 $purchaseTx->asset_id = $lockedAsset->id;
                 $purchaseTx->vendor_id = $selectedVendor->id;
-                $purchaseTx->type = AmAssetTransaction::Purchase;
+                $purchaseTx->parent_transaction_id = null;
+                $purchaseTx->type = AmAssetTransaction::TYPE_PURCHASE;
                 $purchaseTx->quantity = $newTotalQty;
                 $purchaseTx->unit_cost = $updatedUnitCost;
                 $purchaseTx->invoice_number = null;
@@ -566,7 +601,8 @@ class AssetController extends Controller
                         'company_id' => $companyId,
                         'asset_id' => $asset->id,
                         'vendor_id' => $vendor->id,
-                        'type' => AmAssetTransaction::Purchase,
+                        'parent_transaction_id' => null,
+                        'type' => AmAssetTransaction::TYPE_PURCHASE,
                         'quantity' => $addQty,
                         'unit_cost' => $unitCost,
                         'invoice_number' => ! empty($validated['invoice_number'])

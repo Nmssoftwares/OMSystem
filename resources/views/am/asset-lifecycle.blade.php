@@ -2,9 +2,10 @@
 
 @section('content')
 @php
-$activeLifecycleTab = old('expected_on') !== null || old('source') !== null && old('occurred_on') === null
+$activeLifecycleTab = old('expected_on') !== null || (old('source') !== null && old('occurred_on') === null)
 ? 'repair'
 : (old('occurred_on') !== null ? 'scrap' : 'purchase');
+$hasIssuedUnits = (int) $asset->issued_qty > 0;
 @endphp
 <section class="section">
     <!-- Top Page Header -->
@@ -60,7 +61,7 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
             <h2 class="h6 fw-bold mb-0 text-uppercase text-muted">Current Stock Breakdown</h2>
             <div class="small text-body-secondary d-flex flex-wrap gap-3">
-                <span>Purchase Spend: <strong class="text-dark">&#8377;{{ number_format((float) ($totalPurchaseSpend ?? 0), 2) }}</strong></span>
+                <span>Net Purchase Spend: <strong class="text-dark">&#8377;{{ number_format((float) ($totalPurchaseSpend ?? 0), 2) }}</strong></span>
                 <span>Repair Spend: <strong class="text-dark">&#8377;{{ number_format((float) ($totalRepairSpend ?? 0), 2) }}</strong></span>
             </div>
         </div>
@@ -290,9 +291,12 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
     </div>
     @endif
 
-    <!-- 3. Purchases & Vendor Repairs -->
+    <!-- 3. Purchases, Purchase Returns & Vendor Repairs -->
     <section class="card-soft p-3 mb-3">
-        <h2 class="h6 fw-bold mb-3">Purchases &amp; Vendor Repairs</h2>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+            <h2 class="h6 fw-bold mb-0">Purchases, Returns &amp; Vendor Repairs</h2>
+            <small class="text-muted">Edit within 7 days (no issued/returned stock) &middot; Delete/Revert within 48 hours</small>
+        </div>
         <div class="table-responsive">
             <table class="table table-hover align-middle mb-0">
                 <thead class="table-light">
@@ -309,11 +313,30 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                 </thead>
                 <tbody>
                     @forelse($transactions as $transaction)
+                    @php
+                    $isPurchase = (int) $transaction->type === \App\Models\AmAssetTransaction::TYPE_PURCHASE;
+                    $isReturn = (int) $transaction->type === \App\Models\AmAssetTransaction::TYPE_PURCHASE_RETURN;
+                    $isRepair = (int) $transaction->type === \App\Models\AmAssetTransaction::TYPE_REPAIR;
+
+                    $returnedQty = (int) ($transaction->returned_qty ?? 0);
+                    $returnableQty = max(0, min((int) $transaction->quantity - $returnedQty, (int) $asset->available_qty));
+
+                    $within7Days = $transaction->created_at && $transaction->created_at->gt(now()->subDays(7));
+                    $canEditPurchase = $isPurchase && $within7Days && ! $hasIssuedUnits && $returnedQty === 0;
+
+                    $within48Hours = $transaction->created_at && $transaction->created_at->gt(now()->subHours(48));
+                    $canDeletePurchase = $isPurchase && $within48Hours && ! $hasIssuedUnits && $returnedQty === 0 && (int) $asset->available_qty >= (int) $transaction->quantity;
+
+                    $badgeClass = match (true) {
+                    $isPurchase => 'bg-success',
+                    $isReturn => 'bg-info text-dark',
+                    default => 'bg-warning text-dark',
+                    };
+                    $typeLabel = \App\Models\AmAssetTransaction::TYPE_LABELS[(int) $transaction->type] ?? 'Transaction';
+                    @endphp
                     <tr>
                         <td>
-                            <span class="badge {{ $transaction->type === \App\Models\AmAssetTransaction::Purchase ? 'bg-success' : 'bg-warning text-dark' }}">
-                                {{ ucfirst($transaction->type) }}
-                            </span>
+                            <span class="badge {{ $badgeClass }}">{{ $typeLabel }}</span>
                             <div class="small text-muted mt-1">{{ $transaction->opened_on->format('d-M-Y') }}</div>
                             @if($transaction->notes)
                             <div class="small text-body-secondary">{{ $transaction->notes }}</div>
@@ -325,7 +348,12 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                             <small class="text-muted">{{ $transaction->vendor_contact }}</small>
                             @endif
                         </td>
-                        <td class="text-center fw-bold">{{ $transaction->quantity }}</td>
+                        <td class="text-center fw-bold">
+                            {{ $isReturn ? '-' : '' }}{{ $transaction->quantity }}
+                            @if($isPurchase && $returnedQty > 0)
+                            <div class="small text-info fw-normal">Returned: {{ $returnedQty }}</div>
+                            @endif
+                        </td>
                         <td>
                             <div>{{ $transaction->invoice_number ?: '-' }}</div>
                             @if($transaction->unit_cost !== null)
@@ -335,11 +363,13 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                             @endif
                         </td>
                         <td>
-                            @if($transaction->type === \App\Models\AmAssetTransaction::Purchase)
+                            @if($isPurchase)
                             <span class="badge bg-light text-dark border">Received</span>
                             @if($transaction->warranty_until)
                             <div class="small text-muted mt-1">Warranty: {{ $transaction->warranty_until->format('d-M-Y') }}</div>
                             @endif
+                            @elseif($isReturn)
+                            <span class="badge bg-info-subtle text-dark border">Returned to Vendor</span>
                             @elseif($transaction->closed_on)
                             <span class="badge bg-success-subtle text-success border">Returned {{ $transaction->closed_on->format('d-M-Y') }}</span>
                             @if($transaction->completion_notes)
@@ -354,23 +384,64 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                         </td>
                         @if(!$asset->trashed())
                         <td class="text-center">
-                            @if($transaction->type === \App\Models\AmAssetTransaction::Repair && !$transaction->closed_on)
-                            <button type="button"
-                                class="btn btn-sm btn-outline-primary am-receive-repair-btn"
-                                data-action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}"
-                                data-vendor="{{ e($transaction->vendor_name) }}"
-                                data-opened="{{ $transaction->opened_on->toDateString() }}">
-                                Receive Return
-                            </button>
-                            @else
-                            <span class="text-muted">-</span>
-                            @endif
+                            <div class="d-inline-flex flex-wrap justify-content-center gap-1">
+                                @if($isPurchase && $returnableQty > 0)
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-info text-dark am-return-purchase-btn"
+                                    data-action="{{ route('am.assets.lifecycle.purchases.return', [$asset->id, $transaction->id]) }}"
+                                    data-vendor="{{ e($transaction->vendor_name) }}"
+                                    data-invoice="{{ e($transaction->invoice_number ?? '') }}"
+                                    data-max-qty="{{ $returnableQty }}"
+                                    data-unit-cost="{{ $transaction->unit_cost !== null ? (float) $transaction->unit_cost : 0 }}"
+                                    data-opened="{{ $transaction->opened_on->toDateString() }}">
+                                    Return
+                                </button>
+                                @endif
+
+                                @if($canEditPurchase)
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-primary am-edit-purchase-btn"
+                                    data-action="{{ route('am.assets.lifecycle.purchases.update', [$asset->id, $transaction->id]) }}"
+                                    data-vendor-id="{{ $transaction->vendor_id ?? '' }}"
+                                    data-quantity="{{ (int) $transaction->quantity }}"
+                                    data-unit-cost="{{ $transaction->unit_cost !== null ? (float) $transaction->unit_cost : 0 }}"
+                                    data-invoice="{{ e($transaction->invoice_number ?? '') }}"
+                                    data-notes="{{ e($transaction->notes ?? '') }}">
+                                    Edit
+                                </button>
+                                @endif
+
+                                @if($canDeletePurchase)
+                                <form method="POST"
+                                    action="{{ route('am.assets.lifecycle.purchases.destroy', [$asset->id, $transaction->id]) }}"
+                                    class="d-inline"
+                                    onsubmit="return confirm('Revert this purchase entry within 48 hours? Stock and vendor bill will be restored.');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                                @endif
+
+                                @if($isRepair && !$transaction->closed_on)
+                                <button type="button"
+                                    class="btn btn-sm btn-outline-primary am-receive-repair-btn"
+                                    data-action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}"
+                                    data-vendor="{{ e($transaction->vendor_name) }}"
+                                    data-opened="{{ $transaction->opened_on->toDateString() }}">
+                                    Receive Return
+                                </button>
+                                @endif
+
+                                @if(!$returnableQty && !$canEditPurchase && !$canDeletePurchase && (!($isRepair && !$transaction->closed_on)))
+                                <span class="text-muted">-</span>
+                                @endif
+                            </div>
                         </td>
                         @endif
                     </tr>
                     @empty
                     <tr>
-                        <td colspan="{{ !$asset->trashed() ? 6 : 5 }}" class="text-center text-muted py-3">No purchases or repairs recorded yet.</td>
+                        <td colspan="{{ !$asset->trashed() ? 6 : 5 }}" class="text-center text-muted py-3">No purchases, returns, or repairs recorded yet.</td>
                     </tr>
                     @endforelse
                 </tbody>
@@ -422,8 +493,107 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
         </div>
     </section>
 
-    <!-- Receive Repair Modal -->
+    <!-- Purchase Return Modal -->
     @if(!$asset->trashed())
+    <div class="modal fade" id="am-return-purchase-modal" tabindex="-1" aria-labelledby="am-return-purchase-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="am-return-purchase-form">
+                    @csrf
+                    <div class="modal-header">
+                        <div>
+                            <h5 class="modal-title" id="am-return-purchase-title">Record Purchase Return</h5>
+                            <small class="text-muted" id="am-return-purchase-meta"></small>
+                        </div>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Return Quantity*</label>
+                                <input type="number" name="return_qty" id="am-return-qty" class="form-control" min="1" required>
+                                <small class="text-muted" id="am-return-max-hint"></small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Return Unit Cost (&#8377;)*</label>
+                                <input type="number" name="return_unit_cost" id="am-return-unit-cost" class="form-control" min="0" step="0.01" required>
+                                <small class="text-muted">Default matches purchase bill; adjust if lower/higher.</small>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Return Date*</label>
+                                <input type="date" name="returned_on" id="am-return-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Debit Note / Ref No.</label>
+                                <input name="invoice_number" id="am-return-invoice" class="form-control" maxlength="100" placeholder="Optional return ref">
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Reason / Notes</label>
+                                <input name="notes" id="am-return-notes" class="form-control" maxlength="1000" placeholder="e.g. Excess stock return, rate difference">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-info text-dark fw-semibold">Save Return</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Purchase (Within 7 Days) Modal -->
+    <div class="modal fade" id="am-edit-purchase-modal" tabindex="-1" aria-labelledby="am-edit-purchase-title" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <form method="POST" id="am-edit-purchase-form">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="am-edit-purchase-title">Edit Purchase Bill (7-Day Window)</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Purchase Vendor*</label>
+                                <select name="vendor_id" id="am-edit-purchase-vendor-id" class="form-select" required>
+                                    <option value="">Select Vendor</option>
+                                    @foreach($purchaseVendors ?? [] as $vendor)
+                                    <option value="{{ $vendor->id }}">
+                                        {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Invoice Number</label>
+                                <input name="invoice_number" id="am-edit-purchase-invoice" class="form-control" maxlength="100">
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Quantity*</label>
+                                <input type="number" name="quantity" id="am-edit-purchase-qty" class="form-control" min="1" max="{{ $asset->serial_number ? 1 : 100000 }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label small fw-semibold">Unit Cost (&#8377;)*</label>
+                                <input type="number" name="unit_cost" id="am-edit-purchase-cost" class="form-control" min="0" step="0.01" required>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold">Notes</label>
+                                <input name="notes" id="am-edit-purchase-notes" class="form-control" maxlength="1000">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="submit" class="btn btn-primary">Update Purchase</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receive Repair Modal -->
     <div class="modal fade" id="am-receive-repair-modal" tabindex="-1" aria-labelledby="am-receive-repair-title" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content">
@@ -487,6 +657,32 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
 
         bindVendorContactAutoFill('#lc-purchase-vendor-id', '#lc-purchase-vendor-contact');
         bindVendorContactAutoFill('#lc-repair-vendor-id', '#lc-repair-vendor-contact');
+
+        $('.am-return-purchase-btn').on('click', function() {
+            const btn = $(this);
+            const maxQty = Number(btn.data('max-qty') || 1);
+            const unitCost = Number(btn.data('unit-cost') || 0);
+            $('#am-return-purchase-form').attr('action', btn.data('action'));
+            $('#am-return-purchase-meta').text('Vendor: ' + btn.data('vendor') + (btn.data('invoice') ? ' · Bill: ' + btn.data('invoice') : ''));
+            $('#am-return-qty').attr('max', maxQty).val(1);
+            $('#am-return-max-hint').text('Max returnable: ' + maxQty + ' unit(s)');
+            $('#am-return-unit-cost').val(unitCost.toFixed(2));
+            $('#am-return-date').attr('min', btn.data('opened') || '').val(@js(today() - > toDateString()));
+            $('#am-return-invoice').val('');
+            $('#am-return-notes').val('');
+            $('#am-return-purchase-modal').modal('show');
+        });
+
+        $('.am-edit-purchase-btn').on('click', function() {
+            const btn = $(this);
+            $('#am-edit-purchase-form').attr('action', btn.data('action'));
+            $('#am-edit-purchase-vendor-id').val(btn.data('vendor-id') ? String(btn.data('vendor-id')) : '');
+            $('#am-edit-purchase-qty').val(Number(btn.data('quantity') || 1));
+            $('#am-edit-purchase-cost').val(Number(btn.data('unit-cost') || 0).toFixed(2));
+            $('#am-edit-purchase-invoice').val(btn.data('invoice') || '');
+            $('#am-edit-purchase-notes').val(btn.data('notes') || '');
+            $('#am-edit-purchase-modal').modal('show');
+        });
 
         $('.am-receive-repair-btn').on('click', function() {
             const form = $('#am-receive-repair-form');

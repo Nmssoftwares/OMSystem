@@ -15,14 +15,26 @@ class AmAssetTransaction extends Model
 
     protected $table = 'am_asset_transactions';
 
-    public const Purchase = 'purchase';
+    public const TYPE_PURCHASE = 1;
+    public const TYPE_PURCHASE_RETURN = 2;
+    public const TYPE_REPAIR = 3;
 
-    public const Repair = 'repair';
+    // Backward-compatible aliases (agar purani jagah use ho rahe hon)
+    public const Purchase = self::TYPE_PURCHASE;
+    public const PurchaseReturn = self::TYPE_PURCHASE_RETURN;
+    public const Repair = self::TYPE_REPAIR;
+
+    public const TYPE_LABELS = [
+        self::TYPE_PURCHASE => 'Purchase',
+        self::TYPE_PURCHASE_RETURN => 'Purchase Return',
+        self::TYPE_REPAIR => 'Repair',
+    ];
 
     protected $fillable = [
         'company_id',
         'asset_id',
         'vendor_id',
+        'parent_transaction_id',
         'type',
         'quantity',
         'vendor_name',
@@ -40,6 +52,7 @@ class AmAssetTransaction extends Model
     ];
 
     protected $casts = [
+        'type' => 'integer',
         'quantity' => 'integer',
         'unit_cost' => 'decimal:2',
         'repair_cost' => 'decimal:2',
@@ -62,6 +75,17 @@ class AmAssetTransaction extends Model
     public function vendor(): BelongsTo
     {
         return $this->belongsTo(AmVendor::class, 'vendor_id')->withTrashed();
+    }
+
+    public function parentTransaction(): BelongsTo
+    {
+        return $this->belongsTo(self::class, 'parent_transaction_id');
+    }
+
+    public function returns(): HasMany
+    {
+        return $this->hasMany(self::class, 'parent_transaction_id')
+            ->where('type', self::TYPE_PURCHASE_RETURN);
     }
 
     public function creator(): BelongsTo

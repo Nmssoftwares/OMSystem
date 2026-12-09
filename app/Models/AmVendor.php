@@ -74,16 +74,21 @@ class AmVendor extends Model
     public function getLedgerSummary(): array
     {
         $purchaseTotal = (float) $this->transactions()
-            ->where('type', AmAssetTransaction::Purchase)
+            ->where('type', AmAssetTransaction::TYPE_PURCHASE)
+            ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total')
+            ->value('total');
+
+        $purchaseReturnTotal = (float) $this->transactions()
+            ->where('type', AmAssetTransaction::TYPE_PURCHASE_RETURN)
             ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total')
             ->value('total');
 
         $repairTotal = (float) $this->transactions()
-            ->where('type', AmAssetTransaction::Repair)
+            ->where('type', AmAssetTransaction::TYPE_REPAIR)
             ->whereNotNull('closed_on')
             ->sum('repair_cost');
 
-        $totalBilled = $purchaseTotal + $repairTotal;
+        $totalBilled = max(0, ($purchaseTotal - $purchaseReturnTotal) + $repairTotal);
         $totalPaid = (float) $this->payments()->sum('amount');
         $balanceDue = round($totalBilled - $totalPaid, 2);
 

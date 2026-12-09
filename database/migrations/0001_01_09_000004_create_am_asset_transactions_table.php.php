@@ -12,7 +12,9 @@ return new class extends Migration
             $table->id();
             $table->unsignedBigInteger('company_id');
             $table->foreignId('asset_id')->constrained('am_assets');
-            $table->string('type', 20); // purchase, repair
+            $table->unsignedBigInteger('vendor_id')->nullable();
+            $table->foreignId('parent_transaction_id')->nullable()->constrained('am_asset_transactions')->nullOnDelete();
+            $table->unsignedTinyInteger('type')->comment('1 = purchase, 2 = purchase_return, 3 = repair');
             $table->unsignedInteger('quantity');
             $table->string('vendor_name', 150);
             $table->string('vendor_contact', 150)->nullable();
@@ -29,6 +31,8 @@ return new class extends Migration
             $table->timestamps();
 
             $table->index(['company_id', 'asset_id', 'opened_on'], 'am_transactions_asset_date_index');
+            $table->index(['company_id', 'type'], 'am_transactions_company_type_index');
+            $table->index('vendor_id', 'am_transactions_vendor_index');
         });
     }
 
