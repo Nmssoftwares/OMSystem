@@ -6,6 +6,7 @@ use App\Http\Controllers\Am\AssetHistoryController;
 use App\Http\Controllers\Am\AssetLifecycleController;
 use App\Http\Controllers\Am\AssetLogController;
 use App\Http\Controllers\Am\DashboardController;
+use App\Http\Controllers\Am\VendorController;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Route;
 
@@ -59,5 +60,15 @@ Route::controller(AssetAssignmentController::class)->prefix('assignments')->name
 Route::controller(AssetLogController::class)->prefix('logs')->name('logs.')->group(function () {
     Route::get('/', 'index')->name('index');
     Route::get('/datatable', 'datatable')->name('datatable');
+    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
+});
+
+Route::controller(VendorController::class)->prefix('vendors')->name('vendors.')->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/datatable', 'datatable')->name('datatable');
+    Route::post('/store', 'store')->name('store');
+    Route::put('/update/{id}', 'update')->name('update');
+    Route::post('/update-status', 'updateStatus')->name('update-status');
+    Route::delete('/delete/{id}', 'destroy')->name('destroy');
     Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });

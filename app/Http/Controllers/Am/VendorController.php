@@ -1,0 +1,244 @@
+<?php
+
+namespace App\Http\Controllers\Am;
+
+use App\Http\Controllers\Controller;
+use App\Models\AmVendor;
+use App\Models\Company;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Yajra\DataTables\Facades\DataTables;
+
+class VendorController extends Controller
+{
+    public function index()
+    {
+        return view('am.vendors', [
+            'title' => 'AM - Vendors',
+            'vendorTypes' => AmVendor::TYPE_LABELS,
+        ]);
+    }
+
+    public function datatable(Request $request): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $typeFilter = $request->input('vendor_type');
+        $statusFilter = $request->input('status');
+
+        $query = AmVendor::forCompany($companyId)
+            ->when(! empty($typeFilter), fn($q) => $q->where('vendor_type', $typeFilter))
+            ->when($statusFilter !== null && $statusFilter !== '', fn($q) => $q->where('status', (int) $statusFilter));
+
+        $typeLabels = AmVendor::TYPE_LABELS;
+
+        return DataTables::of($query)
+            ->addIndexColumn()
+            ->addColumn('vendor_info', function ($row) {
+                $code = $row->vendor_code
+                    ? '<span class="badge bg-light text-dark border me-1">' . e($row->vendor_code) . '</span>'
+                    : '';
+                $addr = $row->address
+                    ? '<small class="text-muted d-block">' . e(Str::limit($row->address, 70)) . '</small>'
+                    : '';
+
+                return '<div class="fw-bold text-dark">' . $code . e($row->vendor_name) . '</div>' . $addr;
+            })
+            ->addColumn('type_badge', function ($row) use ($typeLabels) {
+                $label = $typeLabels[$row->vendor_type] ?? ucfirst((string) $row->vendor_type);
+                $badge = match ($row->vendor_type) {
+                    AmVendor::TYPE_PURCHASE => 'success',
+                    AmVendor::TYPE_REPAIR => 'warning text-dark',
+                    default => 'primary',
+                };
+
+                return '<span class="badge bg-' . $badge . '">' . e($label) . '</span>';
+            })
+            ->addColumn('contact_col', function ($row) {
+                $parts = [];
+                if ($row->contact_person) {
+                    $parts[] = '<div class="fw-semibold text-dark">' . e($row->contact_person) . '</div>';
+                }
+                if ($row->phone) {
+                    $parts[] = '<small class="text-muted d-block"><i class="bi bi-telephone me-1"></i>' . e($row->phone) . '</small>';
+                }
+                if ($row->email) {
+                    $parts[] = '<small class="text-muted d-block">' . e($row->email) . '</small>';
+                }
+
+                return ! empty($parts) ? implode('', $parts) : '<span class="text-muted">-</span>';
+            })
+            ->addColumn('status_badge', function ($row) {
+                $checked = (int) $row->status === 1 ? 'checked' : '';
+
+                return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
+                    <input class="form-check-input am-vendor-status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                </div>';
+            })
+            ->addColumn('action', function ($row) {
+                return '<div class="d-flex align-items-center justify-content-center gap-1">'
+                    . '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle am-edit-vendor" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'data-vendor_name="' . e($row->vendor_name) . '" '
+                    . 'data-vendor_code="' . e($row->vendor_code ?? '') . '" '
+                    . 'data-vendor_type="' . e($row->vendor_type) . '" '
+                    . 'data-contact_person="' . e($row->contact_person ?? '') . '" '
+                    . 'data-phone="' . e($row->phone ?? '') . '" '
+                    . 'data-email="' . e($row->email ?? '') . '" '
+                    . 'data-address="' . e($row->address ?? '') . '" '
+                    . 'data-notes="' . e($row->notes ?? '') . '" '
+                    . 'data-status="' . (int) $row->status . '" '
+                    . 'title="Edit Vendor" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-pencil fs-6"></i></button>'
+                    . '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-vendor" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'data-name="' . e($row->vendor_name) . '" '
+                    . 'title="Delete Vendor" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                    . '<i class="bi bi-trash3 fs-6"></i></button>'
+                    . '</div>';
+            })
+            ->rawColumns(['vendor_info', 'type_badge', 'contact_col', 'status_badge', 'action'])
+            ->make(true);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+
+        $validated = $request->validate([
+            'vendor_name' => 'required|string|max:150',
+            'vendor_code' => [
+                'nullable',
+                'string',
+                'max:60',
+                Rule::unique('am_vendors', 'vendor_code')
+                    ->where(fn($q) => $q->where('company_id', $companyId)->whereNull('deleted_at')),
+            ],
+            'vendor_type' => ['required', Rule::in(array_keys(AmVendor::TYPE_LABELS))],
+            'contact_person' => 'nullable|string|max:120',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:150',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:1000',
+            'status' => 'required|in:0,1',
+        ]);
+
+        AmVendor::create([
+            ...$validated,
+            'vendor_name' => trim($validated['vendor_name']),
+            'vendor_code' => ! empty($validated['vendor_code']) ? Str::upper(trim($validated['vendor_code'])) : null,
+            'company_id' => $companyId,
+            'status' => (int) $validated['status'],
+            'created_by' => $request->user()->id,
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Vendor added successfully.',
+        ]);
+    }
+
+    public function update(Request $request, int $id): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'vendor_name' => 'required|string|max:150',
+            'vendor_code' => [
+                'nullable',
+                'string',
+                'max:60',
+                Rule::unique('am_vendors', 'vendor_code')
+                    ->where(fn($q) => $q->where('company_id', $companyId)->whereNull('deleted_at'))
+                    ->ignore($vendor->id),
+            ],
+            'vendor_type' => ['required', Rule::in(array_keys(AmVendor::TYPE_LABELS))],
+            'contact_person' => 'nullable|string|max:120',
+            'phone' => 'nullable|string|max:50',
+            'email' => 'nullable|email|max:150',
+            'address' => 'nullable|string|max:500',
+            'notes' => 'nullable|string|max:1000',
+            'status' => 'required|in:0,1',
+        ]);
+
+        $vendor->update([
+            ...$validated,
+            'vendor_name' => trim($validated['vendor_name']),
+            'vendor_code' => ! empty($validated['vendor_code']) ? Str::upper(trim($validated['vendor_code'])) : null,
+            'status' => (int) $validated['status'],
+        ]);
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Vendor updated successfully.',
+        ]);
+    }
+
+    public function updateStatus(Request $request): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+
+        $validated = $request->validate([
+            'id' => ['required', 'integer', Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId))],
+            'status' => 'required|in:0,1',
+        ]);
+
+        $vendor = AmVendor::forCompany($companyId)->findOrFail((int) $validated['id']);
+        $vendor->status = (int) $validated['status'];
+        $vendor->save();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Vendor status updated.',
+        ]);
+    }
+
+    public function destroy(Request $request, int $id): JsonResponse
+    {
+        $companyId = $request->user()->company_id;
+        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+
+        if ($vendor->transactions()->exists()) {
+            $vendor->status = 0;
+            $vendor->save();
+            $vendor->delete();
+
+            return response()->json([
+                'status' => 'success',
+                'message' => 'Vendor archived. Past purchase/repair records are preserved.',
+            ]);
+        }
+
+        $vendor->delete();
+
+        return response()->json([
+            'status' => 'success',
+            'message' => 'Vendor deleted successfully.',
+        ]);
+    }
+
+    public function exportPdf(Request $request)
+    {
+        $companyId = $request->user()->company_id;
+
+        $vendors = AmVendor::forCompany($companyId)
+            ->when($request->filled('vendor_type'), fn($q) => $q->where('vendor_type', $request->string('vendor_type')->toString()))
+            ->when($request->filled('status'), fn($q) => $q->where('status', (int) $request->input('status')))
+            ->orderBy('vendor_name')
+            ->get();
+
+        $company = Company::find($companyId);
+
+        $pdf = Pdf::loadView('am.pdf.vendors', [
+            'vendors' => $vendors,
+            'typeLabels' => AmVendor::TYPE_LABELS,
+            'company_name' => $company ? $company->company_name : 'OMSystem Portal',
+            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
+        ]);
+
+        return $pdf->download('AM_Vendors_' . date('Ymd_His') . '.pdf');
+    }
+}

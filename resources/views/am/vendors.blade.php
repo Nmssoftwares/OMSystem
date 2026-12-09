@@ -1,0 +1,341 @@
+@extends('am.layouts.app')
+
+@section('content')
+<section class="section">
+    <div class="row">
+        <div class="col-lg-12">
+            <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h1 class="view-page-title mb-0">
+                    <i class="bi bi-building-gear text-primary me-1" aria-hidden="true"></i>Vendors (Purchase &amp; Repair)
+                </h1>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                    <div class="view-page-tools" data-am-table-toolbar>
+                        <x-am.table-filter id="am-vendors-filter" label="Filter Vendors">
+                            <label class="form-label small fw-semibold text-muted mb-1" for="am-vendors-type-filter">Filter by Type</label>
+                            <select class="form-select mb-2" id="am-vendors-type-filter" data-am-report-filter="vendor_type">
+                                <option value="">All Types</option>
+                                @foreach($vendorTypes ?? [] as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                            <label class="form-label small fw-semibold text-muted mb-1" for="am-vendors-status-filter">Filter by Status</label>
+                            <select class="form-select" id="am-vendors-status-filter" data-am-report-filter="status">
+                                <option value="">All Statuses</option>
+                                <option value="1">Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </x-am.table-filter>
+                    </div>
+                    <button type="button" class="btn view-page-action" id="am-open-add-vendor-btn">
+                        <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Vendor
+                    </button>
+                </div>
+            </header>
+
+            <div class="card-soft datatable-card shadow-sm position-relative">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100" id="am-vendors-table">
+                        <thead>
+                            <tr>
+                                <th>Vendor</th>
+                                <th>Type</th>
+                                <th>Contact</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Add / Edit Vendor Modal -->
+<div class="modal fade" id="am-vendor-modal" tabindex="-1" aria-labelledby="am-vendor-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <form id="am-vendor-form" novalidate>
+                @csrf
+                <input type="hidden" id="am-vendor-method" name="_method" value="POST">
+                <input type="hidden" id="am-vendor-id">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="am-vendor-modal-title">Add Vendor</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-5">
+                            <label class="form-label small fw-semibold" for="am-vendor-name">Vendor / Shop Name*</label>
+                            <input type="text" class="form-control" name="vendor_name" id="am-vendor-name" maxlength="150" placeholder="e.g. Sharma Hardware / City Motor Works" required>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold" for="am-vendor-code">Vendor Code</label>
+                            <input type="text" class="form-control" name="vendor_code" id="am-vendor-code" maxlength="60" placeholder="e.g. VND-01">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="am-vendor-type">Vendor Type*</label>
+                            <select class="form-select" name="vendor_type" id="am-vendor-type" required>
+                                @foreach($vendorTypes ?? [] as $key => $label)
+                                <option value="{{ $key }}">{{ $label }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="am-vendor-contact-person">Contact Person</label>
+                            <input type="text" class="form-control" name="contact_person" id="am-vendor-contact-person" maxlength="120" placeholder="Name">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="am-vendor-phone">Phone</label>
+                            <input type="text" class="form-control" name="phone" id="am-vendor-phone" maxlength="50" placeholder="Mobile / landline">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="am-vendor-email">Email</label>
+                            <input type="email" class="form-control" name="email" id="am-vendor-email" maxlength="150" placeholder="Optional">
+                        </div>
+                        <div class="col-md-8">
+                            <label class="form-label small fw-semibold" for="am-vendor-address">Address</label>
+                            <input type="text" class="form-control" name="address" id="am-vendor-address" maxlength="500" placeholder="Shop / workshop address">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold" for="am-vendor-status">Status*</label>
+                            <select class="form-select" name="status" id="am-vendor-status" required>
+                                <option value="1" selected>Active</option>
+                                <option value="0">Inactive</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold" for="am-vendor-notes">Notes</label>
+                            <input type="text" class="form-control" name="notes" id="am-vendor-notes" maxlength="1000" placeholder="Optional note">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="am-save-vendor-btn">Save Vendor</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete / Archive Vendor Modal -->
+<div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="am-delete-vendor-modal-title">
+                    <i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted mb-0">Remove vendor <strong id="am-delete-vendor-name"></strong>?</p>
+                <input type="hidden" id="am-delete-vendor-id">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Confirm</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+<script>
+    $(function() {
+        const csrfToken = "{{ csrf_token() }}";
+        const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
+        const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
+
+        // 1. DataTable setup
+        const vendorsTable = $('#am-vendors-table').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: "{{ route('am.vendors.datatable') }}",
+                data: function(params) {
+                    params.vendor_type = $('#am-vendors-type-filter').val();
+                    params.status = $('#am-vendors-status-filter').val();
+                }
+            },
+            dom: '<"d-none"f>rtip',
+            initComplete: function() {
+                mountAmTableControls(this.api(), {
+                    excelColumns: [0, 1, 2, 3],
+                    pdfUrl: "{{ route('am.vendors.export.pdf') }}"
+                });
+            },
+            columns: [{
+                    data: 'vendor_info',
+                    name: 'vendor_name'
+                },
+                {
+                    data: 'type_badge',
+                    name: 'vendor_type'
+                },
+                {
+                    data: 'contact_col',
+                    name: 'phone',
+                    orderable: false
+                },
+                {
+                    data: 'status_badge',
+                    name: 'status',
+                    className: 'text-center'
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    className: 'text-center',
+                    orderable: false,
+                    searchable: false
+                }
+            ]
+        });
+
+        // Filter change -> table reload
+        $('#am-vendors-type-filter, #am-vendors-status-filter').on('change', function() {
+            vendorsTable.ajax.reload();
+        });
+
+        // Helper: form ko reset ya edit data se fill karna
+        function setVendorForm(data) {
+            const form = document.getElementById('am-vendor-form');
+            form.reset();
+            if (typeof formValidation !== 'undefined') {
+                formValidation.clear(form);
+            }
+
+            const isEdit = Boolean(data && data.id);
+            $('#am-vendor-method').val(isEdit ? 'PUT' : 'POST');
+            $('#am-vendor-id').val(isEdit ? data.id : '');
+            $('#am-vendor-modal-title').text(isEdit ? 'Edit Vendor' : 'Add Vendor');
+
+            $('#am-vendor-name').val(data ? data.vendor_name : '');
+            $('#am-vendor-code').val(data ? data.vendor_code : '');
+            $('#am-vendor-type').val(data && data.vendor_type ? data.vendor_type : 'both');
+            $('#am-vendor-contact-person').val(data ? data.contact_person : '');
+            $('#am-vendor-phone').val(data ? data.phone : '');
+            $('#am-vendor-email').val(data ? data.email : '');
+            $('#am-vendor-address').val(data ? data.address : '');
+            $('#am-vendor-notes').val(data ? data.notes : '');
+            $('#am-vendor-status').val(data && data.status !== undefined ? data.status : '1');
+        }
+
+        // 2. Add Vendor button click
+        $('#am-open-add-vendor-btn').on('click', function() {
+            setVendorForm(null);
+            vendorModal.show();
+        });
+
+        // 3. Edit Vendor button click
+        $(document).on('click', '.am-edit-vendor', function() {
+            const btn = $(this);
+            setVendorForm({
+                id: btn.data('id'),
+                vendor_name: btn.data('vendor_name'),
+                vendor_code: btn.data('vendor_code'),
+                vendor_type: btn.data('vendor_type'),
+                contact_person: btn.data('contact_person'),
+                phone: btn.data('phone'),
+                email: btn.data('email'),
+                address: btn.data('address'),
+                notes: btn.data('notes'),
+                status: btn.data('status')
+            });
+            vendorModal.show();
+        });
+
+        // 4. Save (Add / Edit) Vendor submit
+        $('#am-vendor-form').on('submit', function(e) {
+            e.preventDefault();
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(this)) {
+                return;
+            }
+
+            const id = $('#am-vendor-id').val();
+            const url = id ?
+                "{{ route('am.vendors.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)) :
+                "{{ route('am.vendors.store') }}";
+
+            const submitBtn = $('#am-save-vendor-btn').prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: $(this).serialize(),
+                success: function(res) {
+                    vendorModal.hide();
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', res.message || 'Saved successfully.');
+                    }
+                    vendorsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('am-vendor-form'), xhr, 'Error saving vendor.');
+                    }
+                },
+                complete: function() {
+                    submitBtn.prop('disabled', false).text('Save Vendor');
+                }
+            });
+        });
+
+        // 5. Status switch toggle
+        $(document).on('change', '.am-vendor-status-toggle', function() {
+            const id = $(this).data('id');
+            const status = $(this).is(':checked') ? 1 : 0;
+
+            $.ajax({
+                url: "{{ route('am.vendors.update-status') }}",
+                type: 'POST',
+                data: {
+                    id: id,
+                    status: status,
+                    _token: csrfToken
+                },
+                success: function(res) {
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', res.message || 'Status updated.');
+                    }
+                    vendorsTable.ajax.reload(null, false);
+                }
+            });
+        });
+
+        // 6. Delete modal open & confirm
+        $(document).on('click', '.am-delete-vendor', function() {
+            $('#am-delete-vendor-id').val($(this).data('id'));
+            $('#am-delete-vendor-name').text($(this).data('name'));
+            deleteModal.show();
+        });
+
+        $('#am-confirm-delete-vendor-btn').on('click', function() {
+            const id = $('#am-delete-vendor-id').val();
+            const deleteBtn = $(this).prop('disabled', true).text('Removing...');
+
+            $.ajax({
+                url: "{{ route('am.vendors.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
+                type: 'POST',
+                data: {
+                    _method: 'DELETE',
+                    _token: csrfToken
+                },
+                success: function(res) {
+                    deleteModal.hide();
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', res.message || 'Vendor removed.');
+                    }
+                    vendorsTable.ajax.reload(null, false);
+                },
+                complete: function() {
+                    deleteBtn.prop('disabled', false).text('Confirm');
+                }
+            });
+        });
+    });
+</script>
+@endsection
