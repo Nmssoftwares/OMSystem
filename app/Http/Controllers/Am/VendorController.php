@@ -133,11 +133,13 @@ class VendorController extends Controller
         $companyId = $request->user()->company_id;
         $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
 
-        $bills = $vendor->transactions()
+        $rawTransactions = $vendor->transactions()
             ->with('asset:id,asset_name,asset_code')
             ->orderByDesc('opened_on')
             ->orderByDesc('id')
-            ->get()
+            ->get();
+
+        $bills = $rawTransactions
             ->map(function (AmAssetTransaction $tx) {
                 $isPurchase = $tx->type === AmAssetTransaction::Purchase;
                 $amount = $isPurchase
@@ -158,11 +160,44 @@ class VendorController extends Controller
             })
             ->values();
 
+        $billOptions = $rawTransactions
+            ->filter(function (AmAssetTransaction $tx) {
+                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
+                $amount = $isPurchase
+                    ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
+                    : ($tx->closed_on ? round((float) ($tx->repair_cost ?? 0), 2) : 0.00);
+
+                return $amount > 0;
+            })
+            ->map(function (AmAssetTransaction $tx) {
+                $isPurchase = $tx->type === AmAssetTransaction::Purchase;
+                $amount = $isPurchase
+                    ? round((float) $tx->quantity * (float) ($tx->unit_cost ?? 0), 2)
+                    : round((float) ($tx->repair_cost ?? 0), 2);
+                $inv = $tx->invoice_number ? 'Inv #' . $tx->invoice_number : ($isPurchase ? 'Purchase #' . $tx->id : 'Repair #' . $tx->id);
+                $asset = $tx->asset?->asset_name ?? 'Asset';
+
+                return [
+                    'id' => $tx->id,
+                    'label' => $inv . ' — ' . $asset . ' (₹' . number_format($amount, 2) . ')',
+                ];
+            })
+            ->values();
+
         $payments = $vendor->payments()
+            ->with('transaction:id,type,invoice_number')
             ->orderByDesc('payment_date')
             ->orderByDesc('id')
             ->get()
             ->map(function (AmVendorPayment $payment) {
+                $tx = $payment->transaction;
+                $billRef = null;
+                if ($tx) {
+                    $billRef = $tx->invoice_number
+                        ? 'Bill: ' . $tx->invoice_number
+                        : ucfirst((string) $tx->type) . ' #' . $tx->id;
+                }
+
                 return [
                     'id' => $payment->id,
                     'amount' => round((float) $payment->amount, 2),
@@ -170,6 +205,7 @@ class VendorController extends Controller
                     'payment_mode' => $payment->payment_mode,
                     'payment_mode_label' => AmVendorPayment::MODES[$payment->payment_mode] ?? ucfirst((string) $payment->payment_mode),
                     'reference_no' => $payment->reference_no ?: '-',
+                    'bill_ref' => $billRef,
                     'notes' => $payment->notes ?: '-',
                 ];
             })
@@ -184,6 +220,7 @@ class VendorController extends Controller
             ],
             'summary' => $vendor->getLedgerSummary(),
             'bills' => $bills,
+            'bill_options' => $billOptions,
             'payments' => $payments,
         ]);
     }
@@ -229,6 +266,13 @@ class VendorController extends Controller
         $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
 
         $validated = $request->validate([
+            'asset_transaction_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('am_asset_transactions', 'id')->where(
+                    fn($q) => $q->where('company_id', $companyId)->where('vendor_id', $vendor->id)
+                ),
+            ],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:999999999.99', 'decimal:0,2'],
             'payment_date' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'payment_mode' => ['required', Rule::in(array_keys(AmVendorPayment::MODES))],
@@ -240,6 +284,9 @@ class VendorController extends Controller
             AmVendorPayment::create([
                 'company_id' => $companyId,
                 'vendor_id' => $vendor->id,
+                'asset_transaction_id' => ! empty($validated['asset_transaction_id'])
+                    ? (int) $validated['asset_transaction_id']
+                    : null,
                 'amount' => round((float) $validated['amount'], 2),
                 'payment_date' => $validated['payment_date'],
                 'payment_mode' => $validated['payment_mode'],

@@ -214,6 +214,7 @@
             const vendor = data.vendor || {};
             const summary = data.summary || {};
             const bills = Array.isArray(data.bills) ? data.bills : [];
+            const billOptions = Array.isArray(data.bill_options) ? data.bill_options : [];
             const payments = Array.isArray(data.payments) ? data.payments : [];
 
             activeLedgerVendorId = vendor.id;
@@ -236,6 +237,14 @@
 
             $('#am-bills-count-badge').text(bills.length);
             $('#am-payments-count-badge').text(payments.length);
+
+            const billSelect = $('#am-payment-bill-id').empty();
+            billSelect.append('<option value="">General / Overall Vendor Balance</option>');
+            billOptions.forEach(function(opt) {
+                billSelect.append(
+                    $('<option>').val(opt.id).text(opt.label)
+                );
+            });
 
             const billsTbody = $('#am-khata-bills-tbody').empty();
             if (bills.length === 0) {
@@ -263,10 +272,13 @@
                 paymentsTbody.append('<tr><td colspan="3" class="text-center text-muted py-4">No payments recorded.</td></tr>');
             } else {
                 payments.forEach(function(p) {
+                    const billBadge = p.bill_ref ?
+                        ' <span class="badge bg-primary-subtle text-primary border">' + escapeHtml(p.bill_ref) + '</span>' :
+                        '';
                     paymentsTbody.append(
                         '<tr>' +
                         '<td class="ps-3"><div class="fw-semibold">' + escapeHtml(p.payment_date_label) + '</div>' +
-                        '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span></td>' +
+                        '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span>' + billBadge + '</td>' +
                         '<td><div class="small">' + escapeHtml(p.reference_no) + '</div>' +
                         '<div class="small text-muted">' + escapeHtml(p.notes) + '</div></td>' +
                         '<td class="text-end pe-3 fw-semibold text-success">' + formatMoney(p.amount) + '</td>' +

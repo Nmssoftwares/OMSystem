@@ -117,6 +117,13 @@
                             @csrf
                             <input type="hidden" name="vendor_id" id="am-khata-vendor-id">
 
+                            <div class="col-12">
+                                <label class="form-label small fw-semibold mb-1" for="am-payment-bill-id">Against Specific Bill (Optional)</label>
+                                <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select">
+                                    <option value="">General / Overall Vendor Balance</option>
+                                </select>
+                            </div>
+
                             <div class="col-sm-6">
                                 <div class="d-flex justify-content-between align-items-center mb-1">
                                     <label class="form-label small fw-semibold mb-0" for="am-payment-amount">Amount (&#8377;)*</label>
