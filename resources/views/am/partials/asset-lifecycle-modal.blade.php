@@ -1,9 +1,81 @@
+<style>
+    .am-lc-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 6px;
+        padding: 5px;
+        background-color: #f1f5f9;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+    }
+
+    .am-lc-tabs .nav-link {
+        width: 100%;
+        border: 0;
+        border-radius: 7px;
+        padding: 9px 12px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: #475569;
+        background: transparent;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .am-lc-tabs .nav-link:hover {
+        color: #0f172a;
+        background-color: rgba(255, 255, 255, 0.7);
+    }
+
+    .am-lc-tabs .nav-link.active {
+        background-color: #ffffff;
+        color: #0d6efd;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+    }
+
+    .am-lc-stock-strip {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow: hidden;
+    }
+
+    .am-lc-stock-item {
+        padding: 10px 6px;
+        text-align: center;
+        border-right: 1px solid #e2e8f0;
+    }
+
+    .am-lc-stock-item:last-child {
+        border-right: 0;
+    }
+
+    @media (max-width: 767.98px) {
+        .am-lc-stock-strip {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .am-lc-stock-item:nth-child(3) {
+            border-right: 0;
+        }
+
+        .am-lc-stock-item:nth-child(-n+3) {
+            border-bottom: 1px solid #e2e8f0;
+        }
+    }
+</style>
+
 <div class="modal fade" id="am-lifecycle-modal" tabindex="-1" aria-labelledby="am-lifecycle-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header">
+            <div class="modal-header border-bottom-0 pb-2">
                 <div>
-                    <h5 class="modal-title" id="am-lifecycle-modal-title">
+                    <h5 class="modal-title fw-bold" id="am-lifecycle-modal-title">
                         <i class="bi bi-arrow-repeat text-primary me-1" aria-hidden="true"></i>
                         <span id="am-lc-asset-name">Asset Lifecycle</span>
                     </h5>
@@ -12,73 +84,58 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
-                <!-- Live Stock Summary -->
-                <div class="p-3 rounded border bg-light mb-3">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                        <span class="small fw-bold text-uppercase text-muted">Current Stock Position</span>
-                        <small class="text-muted">Live stock counts for this asset</small>
+            <div class="modal-body pt-2">
+                <!-- Compact Stock Strip -->
+                <div class="am-lc-stock-strip mb-3">
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Available</div>
+                        <div class="fw-bold text-success fs-6" id="am-lc-available">0</div>
                     </div>
-                    <div class="row g-2 text-center">
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Available</div>
-                                <div class="fw-bold text-success fs-6" id="am-lc-available">0</div>
-                            </div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Issued</div>
-                                <div class="fw-bold text-primary fs-6" id="am-lc-issued">0</div>
-                            </div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Needs Repair</div>
-                                <div class="fw-bold text-dark fs-6" id="am-lc-needs-repair">0</div>
-                            </div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Damaged</div>
-                                <div class="fw-bold text-danger fs-6" id="am-lc-damaged">0</div>
-                            </div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Under Repair</div>
-                                <div class="fw-bold text-dark fs-6" id="am-lc-in-repair">0</div>
-                            </div>
-                        </div>
-                        <div class="col-4 col-md-2">
-                            <div class="p-2 rounded border bg-white">
-                                <div class="small text-muted">Scrapped</div>
-                                <div class="fw-bold text-secondary fs-6" id="am-lc-scrapped">0</div>
-                            </div>
-                        </div>
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Issued</div>
+                        <div class="fw-bold text-primary fs-6" id="am-lc-issued">0</div>
+                    </div>
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Needs Repair</div>
+                        <div class="fw-bold text-dark fs-6" id="am-lc-needs-repair">0</div>
+                    </div>
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Damaged</div>
+                        <div class="fw-bold text-danger fs-6" id="am-lc-damaged">0</div>
+                    </div>
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Under Repair</div>
+                        <div class="fw-bold text-dark fs-6" id="am-lc-in-repair">0</div>
+                    </div>
+                    <div class="am-lc-stock-item">
+                        <div class="small text-muted">Scrapped</div>
+                        <div class="fw-bold text-secondary fs-6" id="am-lc-scrapped">0</div>
                     </div>
                 </div>
 
-                <!-- 3 Simple Action Tabs -->
-                <ul class="nav nav-pills gap-2 mb-3" id="am-lc-tablist" role="tablist">
+                <!-- Full-Width Segmented Tabs -->
+                <ul class="nav am-lc-tabs mb-3" id="am-lc-tablist" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active fw-semibold" id="am-lc-tab-purchase" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" data-am-lc-action="purchase" type="button" role="tab">
-                            <i class="bi bi-cart-plus me-1" aria-hidden="true"></i>1. Purchase
+                        <button class="nav-link active" id="am-lc-tab-purchase" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" data-am-lc-action="purchase" type="button" role="tab" aria-selected="true">
+                            <i class="bi bi-cart-plus" aria-hidden="true"></i>
+                            <span>Purchase</span>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-semibold" id="am-lc-tab-repair" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" data-am-lc-action="repair" type="button" role="tab">
-                            <i class="bi bi-wrench-adjustable me-1" aria-hidden="true"></i>2. Send for Repair
+                        <button class="nav-link" id="am-lc-tab-repair" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" data-am-lc-action="repair" type="button" role="tab" aria-selected="false">
+                            <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
+                            <span>Send for Repair</span>
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-semibold" id="am-lc-tab-scrap" data-bs-toggle="pill" data-bs-target="#am-lc-pane-scrap" data-am-lc-action="scrap" type="button" role="tab">
-                            <i class="bi bi-trash3 me-1" aria-hidden="true"></i>3. Scrap
+                        <button class="nav-link" id="am-lc-tab-scrap" data-bs-toggle="pill" data-bs-target="#am-lc-pane-scrap" data-am-lc-action="scrap" type="button" role="tab" aria-selected="false">
+                            <i class="bi bi-trash3" aria-hidden="true"></i>
+                            <span>Scrap</span>
                         </button>
                     </li>
                 </ul>
 
-                <div class="tab-content">
+                <div class="tab-content pt-1">
                     <!-- Purchase Form -->
                     <div class="tab-pane fade show active" id="am-lc-pane-purchase" role="tabpanel">
                         <form id="am-lc-purchase-form" method="POST" class="row g-3" novalidate>
@@ -178,7 +235,7 @@
                 </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer border-top-0 pt-2">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary" id="am-lc-footer-submit">Receive Stock</button>
             </div>
@@ -206,7 +263,7 @@
             scrap: {
                 form: '#am-lc-scrap-form',
                 label: 'Mark as Scrapped',
-                btnClass: 'btn btn-outline-danger'
+                btnClass: 'btn btn-danger'
             }
         };
 
@@ -221,6 +278,15 @@
             activeLifecycleAction = $(e.target).data('am-lc-action') || 'purchase';
             syncFooterButton();
         });
+
+        function resetLifecycleTabs() {
+            activeLifecycleAction = 'purchase';
+            $('#am-lc-tablist .nav-link').removeClass('active').attr('aria-selected', 'false');
+            $('#am-lc-tab-purchase').addClass('active').attr('aria-selected', 'true');
+            $('#am-lc-pane-repair, #am-lc-pane-scrap').removeClass('show active');
+            $('#am-lc-pane-purchase').addClass('show active');
+            syncFooterButton();
+        }
 
         function populateStockBuckets(asset) {
             const buckets = [{
@@ -276,7 +342,7 @@
             $('#am-lc-purchase-qty').attr('max', asset.serial_number ? 1 : 100000);
             populateStockBuckets(asset);
 
-            const baseLifecycleUrl = @js(route('am.assets.lifecycle.show', ['id' => '__id__'])).replace('__id__', encodeURIComponent(asset.id));
+            const baseLifecycleUrl = "{{ route('am.assets.lifecycle.show', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(asset.id));
             $('#am-lc-purchase-form').attr('action', baseLifecycleUrl + '/purchases');
             $('#am-lc-repair-form').attr('action', baseLifecycleUrl + '/repairs');
             $('#am-lc-scrap-form').attr('action', baseLifecycleUrl + '/scrap');
@@ -284,10 +350,13 @@
             syncFooterButton();
         }
 
-        function loadLifecycleModal(assetId) {
-            const url = @js(route('am.assets.lifecycle.data', ['id' => '__id__'])).replace('__id__', encodeURIComponent(assetId));
+        function loadLifecycleModal(assetId, resetTab = false) {
+            const url = "{{ route('am.assets.lifecycle.data', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(assetId));
             $.get(url, function(response) {
                 if (response && response.asset) {
+                    if (resetTab) {
+                        resetLifecycleTabs();
+                    }
                     renderLifecycleData(response.asset);
                     $('#am-lifecycle-modal').modal('show');
                 }
@@ -300,7 +369,7 @@
 
         $(document).on('click', '.am-open-lifecycle', function(e) {
             e.preventDefault();
-            loadLifecycleModal($(this).data('id'));
+            loadLifecycleModal($(this).data('id'), true);
         });
 
         $('#am-lc-footer-submit').on('click', function() {
@@ -336,7 +405,7 @@
                             assetsTable.ajax.reload(null, false);
                         }
                         if (currentLifecycleAssetId) {
-                            loadLifecycleModal(currentLifecycleAssetId);
+                            loadLifecycleModal(currentLifecycleAssetId, false);
                         }
                     },
                     error: function(xhr) {

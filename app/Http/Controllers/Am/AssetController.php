@@ -107,7 +107,7 @@ class AssetController extends Controller
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
-                $html .= '<a href="' . e(route('am.logs.index', ['asset_id' => $row->id])) . '" '
+                $html .= '<a href="' . e(route('am.assets.history.index', $row->id)) . '" '
                     . 'class="btn btn-sm btn-outline-secondary rounded-circle" '
                     . 'title="View History" aria-label="View History" '
                     . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'

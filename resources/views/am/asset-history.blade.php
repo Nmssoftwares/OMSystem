@@ -69,7 +69,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: @js(route('am.assets.history.datatable', $asset - > id)),
+                url: "{{ route('am.assets.history.datatable', $asset->id) }}",
                 data: function(requestData) {
                     requestData.action_type = $('#am-history-action-filter').val();
                 }
@@ -78,7 +78,7 @@
             initComplete: function() {
                 mountAmTableControls(this.api(), {
                     excelColumns: [0, 1, 2, 3, 4, 5],
-                    pdfUrl: @js(route('am.assets.history.export.pdf', $asset - > id))
+                    pdfUrl: "{{ route('am.assets.history.export.pdf', $asset->id) }}"
                 });
             },
             columns: [{
