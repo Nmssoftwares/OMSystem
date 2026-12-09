@@ -68,25 +68,41 @@
                                 <label class="form-label-joint">Asset / Machine Name*</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-3">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="asset_code" id="am-add-asset-code" maxlength="60" placeholder=" ">
-                                <label class="form-label-joint">Asset Code / Tag (e.g. GRN-01)</label>
+                                <label class="form-label-joint">Asset Code (e.g. GRN-01)</label>
                             </div>
                         </div>
+                        <div class="col-md-3">
+                            <div class="input-floating-wrap">
+                                <input type="text" class="form-control" name="category" id="am-add-category" maxlength="80" placeholder=" ">
+                                <label class="form-label-joint">Category (e.g. Drill)</label>
+                            </div>
+                        </div>
+
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <input class="form-control" name="serial_number" id="am-add-serial-number" maxlength="100" placeholder=" ">
                                 <label for="am-add-serial-number" class="form-label-joint">Serial Number (optional, 1 unit only)</label>
                             </div>
-                            <small class="text-muted d-block mt-1">Single machine with serial number has quantity 1. Leave blank for multiple units.</small>
+                            <small class="text-muted d-block mt-1">Serialized machine = 1 unit. Leave blank for multiple units.</small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="category" id="am-add-category" maxlength="80" placeholder=" ">
-                                <label class="form-label-joint">Category (e.g. Grinder, Drill)</label>
+                                <select class="form-select" name="vendor_id" id="am-add-vendor-id">
+                                    <option value="">None / Opening Stock</option>
+                                    @foreach($purchaseVendors ?? [] as $vendor)
+                                    <option value="{{ $vendor->id }}">
+                                        {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <label for="am-add-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
                             </div>
+                            <small class="text-muted d-block mt-1">Select if received from a vendor for ledger tracking.</small>
                         </div>
+
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="0" placeholder=" " required>
@@ -96,9 +112,16 @@
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-add-purchase-cost" placeholder=" ">
-                                <label class="form-label-joint">Purchase Cost (&#8377;)</label>
+                                <label class="form-label-joint">Unit Purchase Cost (&#8377;)</label>
                             </div>
                         </div>
+                        <div class="col-md-4">
+                            <div class="input-floating-wrap">
+                                <input type="text" class="form-control" name="invoice_number" id="am-add-invoice-number" maxlength="100" placeholder=" ">
+                                <label for="am-add-invoice-number" class="form-label-joint">Invoice / Bill No. (Optional)</label>
+                            </div>
+                        </div>
+
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select class="form-select" name="condition_status" id="am-add-condition-status" required>
@@ -118,6 +141,7 @@
                                 <label class="form-label-joint">Status*</label>
                             </div>
                         </div>
+
                         <div class="col-12">
                             <div class="input-floating-wrap">
                                 <textarea class="form-control" name="notes" id="am-add-notes" maxlength="1000" rows="2" placeholder=" "></textarea>
@@ -157,36 +181,25 @@
                                 <label class="form-label-joint">Asset / Machine Name*</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-md-3">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="asset_code" id="am-edit-asset-code" maxlength="60" placeholder=" ">
                                 <label class="form-label-joint">Asset Code / Tag</label>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="input-floating-wrap">
-                                <input class="form-control" name="serial_number" id="am-edit-serial-number" maxlength="100" placeholder=" ">
-                                <label for="am-edit-serial-number" class="form-label-joint">Serial Number (one machine per record)</label>
-                            </div>
-                            <small class="text-muted d-block mt-1">Single machine with serial number can have at most 1 unit.</small>
-                        </div>
-                        <div class="col-md-4">
+                        <div class="col-md-3">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="category" id="am-edit-category" maxlength="80" placeholder=" ">
                                 <label class="form-label-joint">Category</label>
                             </div>
                         </div>
-                        <div class="col-md-4">
+
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-edit-total-qty" placeholder=" " required>
-                                <label class="form-label-joint">Total Quantity*</label>
+                                <input class="form-control" name="serial_number" id="am-edit-serial-number" maxlength="100" placeholder=" ">
+                                <label for="am-edit-serial-number" class="form-label-joint">Serial Number (1 unit max)</label>
                             </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="input-floating-wrap">
-                                <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
-                                <label class="form-label-joint">Purchase Cost (&#8377;)</label>
-                            </div>
+                            <small class="text-muted d-block mt-1">Serialized machine can have at most 1 unit.</small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -196,7 +209,22 @@
                                 </select>
                                 <label class="form-label-joint">Status*</label>
                             </div>
+                            <small class="text-muted d-block mt-1">Controls whether this asset is active in stock.</small>
                         </div>
+
+                        <div class="col-md-6">
+                            <div class="input-floating-wrap">
+                                <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-edit-total-qty" placeholder=" " required>
+                                <label class="form-label-joint">Total Quantity*</label>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="input-floating-wrap">
+                                <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
+                                <label class="form-label-joint">Purchase Cost (&#8377;)</label>
+                            </div>
+                        </div>
+
                         <div class="col-12">
                             <div class="input-floating-wrap">
                                 <textarea class="form-control" name="notes" id="am-edit-notes" maxlength="1000" rows="2" placeholder=" "></textarea>
