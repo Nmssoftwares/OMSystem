@@ -54,63 +54,86 @@
 <!-- Add / Edit Vendor Modal -->
 <div class="modal fade" id="am-vendor-modal" tabindex="-1" aria-labelledby="am-vendor-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="am-vendor-form" novalidate>
                 @csrf
                 <input type="hidden" id="am-vendor-method" name="_method" value="POST">
                 <input type="hidden" id="am-vendor-id">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="am-vendor-modal-title">Add Vendor</h5>
+
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-primary bg-opacity-10 text-primary" style="width: 36px; height: 36px;">
+                            <i class="bi bi-shop fs-5" aria-hidden="true"></i>
+                        </span>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="am-vendor-modal-title">Add Vendor</h5>
+                            <small class="text-muted">Manage supplier or repair workshop details</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <div class="row g-3">
+
+                <div class="modal-body p-3 p-md-4">
+                    <!-- Section 1: Basic Information -->
+                    <div class="small fw-bold text-uppercase text-muted mb-2">Basic Information</div>
+                    <div class="row g-3 mb-3">
                         <div class="col-md-5">
-                            <label class="form-label small fw-semibold" for="am-vendor-name">Vendor / Shop Name*</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-name">Vendor / Shop Name*</label>
                             <input type="text" class="form-control" name="vendor_name" id="am-vendor-name" maxlength="150" placeholder="e.g. Sharma Hardware / City Motor Works" required>
                         </div>
                         <div class="col-md-3">
-                            <label class="form-label small fw-semibold" for="am-vendor-code">Vendor Code</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-code">Vendor Code</label>
                             <input type="text" class="form-control" name="vendor_code" id="am-vendor-code" maxlength="60" placeholder="e.g. VND-01">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="am-vendor-type">Vendor Type*</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-type">Vendor Type*</label>
                             <select class="form-select" name="vendor_type" id="am-vendor-type" required>
                                 @foreach($vendorTypes ?? [] as $key => $label)
                                 <option value="{{ $key }}">{{ $label }}</option>
                                 @endforeach
                             </select>
                         </div>
+                    </div>
+
+                    <!-- Section 2: Contact Details -->
+                    <div class="small fw-bold text-uppercase text-muted mb-2">Contact Details</div>
+                    <div class="row g-3 mb-3">
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="am-vendor-contact-person">Contact Person</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-contact-person">Contact Person</label>
                             <input type="text" class="form-control" name="contact_person" id="am-vendor-contact-person" maxlength="120" placeholder="Name">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="am-vendor-phone">Phone</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-phone">Phone</label>
                             <input type="text" class="form-control" name="phone" id="am-vendor-phone" maxlength="50" placeholder="Mobile / landline">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="am-vendor-email">Email</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-email">Email</label>
                             <input type="email" class="form-control" name="email" id="am-vendor-email" maxlength="150" placeholder="Optional">
                         </div>
+                    </div>
+
+                    <!-- Section 3: Location & Status -->
+                    <div class="small fw-bold text-uppercase text-muted mb-2">Location &amp; Status</div>
+                    <div class="row g-3">
                         <div class="col-md-8">
-                            <label class="form-label small fw-semibold" for="am-vendor-address">Address</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-address">Address</label>
                             <input type="text" class="form-control" name="address" id="am-vendor-address" maxlength="500" placeholder="Shop / workshop address">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label small fw-semibold" for="am-vendor-status">Status*</label>
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-status">Status*</label>
                             <select class="form-select" name="status" id="am-vendor-status" required>
                                 <option value="1" selected>Active</option>
                                 <option value="0">Inactive</option>
                             </select>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold" for="am-vendor-notes">Notes</label>
-                            <input type="text" class="form-control" name="notes" id="am-vendor-notes" maxlength="1000" placeholder="Optional note">
+                            <label class="form-label small fw-semibold mb-1" for="am-vendor-notes">Notes</label>
+                            <input type="text" class="form-control" name="notes" id="am-vendor-notes" maxlength="1000" placeholder="Optional note or credit terms">
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="am-save-vendor-btn">Save Vendor</button>
                 </div>
@@ -121,21 +144,29 @@
 
 <!-- Delete / Archive Vendor Modal -->
 <div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="am-delete-vendor-modal-title">
-                    <i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?
-                </h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-danger-subtle bg-opacity-25 border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger bg-opacity-10 text-danger" style="width: 36px; height: 36px;">
+                        <i class="bi bi-exclamation-triangle-fill fs-5" aria-hidden="true"></i>
+                    </span>
+                    <h5 class="modal-title fw-bold mb-0 text-danger" id="am-delete-vendor-modal-title">Remove Vendor</h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <p class="text-muted mb-0">Remove vendor <strong id="am-delete-vendor-name"></strong>?</p>
+            <div class="modal-body p-3 p-md-4">
+                <p class="mb-2">Are you sure you want to remove <strong id="am-delete-vendor-name">this vendor</strong>?</p>
+                <div class="small text-muted bg-light p-2 rounded border">
+                    If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
+                </div>
                 <input type="hidden" id="am-delete-vendor-id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Confirm</button>
+                <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">
+                    <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Confirm Remove
+                </button>
             </div>
         </div>
     </div>
@@ -151,7 +182,12 @@
         const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
         const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
+        const recordPaymentModal = new bootstrap.Modal(document.getElementById('am-record-payment-modal'));
+        const billsModal = new bootstrap.Modal(document.getElementById('am-vendor-bills-modal'));
+        const paymentsModal = new bootstrap.Modal(document.getElementById('am-vendor-payments-modal'));
         let activeLedgerVendorId = null;
+        let activeLedgerVendorName = 'Vendor';
+        let currentBalanceDue = 0;
 
         function formatMoney(val) {
             const num = Number(val || 0);
@@ -176,8 +212,13 @@
             const payments = Array.isArray(data.payments) ? data.payments : [];
 
             activeLedgerVendorId = vendor.id;
+            activeLedgerVendorName = vendor.vendor_name || 'Vendor';
+            currentBalanceDue = Number(summary.balance_due || 0);
+
             $('#am-khata-vendor-id').val(vendor.id || '');
-            $('#am-khata-vendor-name').text(vendor.vendor_name || 'Vendor');
+            $('#am-khata-vendor-name').text(activeLedgerVendorName);
+            $('.am-detail-vendor-name').text(activeLedgerVendorName);
+            $('#am-payment-modal-vendor-sub').text(activeLedgerVendorName + ' · Due: ' + Number(currentBalanceDue).toFixed(2));
 
             const meta = [];
             if (vendor.vendor_code) meta.push('Code: ' + vendor.vendor_code);
@@ -187,10 +228,14 @@
             $('#am-khata-total-billed').html(formatMoney(summary.total_billed));
             $('#am-khata-total-paid').html(formatMoney(summary.total_paid));
             $('#am-khata-balance-due').html(formatMoney(summary.balance_due));
+            $('#am-fill-full-due-btn').toggleClass('d-none', currentBalanceDue <= 0);
+
+            $('#am-bills-count-badge').text(bills.length);
+            $('#am-payments-count-badge').text(payments.length);
 
             const billsTbody = $('#am-khata-bills-tbody').empty();
             if (bills.length === 0) {
-                billsTbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No bills recorded.</td></tr>');
+                billsTbody.append('<tr><td colspan="3" class="text-center text-muted py-4">No bills recorded.</td></tr>');
             } else {
                 bills.forEach(function(b) {
                     const badgeClass = b.type === 'purchase' ? 'bg-success' : 'bg-warning text-dark';
@@ -199,11 +244,11 @@
                         '';
                     billsTbody.append(
                         '<tr>' +
-                        '<td><span class="badge ' + badgeClass + '">' + escapeHtml(b.type_label) + '</span>' +
+                        '<td class="ps-3"><span class="badge ' + badgeClass + '">' + escapeHtml(b.type_label) + '</span>' +
                         '<div class="small text-muted">' + escapeHtml(b.date_label) + '</div></td>' +
                         '<td><div class="fw-semibold">' + escapeHtml(b.invoice_number) + pendingTag + '</div>' +
                         '<div class="small text-muted">' + escapeHtml(b.asset_name) + ' (' + Number(b.quantity || 0) + ' unit)</div></td>' +
-                        '<td class="text-end fw-semibold">' + formatMoney(b.amount) + '</td>' +
+                        '<td class="text-end pe-3 fw-semibold">' + formatMoney(b.amount) + '</td>' +
                         '</tr>'
                     );
                 });
@@ -211,27 +256,29 @@
 
             const paymentsTbody = $('#am-khata-payments-tbody').empty();
             if (payments.length === 0) {
-                paymentsTbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No payments recorded.</td></tr>');
+                paymentsTbody.append('<tr><td colspan="3" class="text-center text-muted py-4">No payments recorded.</td></tr>');
             } else {
                 payments.forEach(function(p) {
                     paymentsTbody.append(
                         '<tr>' +
-                        '<td><div class="fw-semibold">' + escapeHtml(p.payment_date_label) + '</div>' +
+                        '<td class="ps-3"><div class="fw-semibold">' + escapeHtml(p.payment_date_label) + '</div>' +
                         '<span class="badge bg-light text-dark border">' + escapeHtml(p.payment_mode_label) + '</span></td>' +
                         '<td><div class="small">' + escapeHtml(p.reference_no) + '</div>' +
                         '<div class="small text-muted">' + escapeHtml(p.notes) + '</div></td>' +
-                        '<td class="text-end fw-semibold text-success">' + formatMoney(p.amount) + '</td>' +
+                        '<td class="text-end pe-3 fw-semibold text-success">' + formatMoney(p.amount) + '</td>' +
                         '</tr>'
                     );
                 });
             }
         }
 
-        function loadVendorLedger(vendorId) {
+        function loadVendorLedger(vendorId, openMain = false) {
             const url = "{{ route('am.vendors.ledger', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(vendorId));
             $.get(url, function(res) {
                 renderLedger(res);
-                ledgerModal.show();
+                if (openMain) {
+                    ledgerModal.show();
+                }
             }).fail(function(xhr) {
                 if (typeof formValidation !== 'undefined') {
                     formValidation.requestError(document.body, xhr, 'Could not load vendor ledger.');
@@ -239,7 +286,6 @@
             });
         }
 
-        // 1. DataTable setup
         const vendorsTable = $('#am-vendors-table').DataTable({
             processing: true,
             serverSide: true,
@@ -285,12 +331,10 @@
             ]
         });
 
-        // Filter change -> table reload
         $('#am-vendors-type-filter, #am-vendors-status-filter').on('change', function() {
             vendorsTable.ajax.reload();
         });
 
-        // Helper: form ko reset ya edit data se fill karna
         function setVendorForm(data) {
             const form = document.getElementById('am-vendor-form');
             form.reset();
@@ -314,13 +358,11 @@
             $('#am-vendor-status').val(data && data.status !== undefined ? data.status : '1');
         }
 
-        // 2. Add Vendor button click
         $('#am-open-add-vendor-btn').on('click', function() {
             setVendorForm(null);
             vendorModal.show();
         });
 
-        // 3. Edit Vendor button click
         $(document).on('click', '.am-edit-vendor', function() {
             const btn = $(this);
             setVendorForm({
@@ -338,7 +380,6 @@
             vendorModal.show();
         });
 
-        // 4. Save (Add / Edit) Vendor submit
         $('#am-vendor-form').on('submit', function(e) {
             e.preventDefault();
             if (typeof formValidation !== 'undefined' && !formValidation.validate(this)) {
@@ -374,7 +415,6 @@
             });
         });
 
-        // 5. Status switch toggle
         $(document).on('change', '.am-vendor-status-toggle', function() {
             const id = $(this).data('id');
             const status = $(this).is(':checked') ? 1 : 0;
@@ -396,7 +436,6 @@
             });
         });
 
-        // 6. Delete modal open & confirm
         $(document).on('click', '.am-delete-vendor', function() {
             $('#am-delete-vendor-id').val($(this).data('id'));
             $('#am-delete-vendor-name').text($(this).data('name'));
@@ -422,23 +461,40 @@
                     vendorsTable.ajax.reload(null, false);
                 },
                 complete: function() {
-                    deleteBtn.prop('disabled', false).text('Confirm');
+                    deleteBtn.prop('disabled', false).html('<i class="bi bi-trash3 me-1" aria-hidden="true"></i>Confirm Remove');
                 }
             });
         });
 
-        // 7. Vendor Ledger open & save payment
         $(document).on('click', '.am-open-vendor-ledger', function() {
-            const vendorId = $(this).data('id');
+            loadVendorLedger($(this).data('id'), true);
+        });
+
+        $('#am-open-record-payment-btn').on('click', function() {
             const paymentForm = document.getElementById('am-vendor-payment-form');
             if (paymentForm) {
                 paymentForm.reset();
+                $('#am-khata-vendor-id').val(activeLedgerVendorId || '');
                 $('#am-payment-date').val("{{ today()->toDateString() }}");
                 if (typeof formValidation !== 'undefined') {
                     formValidation.clear(paymentForm);
                 }
             }
-            loadVendorLedger(vendorId);
+            recordPaymentModal.show();
+        });
+
+        $('#am-open-bills-modal-btn').on('click', function() {
+            billsModal.show();
+        });
+
+        $('#am-open-payments-modal-btn').on('click', function() {
+            paymentsModal.show();
+        });
+
+        $('#am-fill-full-due-btn').on('click', function() {
+            if (currentBalanceDue > 0) {
+                $('#am-payment-amount').val(currentBalanceDue.toFixed(2)).focus();
+            }
         });
 
         $('#am-vendor-payment-form').on('submit', function(e) {
@@ -458,12 +514,11 @@
                 type: 'POST',
                 data: $(this).serialize(),
                 success: function(res) {
+                    recordPaymentModal.hide();
                     if (typeof showAlert === 'function') {
                         showAlert('success', res.message || 'Payment recorded.');
                     }
-                    document.getElementById('am-vendor-payment-form').reset();
-                    $('#am-payment-date').val("{{ today()->toDateString() }}");
-                    loadVendorLedger(vendorId);
+                    loadVendorLedger(vendorId, false);
                 },
                 error: function(xhr) {
                     if (typeof formValidation !== 'undefined') {
@@ -471,7 +526,7 @@
                     }
                 },
                 complete: function() {
-                    btn.prop('disabled', false).html('<i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Save Payment');
+                    btn.prop('disabled', false).html('<i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save Payment');
                 }
             });
         });
