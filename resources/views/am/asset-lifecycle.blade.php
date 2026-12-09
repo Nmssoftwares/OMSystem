@@ -387,27 +387,33 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
                             <div class="d-inline-flex flex-wrap justify-content-center gap-1">
                                 @if($isPurchase && $returnableQty > 0)
                                 <button type="button"
-                                    class="btn btn-sm btn-outline-info text-dark am-return-purchase-btn"
+                                    class="btn btn-sm btn-outline-info rounded-circle am-return-purchase-btn"
                                     data-action="{{ route('am.assets.lifecycle.purchases.return', [$asset->id, $transaction->id]) }}"
                                     data-vendor="{{ e($transaction->vendor_name) }}"
                                     data-invoice="{{ e($transaction->invoice_number ?? '') }}"
                                     data-max-qty="{{ $returnableQty }}"
                                     data-unit-cost="{{ $transaction->unit_cost !== null ? (float) $transaction->unit_cost : 0 }}"
-                                    data-opened="{{ $transaction->opened_on->toDateString() }}">
-                                    Return
+                                    data-opened="{{ $transaction->opened_on->toDateString() }}"
+                                    title="Return Purchase"
+                                    aria-label="Return Purchase"
+                                    style="width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;">
+                                    <i class="bi bi-arrow-return-left fs-6 text-dark" aria-hidden="true"></i>
                                 </button>
                                 @endif
 
                                 @if($canEditPurchase)
                                 <button type="button"
-                                    class="btn btn-sm btn-outline-primary am-edit-purchase-btn"
+                                    class="btn btn-sm btn-outline-primary rounded-circle am-edit-purchase-btn"
                                     data-action="{{ route('am.assets.lifecycle.purchases.update', [$asset->id, $transaction->id]) }}"
                                     data-vendor-id="{{ $transaction->vendor_id ?? '' }}"
                                     data-quantity="{{ (int) $transaction->quantity }}"
                                     data-unit-cost="{{ $transaction->unit_cost !== null ? (float) $transaction->unit_cost : 0 }}"
                                     data-invoice="{{ e($transaction->invoice_number ?? '') }}"
-                                    data-notes="{{ e($transaction->notes ?? '') }}">
-                                    Edit
+                                    data-notes="{{ e($transaction->notes ?? '') }}"
+                                    title="Edit Purchase"
+                                    aria-label="Edit Purchase"
+                                    style="width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;">
+                                    <i class="bi bi-pencil fs-6" aria-hidden="true"></i>
                                 </button>
                                 @endif
 
@@ -418,17 +424,26 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
                                     onsubmit="return confirm('Revert this purchase entry within 48 hours? Stock and vendor bill will be restored.');">
                                     @csrf
                                     @method('DELETE')
-                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                    <button type="submit"
+                                        class="btn btn-sm btn-outline-danger rounded-circle"
+                                        title="Delete Purchase"
+                                        aria-label="Delete Purchase"
+                                        style="width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;">
+                                        <i class="bi bi-trash3 fs-6" aria-hidden="true"></i>
+                                    </button>
                                 </form>
                                 @endif
 
                                 @if($isRepair && !$transaction->closed_on)
                                 <button type="button"
-                                    class="btn btn-sm btn-outline-primary am-receive-repair-btn"
+                                    class="btn btn-sm btn-outline-primary rounded-circle am-receive-repair-btn"
                                     data-action="{{ route('am.assets.lifecycle.repairs.receive', [$asset->id, $transaction->id]) }}"
                                     data-vendor="{{ e($transaction->vendor_name) }}"
-                                    data-opened="{{ $transaction->opened_on->toDateString() }}">
-                                    Receive Return
+                                    data-opened="{{ $transaction->opened_on->toDateString() }}"
+                                    title="Receive Repair Return"
+                                    aria-label="Receive Repair Return"
+                                    style="width:30px; height:30px; display:inline-flex; align-items:center; justify-content:center;">
+                                    <i class="bi bi-wrench-adjustable-circle fs-6" aria-hidden="true"></i>
                                 </button>
                                 @endif
 
@@ -658,6 +673,14 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
         bindVendorContactAutoFill('#lc-purchase-vendor-id', '#lc-purchase-vendor-contact');
         bindVendorContactAutoFill('#lc-repair-vendor-id', '#lc-repair-vendor-contact');
 
+        @verbatim
+
+        function getLocalIsoDate() {
+            const now = new Date();
+            const offsetMs = now.getTimezoneOffset() * 60000;
+            return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+        }
+
         $('.am-return-purchase-btn').on('click', function() {
             const btn = $(this);
             const maxQty = Number(btn.data('max-qty') || 1);
@@ -667,11 +690,12 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
             $('#am-return-qty').attr('max', maxQty).val(1);
             $('#am-return-max-hint').text('Max returnable: ' + maxQty + ' unit(s)');
             $('#am-return-unit-cost').val(unitCost.toFixed(2));
-            $('#am-return-date').attr('min', btn.data('opened') || '').val(@js(today() - > toDateString()));
+            $('#am-return-date').attr('min', btn.data('opened') || '').val(getLocalIsoDate());
             $('#am-return-invoice').val('');
             $('#am-return-notes').val('');
             $('#am-return-purchase-modal').modal('show');
         });
+        @endverbatim
 
         $('.am-edit-purchase-btn').on('click', function() {
             const btn = $(this);

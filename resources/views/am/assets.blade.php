@@ -454,13 +454,14 @@
 
         $(document).on('click', '.am-edit-asset', function() {
             const assetData = $(this).data();
+            const freshVendorId = this.getAttribute('data-vendor_id') || '';
             const minQty = Math.max(0, Number(assetData.total_qty || 0) - Number(assetData.available_qty || 0));
 
             $('#am-edit-asset-id').val(assetData.id);
             $('#am-edit-asset-name').val(assetData.asset_name);
             $('#am-edit-asset-code').val(assetData.asset_code);
             $('#am-edit-category').val(assetData.category);
-            $('#am-edit-vendor-id').val(assetData.vendor_id ? String(assetData.vendor_id) : '');
+            $('#am-edit-vendor-id').val(freshVendorId ? String(freshVendorId) : '');
             $('#am-edit-total-qty')
                 .val(assetData.total_qty)
                 .attr('min', minQty)

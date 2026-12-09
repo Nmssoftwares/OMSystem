@@ -192,7 +192,13 @@ class AssetController extends Controller
                     . 'title="Edit Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-pencil fs-6"></i></button>';
 
-                if ((int) $row->total_qty === 0) {
+                $hasStockMovement = (int) $row->issued_qty > 0
+                    || (int) $row->in_repair_qty > 0
+                    || (int) $row->needs_repair_qty > 0
+                    || (int) $row->damaged_qty > 0
+                    || (int) $row->scrapped_qty > 0;
+
+                if (! $hasStockMovement) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-asset" '
                         . 'data-id="' . $row->id . '" '
                         . 'title="Archive Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
@@ -682,24 +688,51 @@ class AssetController extends Controller
 
         DB::transaction(function () use ($companyId, $id): void {
             $asset = AmAsset::where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
-            if ((int) $asset->total_qty > 0) {
+
+            $hasStockMovement = (int) $asset->issued_qty > 0
+                || (int) $asset->in_repair_qty > 0
+                || (int) $asset->needs_repair_qty > 0
+                || (int) $asset->damaged_qty > 0
+                || (int) $asset->scrapped_qty > 0;
+
+            if ($hasStockMovement) {
                 throw ValidationException::withMessages([
-                    'asset' => 'Return, repair, or dispose of remaining stock before archiving this asset.',
+                    'asset' => 'Cannot archive asset after stock is issued, repaired, damaged, or scrapped.',
                 ]);
             }
+
+            $purchaseTxs = $asset->transactions()
+                ->where('company_id', $companyId)
+                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($purchaseTxs as $pTx) {
+                $pTx->logs()->delete();
+                $pTx->delete();
+            }
+
+            $asset->total_qty = 0;
+            $asset->available_qty = 0;
+            $asset->needs_repair_qty = 0;
+            $asset->damaged_qty = 0;
+            $asset->in_repair_qty = 0;
+            $asset->updateConditionFromStock();
+            $asset->save();
 
             $asset->logs()->create([
                 'company_id' => $companyId,
                 'action_type' => AmAssetLog::ACTION_ARCHIVE,
                 'qty' => 0,
                 'occurred_on' => today(),
-                'condition_note' => 'Asset archived.',
+                'condition_note' => 'Asset archived and linked purchase bills reverted.',
                 'performed_by' => auth()->id(),
             ]);
+
             $asset->delete();
         }, 3);
 
-        return response()->json(['status' => 'success', 'message' => 'Asset archived. Its history is retained.']);
+        return response()->json(['status' => 'success', 'message' => 'Asset archived and linked purchase bills reverted.']);
     }
 
     public function exportPdf(Request $request)
