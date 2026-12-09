@@ -257,7 +257,7 @@
 
 <!-- 3. Add Stock Modal -->
 <div class="modal fade" id="am-add-stock-modal" tabindex="-1" aria-labelledby="am-add-stock-modal-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <form id="am-add-stock-form" novalidate>
                 @csrf
@@ -270,13 +270,34 @@
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Quantity to Add*</label>
-                        <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="am-add-stock-qty" value="1" required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label small fw-semibold">Notes</label>
-                        <input type="text" class="form-control" name="notes" id="am-add-stock-notes" maxlength="255" placeholder="Optional purchase/stock note">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Quantity to Add*</label>
+                            <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="am-add-stock-qty" value="1" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Unit Cost (&#8377;)</label>
+                            <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="unit_cost" id="am-add-stock-cost" placeholder="0.00">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Vendor (Optional)</label>
+                            <select class="form-select" name="vendor_id" id="am-add-stock-vendor-id">
+                                <option value="">None (Manual Stock In)</option>
+                                @foreach($purchaseVendors ?? [] as $vendor)
+                                <option value="{{ $vendor->id }}">
+                                    {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-semibold">Invoice / Bill No.</label>
+                            <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder="Optional bill no.">
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label small fw-semibold">Notes</label>
+                            <input type="text" class="form-control" name="notes" id="am-add-stock-notes" maxlength="255" placeholder="Optional purchase/stock note">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -480,6 +501,9 @@
             $('#am-stock-asset-id').val($(this).data('id'));
             $('#am-stock-asset-name').text($(this).data('name'));
             $('#am-add-stock-qty').val(1);
+            $('#am-add-stock-cost').val($(this).data('cost') !== undefined && $(this).data('cost') !== '' ? $(this).data('cost') : '');
+            $('#am-add-stock-vendor-id').val('');
+            $('#am-add-stock-invoice').val('');
             $('#am-add-stock-notes').val('');
             $('#am-add-stock-modal').modal('show');
         });
