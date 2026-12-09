@@ -141,7 +141,7 @@
     </div>
 </div>
 
-@include('am.partials.vendor-khata-modal')
+@include('am.partials.vendor-ledger-modal')
 @endsection
 
 @section('scripts')
@@ -150,7 +150,7 @@
         const csrfToken = "{{ csrf_token() }}";
         const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
         const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
-        const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-khata-modal'));
+        const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
         let activeLedgerVendorId = null;
 
         function formatMoney(val) {
