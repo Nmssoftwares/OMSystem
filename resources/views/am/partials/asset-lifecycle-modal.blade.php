@@ -140,17 +140,30 @@
                     <div class="tab-pane fade show active" id="am-lc-pane-purchase" role="tabpanel">
                         <form id="am-lc-purchase-form" method="POST" class="row g-3" novalidate>
                             @csrf
+                            <input type="hidden" name="vendor_name" id="am-lc-purchase-vendor-name">
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Vendor Name*</label>
-                                <input name="vendor_name" class="form-control" maxlength="150" placeholder="e.g. Sharma Hardware" required>
+                                <label class="form-label small fw-semibold" for="am-lc-purchase-vendor-id">Purchase Vendor*</label>
+                                <select name="vendor_id" id="am-lc-purchase-vendor-id" class="form-select" required>
+                                    <option value="">Select Vendor</option>
+                                    @foreach($purchaseVendors ?? [] as $vendor)
+                                    @php
+                                    $contact = $vendor->phone ?: ($vendor->email ?? '');
+                                    @endphp
+                                    <option value="{{ $vendor->id }}"
+                                        data-name="{{ $vendor->vendor_name }}"
+                                        data-contact="{{ $contact }}">
+                                        {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Invoice Number*</label>
                                 <input name="invoice_number" class="form-control" maxlength="100" placeholder="e.g. INV-104" required>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Vendor Contact</label>
-                                <input name="vendor_contact" class="form-control" maxlength="150" placeholder="Phone or contact">
+                                <label class="form-label small fw-semibold" for="am-lc-purchase-vendor-contact">Vendor Contact</label>
+                                <input name="vendor_contact" id="am-lc-purchase-vendor-contact" class="form-control" maxlength="150" placeholder="Auto-filled or enter contact">
                             </div>
                             <div class="col-6 col-md-3">
                                 <label class="form-label small fw-semibold">Quantity*</label>
@@ -179,6 +192,7 @@
                     <div class="tab-pane fade" id="am-lc-pane-repair" role="tabpanel">
                         <form id="am-lc-repair-form" method="POST" class="row g-3" novalidate>
                             @csrf
+                            <input type="hidden" name="vendor_name" id="am-lc-repair-vendor-name">
                             <div class="col-md-4">
                                 <label class="form-label small fw-semibold">Stock Bucket*</label>
                                 <select name="source" id="am-lc-repair-source" class="form-select" required></select>
@@ -188,12 +202,24 @@
                                 <input type="number" name="quantity" class="form-control" min="1" value="1" required>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Repair Vendor*</label>
-                                <input name="vendor_name" class="form-control" maxlength="150" placeholder="e.g. City Motor Works" required>
+                                <label class="form-label small fw-semibold" for="am-lc-repair-vendor-id">Repair Vendor*</label>
+                                <select name="vendor_id" id="am-lc-repair-vendor-id" class="form-select" required>
+                                    <option value="">Select Vendor</option>
+                                    @foreach($repairVendors ?? [] as $vendor)
+                                    @php
+                                    $contact = $vendor->phone ?: ($vendor->email ?? '');
+                                    @endphp
+                                    <option value="{{ $vendor->id }}"
+                                        data-name="{{ $vendor->vendor_name }}"
+                                        data-contact="{{ $contact }}">
+                                        {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label small fw-semibold">Vendor Contact</label>
-                                <input name="vendor_contact" class="form-control" maxlength="150" placeholder="Phone or contact">
+                                <label class="form-label small fw-semibold" for="am-lc-repair-vendor-contact">Vendor Contact</label>
+                                <input name="vendor_contact" id="am-lc-repair-vendor-contact" class="form-control" maxlength="150" placeholder="Auto-filled or enter contact">
                             </div>
                             <div class="col-6 col-md-4">
                                 <label class="form-label small fw-semibold">Sent Date*</label>
@@ -266,6 +292,21 @@
                 btnClass: 'btn btn-danger'
             }
         };
+
+        function syncVendorSelection(selectId, nameInputId, contactInputId) {
+            const selected = $(selectId).find('option:selected');
+            $(nameInputId).val(selected.data('name') || '');
+            const contact = selected.data('contact') || '';
+            $(contactInputId).val(contact);
+        }
+
+        $('#am-lc-purchase-vendor-id').on('change', function() {
+            syncVendorSelection('#am-lc-purchase-vendor-id', '#am-lc-purchase-vendor-name', '#am-lc-purchase-vendor-contact');
+        });
+
+        $('#am-lc-repair-vendor-id').on('change', function() {
+            syncVendorSelection('#am-lc-repair-vendor-id', '#am-lc-repair-vendor-name', '#am-lc-repair-vendor-contact');
+        });
 
         function syncFooterButton() {
             const cfg = actionConfig[activeLifecycleAction] || actionConfig.purchase;
@@ -398,6 +439,7 @@
                     success: function(response) {
                         btn.prop('disabled', false).text(originalText);
                         form.reset();
+                        $(form).find('input[name="vendor_name"]').val('');
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message || 'Lifecycle updated.');
                         }

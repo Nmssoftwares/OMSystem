@@ -7,6 +7,7 @@ use App\Models\AmAsset;
 use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
+use App\Models\AmVendor;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -30,6 +31,19 @@ class AssetLifecycleController extends Controller
         $companyId = $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
 
+        $vendors = AmVendor::forCompany($companyId)
+            ->active()
+            ->orderBy('vendor_name')
+            ->get();
+
+        $purchaseVendors = $vendors->filter(
+            fn(AmVendor $v) => in_array($v->vendor_type, [AmVendor::TYPE_PURCHASE, AmVendor::TYPE_BOTH], true)
+        )->values();
+
+        $repairVendors = $vendors->filter(
+            fn(AmVendor $v) => in_array($v->vendor_type, [AmVendor::TYPE_REPAIR, AmVendor::TYPE_BOTH], true)
+        )->values();
+
         $totalPurchaseSpend = (float) $asset->transactions()
             ->where('type', AmAssetTransaction::Purchase)
             ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_spend')
@@ -46,6 +60,8 @@ class AssetLifecycleController extends Controller
         return view('am.asset-lifecycle', [
             'title' => 'AM - Asset Lifecycle',
             'asset' => $asset,
+            'purchaseVendors' => $purchaseVendors,
+            'repairVendors' => $repairVendors,
             'stockSources' => self::StockSources,
             'totalPurchaseSpend' => $totalPurchaseSpend,
             'totalRepairSpend' => $totalRepairSpend,
@@ -76,6 +92,7 @@ class AssetLifecycleController extends Controller
             ->get()
             ->map(fn(AmAssetTransaction $repair) => [
                 'id' => $repair->id,
+                'vendor_id' => $repair->vendor_id,
                 'vendor_name' => $repair->vendor_name,
                 'vendor_contact' => $repair->vendor_contact,
                 'quantity' => (int) $repair->quantity,
@@ -109,9 +126,16 @@ class AssetLifecycleController extends Controller
 
     public function purchase(Request $request, int $id): RedirectResponse|JsonResponse
     {
+        $companyId = $request->user()->company_id;
+
         $receipt = $request->validate([
+            'vendor_id' => [
+                'required',
+                'integer',
+                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
+            ],
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'vendor_name' => ['required', 'string', 'max:150'],
+            'vendor_name' => ['nullable', 'string', 'max:150'],
             'vendor_contact' => ['nullable', 'string', 'max:150'],
             'invoice_number' => ['required', 'string', 'max:100'],
             'unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
@@ -120,7 +144,13 @@ class AssetLifecycleController extends Controller
             'notes' => ['nullable', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($request, $id, $receipt): void {
+        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $receipt['vendor_id']);
+        $vendorName = $vendor->vendor_name;
+        $vendorContact = ! empty($receipt['vendor_contact'])
+            ? $receipt['vendor_contact']
+            : ($vendor->phone ?: ($vendor->email ?? null));
+
+        DB::transaction(function () use ($request, $id, $receipt, $vendor, $vendorName, $vendorContact): void {
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $receipt['quantity'];
 
@@ -132,7 +162,7 @@ class AssetLifecycleController extends Controller
 
             if ($asset->transactions()
                 ->where('type', AmAssetTransaction::Purchase)
-                ->whereRaw('LOWER(vendor_name) = ?', [Str::lower($receipt['vendor_name'])])
+                ->whereRaw('LOWER(vendor_name) = ?', [Str::lower($vendorName)])
                 ->whereRaw('LOWER(invoice_number) = ?', [Str::lower($receipt['invoice_number'])])
                 ->exists()
             ) {
@@ -141,7 +171,11 @@ class AssetLifecycleController extends Controller
                 ]);
             }
 
-            $purchase = $asset->transactions()->create($receipt + [
+            $purchase = $asset->transactions()->create([
+                ...$receipt,
+                'vendor_id' => $vendor->id,
+                'vendor_name' => $vendorName,
+                'vendor_contact' => $vendorContact,
                 'type' => AmAssetTransaction::Purchase,
                 'company_id' => $asset->company_id,
                 'created_by' => $request->user()->id,
@@ -159,7 +193,7 @@ class AssetLifecycleController extends Controller
                 AmAssetLog::ACTION_STOCK_IN,
                 $quantity,
                 $receipt['opened_on'],
-                'Purchase received from ' . $receipt['vendor_name'] . ' (invoice ' . $receipt['invoice_number'] . ')',
+                'Purchase received from ' . $vendorName . ' (invoice ' . $receipt['invoice_number'] . ')',
                 $purchase->id
             );
         }, 3);
@@ -169,17 +203,30 @@ class AssetLifecycleController extends Controller
 
     public function sendForRepair(Request $request, int $id): RedirectResponse|JsonResponse
     {
+        $companyId = $request->user()->company_id;
+
         $repair = $request->validate([
+            'vendor_id' => [
+                'required',
+                'integer',
+                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
+            ],
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'source' => ['required', Rule::in(array_keys(self::StockSources))],
-            'vendor_name' => ['required', 'string', 'max:150'],
+            'vendor_name' => ['nullable', 'string', 'max:150'],
             'vendor_contact' => ['nullable', 'string', 'max:150'],
             'opened_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'expected_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:opened_on'],
             'notes' => ['required', 'string', 'max:1000'],
         ]);
 
-        DB::transaction(function () use ($request, $id, $repair): void {
+        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $repair['vendor_id']);
+        $vendorName = $vendor->vendor_name;
+        $vendorContact = ! empty($repair['vendor_contact'])
+            ? $repair['vendor_contact']
+            : ($vendor->phone ?: ($vendor->email ?? null));
+
+        DB::transaction(function () use ($request, $id, $repair, $vendor, $vendorName, $vendorContact): void {
             $asset = $this->lockAsset($request->user(), $id);
             $quantity = (int) $repair['quantity'];
             $this->removeFromStockBucket($asset, $repair['source'], $quantity);
@@ -189,6 +236,9 @@ class AssetLifecycleController extends Controller
 
             $service = $asset->transactions()->create([
                 ...collect($repair)->except('source')->all(),
+                'vendor_id' => $vendor->id,
+                'vendor_name' => $vendorName,
+                'vendor_contact' => $vendorContact,
                 'type' => AmAssetTransaction::Repair,
                 'company_id' => $asset->company_id,
                 'created_by' => $request->user()->id,

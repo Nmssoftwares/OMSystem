@@ -144,16 +144,28 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                 <form method="POST" action="{{ route('am.assets.lifecycle.purchases.store', $asset->id) }}" class="row g-3">
                     @csrf
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Vendor / Supplier Name*</label>
-                        <input name="vendor_name" class="form-control" maxlength="150" value="{{ old('vendor_name') }}" placeholder="e.g. Sharma Hardware" required>
+                        <label class="form-label small fw-semibold" for="lc-purchase-vendor-id">Purchase Vendor*</label>
+                        <select name="vendor_id" id="lc-purchase-vendor-id" class="form-select" required>
+                            <option value="">Select Vendor</option>
+                            @foreach($purchaseVendors ?? [] as $vendor)
+                            @php
+                            $contact = $vendor->phone ?: ($vendor->email ?? '');
+                            @endphp
+                            <option value="{{ $vendor->id }}"
+                                data-contact="{{ $contact }}"
+                                @selected((string) old('vendor_id')===(string) $vendor->id)>
+                                {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                            </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-md-4">
                         <label class="form-label small fw-semibold">Invoice / Bill Number*</label>
                         <input name="invoice_number" class="form-control" maxlength="100" value="{{ old('invoice_number') }}" placeholder="e.g. INV-104" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Vendor Contact</label>
-                        <input name="vendor_contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Phone or contact info">
+                        <label class="form-label small fw-semibold" for="lc-purchase-vendor-contact">Vendor Contact</label>
+                        <input name="vendor_contact" id="lc-purchase-vendor-contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Auto-filled or enter contact">
                     </div>
                     <div class="col-6 col-md-3">
                         <label class="form-label small fw-semibold">Quantity*</label>
@@ -202,12 +214,24 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
                         <input type="number" name="quantity" class="form-control" min="1" value="{{ old('quantity', 1) }}" required>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Repair Vendor / Workshop*</label>
-                        <input name="vendor_name" class="form-control" maxlength="150" value="{{ old('vendor_name') }}" placeholder="e.g. City Motor Works" required>
+                        <label class="form-label small fw-semibold" for="lc-repair-vendor-id">Repair Vendor / Workshop*</label>
+                        <select name="vendor_id" id="lc-repair-vendor-id" class="form-select" required>
+                            <option value="">Select Vendor</option>
+                            @foreach($repairVendors ?? [] as $vendor)
+                            @php
+                            $contact = $vendor->phone ?: ($vendor->email ?? '');
+                            @endphp
+                            <option value="{{ $vendor->id }}"
+                                data-contact="{{ $contact }}"
+                                @selected((string) old('vendor_id')===(string) $vendor->id)>
+                                {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                            </option>
+                            @endforeach
+                        </select>
                     </div>
                     <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Vendor Contact</label>
-                        <input name="vendor_contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Phone or contact info">
+                        <label class="form-label small fw-semibold" for="lc-repair-vendor-contact">Vendor Contact</label>
+                        <input name="vendor_contact" id="lc-repair-vendor-contact" class="form-control" maxlength="150" value="{{ old('vendor_contact') }}" placeholder="Auto-filled or enter contact">
                     </div>
                     <div class="col-6 col-md-4">
                         <label class="form-label small fw-semibold">Sent Date*</label>
@@ -454,6 +478,16 @@ $activeLifecycleTab = old('expected_on') !== null || old('source') !== null && o
 @section('scripts')
 <script>
     jQuery(function($) {
+        function bindVendorContactAutoFill(selectSelector, contactSelector) {
+            $(selectSelector).on('change', function() {
+                const contact = $(this).find('option:selected').data('contact') || '';
+                $(contactSelector).val(contact);
+            });
+        }
+
+        bindVendorContactAutoFill('#lc-purchase-vendor-id', '#lc-purchase-vendor-contact');
+        bindVendorContactAutoFill('#lc-repair-vendor-id', '#lc-repair-vendor-contact');
+
         $('.am-receive-repair-btn').on('click', function() {
             const form = $('#am-receive-repair-form');
             form.attr('action', $(this).data('action'));

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Am;
 use App\Http\Controllers\Controller;
 use App\Models\AmAsset;
 use App\Models\AmAssetLog;
+use App\Models\AmVendor;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -20,8 +21,20 @@ class AssetController extends Controller
 {
     public function index(Request $request)
     {
+        $companyId = auth()->user()->company_id;
+        $vendors = AmVendor::forCompany($companyId)
+            ->active()
+            ->orderBy('vendor_name')
+            ->get();
+
         $data['title'] = 'AM - Assets & Machines';
         $data['conditionLabels'] = AmAsset::CONDITION_LABELS;
+        $data['purchaseVendors'] = $vendors->filter(
+            fn($v) => in_array($v->vendor_type, [AmVendor::TYPE_PURCHASE, AmVendor::TYPE_BOTH], true)
+        )->values();
+        $data['repairVendors'] = $vendors->filter(
+            fn($v) => in_array($v->vendor_type, [AmVendor::TYPE_REPAIR, AmVendor::TYPE_BOTH], true)
+        )->values();
 
         return view('am.assets', $data);
     }
@@ -218,7 +231,7 @@ class AssetController extends Controller
             'notes' => 'nullable|string|max:1000',
         ]);
 
-        $qty = (int) $validated['total_qty'];
+        $qty = (int)$validated['total_qty'];
         if (! empty($validated['serial_number']) && $qty > 1) {
             throw ValidationException::withMessages([
                 'total_qty' => 'A machine with a serial number can only have 1 unit. Leave serial number blank to add multiple units.',
