@@ -8,6 +8,21 @@
             <h1 class="view-page-title mb-0"><i class="bi bi-grid text-primary me-1" aria-hidden="true"></i>Modules</h1>
             <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
                <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                  <div class="view-page-search">
+                     <i class="bi bi-search" aria-hidden="true"></i>
+                     <input type="text" class="form-control" id="customTableSearch" placeholder="Search modules..." aria-label="Search modules">
+                  </div>
+
+                  <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                     <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                        <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                        <span class="d-none d-sm-inline">Excel</span>
+                     </button>
+                     <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                        <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                        <span class="d-none d-sm-inline">PDF</span>
+                     </button>
+                  </div>
                   <div class="card-edge-filter-wrap">
                      <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
                         <i class="bi bi-funnel-fill fs-5"></i>
@@ -23,22 +38,6 @@
                            @endif
                         </select>
                      </div>
-                  </div>
-
-                  <div class="view-page-search">
-                     <i class="bi bi-search" aria-hidden="true"></i>
-                     <input type="text" class="form-control" id="customTableSearch" placeholder="Search modules..." aria-label="Search modules">
-                  </div>
-
-                  <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
-                     <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                        <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
-                        <span class="d-none d-sm-inline">Excel</span>
-                     </button>
-                     <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                        <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
-                        <span class="d-none d-sm-inline">PDF</span>
-                     </button>
                   </div>
                </div>
             </div>
