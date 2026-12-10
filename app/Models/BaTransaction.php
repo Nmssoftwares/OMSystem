@@ -32,15 +32,19 @@ class BaTransaction extends Model
         self::MODE_BANK_TRANSFER => 'Bank Transfer',
     ];
 
-    public const SOURCE_OPENING                    = 'opening';
-    public const SOURCE_MANUAL                     = 'manual';
-    public const SOURCE_AM_VENDOR_PAYMENT          = 'am_vendor_payment';
-    public const SOURCE_AM_VENDOR_PAYMENT_REVERSAL = 'am_vendor_payment_reversal';
+    public const SOURCE_OPENING                     = 'opening';
+    public const SOURCE_MANUAL                      = 'manual';
+    public const SOURCE_AM_VENDOR_PAYMENT           = 'am_vendor_payment';
+    public const SOURCE_AM_VENDOR_PAYMENT_REVERSAL  = 'am_vendor_payment_reversal';
+    public const SOURCE_PS_PROJECT_PAYMENT          = 'ps_project_payment';
+    public const SOURCE_PS_PROJECT_PAYMENT_REVERSAL = 'ps_project_payment_reversal';
 
     public const LOCKED_SOURCE_MODULES = [
         self::SOURCE_OPENING,
         self::SOURCE_AM_VENDOR_PAYMENT,
         self::SOURCE_AM_VENDOR_PAYMENT_REVERSAL,
+        self::SOURCE_PS_PROJECT_PAYMENT,
+        self::SOURCE_PS_PROJECT_PAYMENT_REVERSAL,
     ];
 
     protected $table = 'ba_transactions';
@@ -68,6 +72,31 @@ class BaTransaction extends Model
         'balance_after'    => 'decimal:2',
         'transaction_date' => 'date',
     ];
+
+    public static function resolvePaymentModeId(string|int|null $mode): ?int
+    {
+        if ($mode === null || $mode === '') {
+            return null;
+        }
+
+        if (is_numeric($mode)) {
+            $intVal = (int) $mode;
+            return array_key_exists($intVal, self::PAYMENT_MODES) ? $intVal : null;
+        }
+
+        $normalized = strtolower(trim((string) $mode));
+        foreach (self::PAYMENT_MODES as $id => $label) {
+            if (strtolower($label) === $normalized) {
+                return $id;
+            }
+        }
+
+        return match ($normalized) {
+            'neft', 'rtgs', 'imps' => self::MODE_NEFT_RTGS_IMPS,
+            'bank'                 => self::MODE_BANK_TRANSFER,
+            default                => null,
+        };
+    }
 
     public function scopeForCompany(Builder $query, int $companyId): Builder
     {

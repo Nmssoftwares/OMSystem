@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ps;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
+use App\Models\ProjectPayment;
 use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
@@ -19,11 +20,17 @@ class DashboardController extends Controller
         $data['activeProjects'] = Project::where('company_id', $companyId)->where('status', 1)->count();
         $data['inactiveProjects'] = Project::where('company_id', $companyId)->where('status', 0)->count();
 
-        // Contract value & site incharge coverage
-        $data['totalContractValue'] = (float) Project::where('company_id', $companyId)->sum('contract_value');
+        // Contract value, client receipts & site incharge coverage
+        $totalContractValue = (float) Project::where('company_id', $companyId)->sum('contract_value');
+        $totalReceivedPayments = (float) ProjectPayment::where('company_id', $companyId)->sum('amount');
+
+        $data['totalContractValue'] = $totalContractValue;
         $data['activeContractValue'] = (float) Project::where('company_id', $companyId)
             ->where('status', 1)
             ->sum('contract_value');
+        $data['totalReceivedPayments'] = $totalReceivedPayments;
+        $data['pendingReceivable'] = max(0.0, $totalContractValue - $totalReceivedPayments);
+
         $data['assignedInchargesCount'] = Project::where('company_id', $companyId)
             ->where('status', 1)
             ->whereNotNull('site_incharge_id')
@@ -50,6 +57,14 @@ class DashboardController extends Controller
             ->groupBy('type_name')
             ->orderByDesc('total')
             ->take(6)
+            ->get();
+
+        // Recent project receipts
+        $data['recentPayments'] = ProjectPayment::with(['project', 'companyAccount'])
+            ->where('company_id', $companyId)
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id')
+            ->take(5)
             ->get();
 
         return view('ps.dashboard', $data);

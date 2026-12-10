@@ -85,7 +85,7 @@
    .ps-dashboard-metric dd {
       margin: 0;
       color: var(--bs-emphasis-color);
-      font-size: 1.45rem;
+      font-size: 1.4rem;
       font-weight: 700;
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
@@ -212,7 +212,7 @@
 
    .ps-summary-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(185px, 1fr));
       gap: 0.75rem;
       margin-top: 1.25rem;
       padding-top: 1rem;
@@ -240,6 +240,8 @@ $ongoing = (int) ($ongoingProjects ?? 0);
 $scheduled = (int) ($scheduledProjects ?? 0);
 $totalBudget = (float) ($totalContractValue ?? 0);
 $activeBudget = (float) ($activeContractValue ?? 0);
+$receivedTotal = (float) ($totalReceivedPayments ?? 0);
+$pendingTotal = (float) ($pendingReceivable ?? 0);
 $assignedIncharges = (int) ($assignedInchargesCount ?? 0);
 $activeRate = $total > 0 ? round(($active / $total) * 100) : 0;
 
@@ -250,6 +252,7 @@ $inactiveDash = $total > 0 ? ($inactive / $total) * $circumference : 0;
 $typeRows = collect($projectsByType ?? []);
 $maxTypeCount = max(1, (int) ($typeRows->max('total') ?? 1));
 $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
+$recentRows = collect($recentPayments ?? []);
 @endphp
 
 <div class="ps-dashboard">
@@ -259,6 +262,9 @@ $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
          <span>Projects Dashboard</span>
       </h1>
       <div class="d-flex flex-wrap align-items-center gap-2">
+         <a href="{{ route('ps.project-payments.index') }}" class="btn btn-outline-success ps-dashboard-action px-3">
+            <i class="bi bi-cash-coin" aria-hidden="true"></i> Project Payments
+         </a>
          <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary ps-dashboard-action px-3">
             <i class="bi bi-list-ul" aria-hidden="true"></i> All Projects
          </a>
@@ -272,22 +278,22 @@ $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
       <div class="ps-dashboard-metric">
          <span class="ps-dashboard-metric-icon bg-primary-subtle text-primary-emphasis" aria-hidden="true"><i class="bi bi-buildings"></i></span>
          <dl class="mb-0">
-            <dt>Total Projects</dt>
-            <dd>{{ $total }}</dd>
+            <dt>Active / Total Sites</dt>
+            <dd>{{ $active }} <span class="fs-6 fw-normal text-body-secondary">/ {{ $total }}</span></dd>
          </dl>
       </div>
       <div class="ps-dashboard-metric">
-         <span class="ps-dashboard-metric-icon bg-success-subtle text-success-emphasis" aria-hidden="true"><i class="bi bi-geo-alt"></i></span>
+         <span class="ps-dashboard-metric-icon bg-success-subtle text-success-emphasis" aria-hidden="true"><i class="bi bi-cash-stack"></i></span>
          <dl class="mb-0">
-            <dt>Active Sites</dt>
-            <dd>{{ $active }}</dd>
+            <dt>Received (Clients)</dt>
+            <dd class="text-success">₹{{ number_format($receivedTotal, 0) }}</dd>
          </dl>
       </div>
       <div class="ps-dashboard-metric">
-         <span class="ps-dashboard-metric-icon bg-warning-subtle text-warning-emphasis" aria-hidden="true"><i class="bi bi-currency-rupee"></i></span>
+         <span class="ps-dashboard-metric-icon bg-warning-subtle text-warning-emphasis" aria-hidden="true"><i class="bi bi-hourglass-split"></i></span>
          <dl class="mb-0">
-            <dt>Active Budget (₹)</dt>
-            <dd>₹{{ number_format($activeBudget, 0) }}</dd>
+            <dt>Pending Receivable</dt>
+            <dd>₹{{ number_format($pendingTotal, 0) }}</dd>
          </dl>
       </div>
       <div class="ps-dashboard-metric">
@@ -382,16 +388,67 @@ $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
                   <span class="fw-bold">₹{{ number_format($totalBudget, 0) }}</span>
                </div>
                <div class="ps-mini-stat">
-                  <span class="small text-body-secondary fw-semibold">Scheduled End Date</span>
-                  <span class="fw-bold">{{ $scheduled }}</span>
+                  <span class="small text-body-secondary fw-semibold">Active Sites Budget</span>
+                  <span class="fw-bold">₹{{ number_format($activeBudget, 0) }}</span>
                </div>
                <div class="ps-mini-stat">
-                  <span class="small text-body-secondary fw-semibold">Open-Ended Active</span>
-                  <span class="fw-bold">{{ $ongoing }}</span>
+                  <span class="small text-body-secondary fw-semibold">Scheduled End Date</span>
+                  <span class="fw-bold">{{ $scheduled }}</span>
                </div>
             </div>
          </div>
       </article>
    </section>
+
+   <!-- Recent Project Receipts -->
+   <article class="ps-dashboard-card">
+      <header class="ps-dashboard-card-header d-flex justify-content-between align-items-center">
+         <h2 class="mb-0"><i class="bi bi-receipt text-success me-1" aria-hidden="true"></i> Recent Project Receipts</h2>
+         <a href="{{ route('ps.project-payments.index') }}" class="small fw-semibold text-primary text-decoration-none">View All ›</a>
+      </header>
+      <div class="ps-dashboard-card-body p-0">
+         @if($recentRows->isNotEmpty())
+         <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+               <thead>
+                  <tr>
+                     <th class="ps-4">Receipt</th>
+                     <th>Project / Site</th>
+                     <th>Date</th>
+                     <th>Mode &amp; Account</th>
+                     <th class="text-end pe-4">Amount (₹)</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  @foreach($recentRows as $pay)
+                  <tr>
+                     <td class="ps-4">
+                        <span class="fw-semibold">{{ $pay->receipt_no ?? ('#' . $pay->id) }}</span>
+                        @if(!empty($pay->payment_type))
+                        <span class="badge bg-info-subtle text-info-emphasis ms-1">{{ $pay->payment_type }}</span>
+                        @endif
+                     </td>
+                     <td>{{ $pay->project->project_name ?? 'NA' }}</td>
+                     <td class="text-body-secondary small">{{ $pay->payment_date ? \Carbon\Carbon::parse($pay->payment_date)->format('d-m-Y') : '-' }}</td>
+                     <td class="small">
+                        <span>{{ $pay->payment_mode ?? 'Bank Transfer' }}</span>
+                        @if($pay->companyAccount)
+                        <span class="text-body-secondary">({{ $pay->companyAccount->bank_name }})</span>
+                        @endif
+                     </td>
+                     <td class="text-end pe-4 fw-bold text-success">₹{{ number_format((float) $pay->amount, 2) }}</td>
+                  </tr>
+                  @endforeach
+               </tbody>
+            </table>
+         </div>
+         @else
+         <div class="text-center py-4 text-body-secondary">
+            <i class="bi bi-cash-coin fs-3 d-block mb-1" aria-hidden="true"></i>
+            <span class="small">No client payments recorded yet.</span>
+         </div>
+         @endif
+      </div>
+   </article>
 </div>
 @endsection
