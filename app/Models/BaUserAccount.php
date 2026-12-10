@@ -2,14 +2,25 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class UserBankDetail extends Model
+class BaUserAccount extends Model
 {
     use HasFactory;
 
-    protected $table = 'user_bank_details';
+    public const SUBMISSION_BANK = 1;
+    public const SUBMISSION_UPI  = 2;
+    public const SUBMISSION_BOTH = 3;
+
+    public const SUBMISSION_TYPES = [
+        self::SUBMISSION_BANK => 'Bank Details Only',
+        self::SUBMISSION_UPI  => 'UPI Details Only',
+        self::SUBMISSION_BOTH => 'Both (Bank & UPI)',
+    ];
+
+    protected $table = 'ba_user_accounts';
 
     protected $fillable = [
         'company_id',
@@ -26,9 +37,21 @@ class UserBankDetail extends Model
         'is_verified',
     ];
 
-    /**
-     * Relationship with User
-     */
+    protected $casts = [
+        'submission_type' => 'integer',
+        'is_verified'     => 'integer',
+    ];
+
+    public function scopeForCompany(Builder $query, int $companyId): Builder
+    {
+        return $query->where('company_id', $companyId);
+    }
+
+    public function company()
+    {
+        return $this->belongsTo(Company::class, 'company_id');
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class, 'user_id');

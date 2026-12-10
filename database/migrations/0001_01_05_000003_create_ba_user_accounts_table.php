@@ -10,9 +10,9 @@ return new class extends Migration
     {
         Schema::create('ba_user_accounts', function (Blueprint $table) {
             $table->id();
-            $table->unsignedBigInteger('company_id');
-            $table->unsignedBigInteger('user_id');
-            $table->string('submission_type')->default('both')->comment('bank, upi, both');
+            $table->unsignedBigInteger('company_id')->index();
+            $table->unsignedBigInteger('user_id')->index();
+            $table->tinyInteger('submission_type')->default(3)->comment('1: bank, 2: upi, 3: both');
             $table->string('account_holder_name')->nullable();
             $table->string('bank_name')->nullable();
             $table->string('account_number')->nullable();
@@ -24,7 +24,6 @@ return new class extends Migration
             $table->tinyInteger('is_verified')->default(0)->comment('0: Unverified, 1: Verified');
             $table->timestamps();
 
-            // Foreign keys
             $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
         });

@@ -12,7 +12,7 @@ use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Storage;
 
-class BankUserController extends Controller
+class UserAccountController extends Controller
 {
     /**
      * Show Users Banking Listing View
