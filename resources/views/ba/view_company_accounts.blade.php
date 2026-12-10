@@ -160,7 +160,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ route('ba.accounts.datatable') }}"
+                url: "{{ route('ba.company-accounts.datatable') }}"
             },
             dom: 'Bfrtip',
             initComplete: function() {
@@ -188,7 +188,7 @@
                     text: 'PDF',
                     className: 'buttons-pdf dt-button',
                     action: function(e, dt, node, config) {
-                        window.location.href = "{{ route('ba.accounts.export.pdf') }}";
+                        window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
                     }
                 }
             ],
@@ -273,8 +273,8 @@
             let method = $('#form_method').val();
             let accountId = $('#account_id').val();
             let url = method === 'PUT' ?
-                "{{ route('ba.accounts.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(accountId)) :
-                "{{ route('ba.accounts.store') }}";
+                "{{ route('ba.company-accounts.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(accountId)) :
+                "{{ route('ba.company-accounts.store') }}";
 
             let accountTypeVal = $('#account_type').val();
 
@@ -339,7 +339,7 @@
             $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
-                url: "{{ route('ba.accounts.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
+                url: "{{ route('ba.company-accounts.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: 'POST',
                 data: {
                     _method: 'DELETE',

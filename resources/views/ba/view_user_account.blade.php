@@ -268,7 +268,7 @@
             processing: true,
             serverSide: true,
             ajax: {
-                url: "{{ route('ba.user-banks.datatable') }}",
+                url: "{{ route('ba.user-accounts.datatable') }}",
             },
             dom: 'Bfrtip',
             initComplete: function() {
@@ -295,7 +295,7 @@
                 text: 'PDF',
                 className: 'buttons-pdf dt-button',
                 action: function(e, dt, node, config) {
-                    window.location.href = "{{ route('ba.user-banks.export.pdf') }}";
+                    window.location.href = "{{ route('ba.user-accounts.export.pdf') }}";
                 }
             }],
             columns: [{
@@ -388,7 +388,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             $.ajax({
-                url: "{{ route('ba.user-banks.store') }}",
+                url: "{{ route('ba.user-accounts.store') }}",
                 type: "POST",
                 data: formData,
                 contentType: false,
@@ -438,7 +438,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             $.ajax({
-                url: "{{ route('ba.user-banks.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
+                url: "{{ route('ba.user-accounts.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: "POST",
                 data: formData,
                 contentType: false,
@@ -465,7 +465,7 @@
             let is_verified = toggle.is(':checked') ? 1 : 0;
 
             $.ajax({
-                url: "{{ route('ba.user-banks.update-status') }}",
+                url: "{{ route('ba.user-accounts.update-status') }}",
                 type: 'POST',
                 data: {
                     id: id,
@@ -494,7 +494,7 @@
             btn.prop('disabled', true).text('Deleting...');
 
             $.ajax({
-                url: "{{ route('ba.user-banks.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
+                url: "{{ route('ba.user-accounts.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: "POST",
                 data: {
                     _method: 'DELETE',

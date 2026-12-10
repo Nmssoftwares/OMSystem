@@ -5,65 +5,61 @@
     <div class="row">
         <div class="col-lg-12">
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                <h1 class="view-page-title mb-0"><i class="bi bi-arrow-left-right text-primary me-1" aria-hidden="true"></i>Bank Transactions</h1>
+                <h1 class="view-page-title mb-0"><i class="bi bi-arrow-left-right text-primary me-1" aria-hidden="true"></i>Bank Transactions / Ledger</h1>
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
-                        <div class="card-edge-filter-wrap">
-                            <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Transactions">
-                                <i class="bi bi-funnel-fill fs-5"></i>
-                            </button>
-                            <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 260px;">
-                                <div class="mb-2">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Bank Account:</label>
-                                    <select class="form-select" id="filter_bank_account_id">
-                                        <option value="">All Accounts</option>
-                                        @foreach($accounts as $acc)
-                                        <option value="{{ $acc->id }}" {{ (string) $selectedAccountId === (string) $acc->id ? 'selected' : '' }}>
-                                            {{ $acc->bank_name }} ({{ $acc->account_number }})
-                                        </option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div class="mb-2">
-                                    <label class="form-label small fw-semibold text-muted mb-1">Project / Site:</label>
-                                    <select class="form-select" id="filter_project_id">
-                                        <option value="">All Projects / Sites</option>
-                                        <option value="none">Unassigned / General</option>
-                                        @foreach(($projects ?? collect()) as $project)
-                                        <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div>
-                                    <label class="form-label small fw-semibold text-muted mb-1">Transaction Type:</label>
-                                    <select class="form-select" id="filter_type">
-                                        <option value="">All Types</option>
-                                        <option value="credit">Credit (+)</option>
-                                        <option value="debit">Debit (-)</option>
-                                    </select>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <button type="button" class="btn view-page-action" id="openAddTxModalBtn" title="Add Bank Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Transaction</button>
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2"></div>
+                    <button type="button" class="btn view-page-action" id="openAddTransactionModalBtn" title="Record Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Record Transaction</button>
                 </div>
             </header>
-            <div class="card-soft datatable-card shadow-sm position-relative">
 
+            <!-- Filters -->
+            <div class="card-soft p-3 mb-3 shadow-sm">
+                <div class="row g-2 align-items-end">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">Bank Account</label>
+                        <select class="form-select form-select-sm" id="filter_bank_account_id">
+                            <option value="">All Accounts</option>
+                            @foreach($accounts as $acc)
+                            <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }})</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-semibold mb-1">Project</label>
+                        <select class="form-select form-select-sm" id="filter_project_id">
+                            <option value="">All Projects</option>
+                            @foreach($projects as $proj)
+                            <option value="{{ $proj->id }}">{{ $proj->name }}</option>
+                            @endforeach
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small fw-semibold mb-1">Type</label>
+                        <select class="form-select form-select-sm" id="filter_type">
+                            <option value="">All Types</option>
+                            <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
+                            <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-1">
+                        <button type="button" class="btn btn-sm btn-primary w-100" id="applyFilterBtn">Filter</button>
+                        <button type="button" class="btn btn-sm btn-outline-secondary" id="resetFilterBtn" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="transactionsTable">
                         <thead>
                             <tr>
+                                <th>Date</th>
                                 <th>Bank Account</th>
-                                <th>Project / Site</th>
                                 <th>Type</th>
                                 <th>Amount</th>
                                 <th>Balance After</th>
-                                <th>Date</th>
-                                <th>Mode / Ref</th>
-                                <th>Notes</th>
+                                <th>Project</th>
+                                <th>Details</th>
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -74,95 +70,88 @@
     </div>
 </section>
 
-<!-- Add Transaction Modal -->
+<!-- Record Transaction Modal -->
 <div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <form id="addTransactionForm" novalidate>
                 @csrf
                 <div class="modal-header">
-                    <h5 class="modal-title" id="addTransactionModalTitle">Add Bank Transaction</h5>
+                    <h5 class="modal-title" id="addTransactionModalTitle">Record Bank Transaction</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Bank Account*</label>
-                            <select class="form-select" id="bank_account_id" name="bank_account_id" required>
-                                <option value="">Choose bank account...</option>
+                            <select class="form-select" id="tx_bank_account_id" name="bank_account_id" required>
+                                <option value="">Select Account...</option>
                                 @foreach($accounts as $acc)
-                                <option value="{{ $acc->id }}">
-                                    {{ $acc->bank_name }} ({{ $acc->account_number }}) — ₹ {{ number_format($acc->current_balance, 2) }}
-                                </option>
+                                <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }} (₹ {{ number_format((float) $acc->current_balance, 2) }})</option>
                                 @endforeach
                             </select>
                             <small class="text-danger error" id="bank_account_id_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Project / Site</label>
-                            <select class="form-select" id="project_id" name="project_id">
-                                <option value="">General / Unassigned Site</option>
-                                @foreach(($projects ?? collect()) as $project)
-                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                                @endforeach
-                            </select>
-                            <small class="text-danger error" id="project_id_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
                             <label class="form-label fw-semibold small">Transaction Type*</label>
-                            <select class="form-select" id="type" name="type" required>
-                                <option value="credit">Credit (+) — Deposit / Payment In</option>
-                                <option value="debit">Debit (-) — Withdrawal / Expense Out</option>
+                            <select class="form-select" id="tx_type" name="type" required>
+                                <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
+                                <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
                             </select>
                             <small class="text-danger error" id="type_error"></small>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Amount (₹)*</label>
-                            <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" placeholder="0.00" required>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="tx_amount" name="amount" required>
                             <small class="text-danger error" id="amount_error"></small>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Transaction Date*</label>
-                            <input type="date" class="form-control" id="transaction_date" name="transaction_date" value="{{ date('Y-m-d') }}" required>
+                            <input type="date" class="form-control" id="tx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}" required>
                             <small class="text-danger error" id="transaction_date_error"></small>
                         </div>
 
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small">Payment Mode</label>
-                            <select class="form-select" id="payment_mode" name="payment_mode">
-                                <option value="">Select mode...</option>
-                                <option value="NEFT">NEFT</option>
-                                <option value="RTGS">RTGS</option>
-                                <option value="IMPS">IMPS</option>
-                                <option value="UPI">UPI</option>
-                                <option value="Cheque">Cheque</option>
-                                <option value="Cash">Cash</option>
+                            <select class="form-select" id="tx_payment_mode" name="payment_mode">
+                                <option value="">Select Mode...</option>
+                                @foreach(($paymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES) as $modeKey => $modeLabel)
+                                <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
+                                @endforeach
                             </select>
                             <small class="text-danger error" id="payment_mode_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Reference No. (UTR / Cheque)</label>
-                            <input type="text" class="form-control" id="reference_no" name="reference_no" placeholder="Optional reference number">
+                            <label class="form-label fw-semibold small">Project</label>
+                            <select class="form-select" id="tx_project_id" name="project_id">
+                                <option value="">Optional Project...</option>
+                                @foreach($projects as $proj)
+                                <option value="{{ $proj->id }}">{{ $proj->name }}</option>
+                                @endforeach
+                            </select>
+                            <small class="text-danger error" id="project_id_error"></small>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small">Reference No</label>
+                            <input type="text" class="form-control" id="tx_reference_no" name="reference_no" placeholder="UTR / Cheque / Receipt no">
                             <small class="text-danger error" id="reference_no_error"></small>
                         </div>
 
                         <div class="col-md-12">
                             <label class="form-label fw-semibold small">Notes / Remarks</label>
-                            <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Optional details..."></textarea>
+                            <textarea class="form-control" id="tx_notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
                             <small class="text-danger error" id="notes_error"></small>
                         </div>
                     </div>
                 </div>
-
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="saveTxBtn" style="background-color: #334e68; color: #fff; border: none;">Save Entry</button>
+                    <button type="submit" class="btn btn-primary" id="saveTransactionBtn">Save Transaction</button>
                 </div>
             </form>
         </div>
@@ -170,25 +159,24 @@
 </div>
 
 <!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteTxModal" tabindex="-1" aria-labelledby="deleteTxModalTitle" aria-hidden="true">
+<div class="modal fade" id="deleteTransactionModal" tabindex="-1" aria-labelledby="deleteTransactionModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="deleteTxModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+                <h5 class="modal-title" id="deleteTransactionModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted mb-0">This entry will be removed and balance adjusted.</p>
-                <input type="hidden" id="delete_tx_id">
+                <p class="text-muted mb-0">This transaction will be deleted and account balance will be adjusted.</p>
+                <input type="hidden" id="delete_transaction_id">
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteTxBtn">Yes, Delete</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteTransactionBtn">Yes, Delete</button>
             </div>
         </div>
     </div>
 </div>
-
 @endsection
 
 @section('scripts')
@@ -196,6 +184,15 @@
     let transactionsTable;
 
     $(document).ready(function() {
+        function buildPdfExportUrl() {
+            const params = new URLSearchParams({
+                bank_account_id: $('#filter_bank_account_id').val() || '',
+                project_id: $('#filter_project_id').val() || '',
+                type: $('#filter_type').val() || ''
+            });
+            return "{{ route('ba.transactions.export.pdf') }}?" + params.toString();
+        }
+
         transactionsTable = $('#transactionsTable').DataTable({
             processing: true,
             serverSide: true,
@@ -208,20 +205,20 @@
                 }
             },
             dom: 'Bfrtip',
-            initComplete: function () {
-               const table = this.api();
-               const search = $(table.table().container()).find('.dataTables_filter');
-               const exports = table.buttons().container();
-               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-               $('#viewPageActions .view-page-tools').prepend(search, exports);
+            initComplete: function() {
+                const table = this.api();
+                const search = $(table.table().container()).find('.dataTables_filter');
+                const exports = table.buttons().container();
+                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+                $('#viewPageActions .view-page-tools').prepend(search, exports);
             },
             buttons: [{
                     extend: 'excel',
                     text: 'Excel',
                     className: 'buttons-excel dt-button',
                     exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6, 7],
+                        columns: [0, 1, 2, 3, 4, 5, 6],
                         format: {
                             body: function(data, row, column, node) {
                                 return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -233,54 +230,38 @@
                     text: 'PDF',
                     className: 'buttons-pdf dt-button',
                     action: function(e, dt, node, config) {
-                        let accountId = $('#filter_bank_account_id').val();
-                        let projectId = $('#filter_project_id').val();
-                        let type = $('#filter_type').val();
-                        let params = new URLSearchParams();
-                        if (accountId) params.append('bank_account_id', accountId);
-                        if (projectId) params.append('project_id', projectId);
-                        if (type) params.append('type', type);
-
-                        let url = "{{ route('ba.transactions.export.pdf') }}";
-                        let queryString = params.toString();
-                        if (queryString) {
-                            url += "?" + queryString;
-                        }
-                        window.location.href = url;
+                        window.location.href = buildPdfExportUrl();
                     }
                 }
             ],
             columns: [{
-                    data: 'account_name',
-                    name: 'bank_account_id'
+                    data: 'date_formatted',
+                    name: 'transaction_date'
                 },
                 {
-                    data: 'project_name',
-                    name: 'project_id'
+                    data: 'account_info',
+                    name: 'bank_account_id'
                 },
                 {
                     data: 'type_badge',
                     name: 'type'
                 },
                 {
-                    data: 'formatted_amount',
+                    data: 'amount_formatted',
                     name: 'amount'
                 },
                 {
-                    data: 'formatted_balance_after',
+                    data: 'balance_after_formatted',
                     name: 'balance_after'
                 },
                 {
-                    data: 'formatted_date',
-                    name: 'transaction_date'
+                    data: 'project_info',
+                    name: 'project_id'
                 },
                 {
-                    data: 'mode_ref',
-                    name: 'payment_mode'
-                },
-                {
-                    data: 'notes',
-                    name: 'notes'
+                    data: 'details_info',
+                    name: 'notes',
+                    orderable: false
                 },
                 {
                     data: 'action',
@@ -292,35 +273,23 @@
             ]
         });
 
-        // Custom JavaScript Toggle Handler for Edge Filter
-        $('#customFilterToggleBtn').on('click', function(e) {
-            e.stopPropagation();
-            $('#customFilterMenu').toggleClass('show');
-        });
-
-        $('#customFilterMenu').on('click', function(e) {
-            e.stopPropagation();
-        });
-
-        $(document).on('click', function() {
-            $('#customFilterMenu').removeClass('show');
-        });
-
-        $('#filter_bank_account_id, #filter_project_id, #filter_type').on('change', function() {
+        $('#applyFilterBtn').on('click', function() {
             transactionsTable.ajax.reload();
         });
 
-        $('#openAddTxModalBtn').on('click', function() {
+        $('#resetFilterBtn').on('click', function() {
+            $('#filter_bank_account_id').val('');
+            $('#filter_project_id').val('');
+            $('#filter_type').val('');
+            transactionsTable.ajax.reload();
+        });
+
+        $('#openAddTransactionModalBtn').on('click', function() {
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
             $('#addTransactionForm')[0].reset();
-            $('#transaction_date').val("{{ date('Y-m-d') }}");
-            if ($('#filter_bank_account_id').val()) {
-                $('#bank_account_id').val($('#filter_bank_account_id').val());
-            }
-            if ($('#filter_project_id').val() && $('#filter_project_id').val() !== 'none') {
-                $('#project_id').val($('#filter_project_id').val());
-            }
+            $('#tx_transaction_date').val("{{ now()->toDateString() }}");
+            $('#tx_type').val("{{ \App\Models\BaTransaction::TYPE_CREDIT }}");
             $('#addTransactionModal').modal('show');
         });
 
@@ -328,52 +297,56 @@
             e.preventDefault();
             const form = this;
             if (!formValidation.validate(form)) return;
+
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
 
-            let btn = $('#saveTxBtn');
+            let btn = $('#saveTransactionBtn');
             btn.prop('disabled', true).text('Saving...');
-            $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
                 url: "{{ route('ba.transactions.store') }}",
                 type: 'POST',
-                data: $(this).serialize(),
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    bank_account_id: $('#tx_bank_account_id').val(),
+                    type: $('#tx_type').val(),
+                    amount: $('#tx_amount').val(),
+                    transaction_date: $('#tx_transaction_date').val(),
+                    payment_mode: $('#tx_payment_mode').val(),
+                    project_id: $('#tx_project_id').val(),
+                    reference_no: $('#tx_reference_no').val(),
+                    notes: $('#tx_notes').val()
+                },
                 success: function(response) {
-                    btn.prop('disabled', false).text('Save Entry');
-                    $('#nms-loader-overlay').removeClass('active');
-
+                    btn.prop('disabled', false).text('Save Transaction');
                     if (response.status === 'success') {
                         $('#addTransactionModal').modal('hide');
-                        if (typeof showAlert === 'function') {
-                            showAlert('success', response.message);
-                        }
+                        if (typeof showAlert === 'function') showAlert('success', response.message);
                         transactionsTable.ajax.reload(null, false);
                     } else {
-                        formValidation.formError(form, response.message || 'Something went wrong.');
+                        formValidation.formError(form, response.message || 'Failed to record transaction.');
                     }
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).text('Save Entry');
-                    $('#nms-loader-overlay').removeClass('active');
-                    formValidation.requestError(form, xhr, 'Error saving transaction.');
+                    btn.prop('disabled', false).text('Save Transaction');
+                    formValidation.requestError(form, xhr, 'Error recording transaction.');
                 }
             });
         });
 
-        $(document).on('click', '.deleteTxBtn', function() {
-            $('#delete_tx_id').val($(this).data('id'));
-            $('#deleteTxModal').modal('show');
+        $(document).on('click', '.deleteTransactionBtn', function() {
+            $('#delete_transaction_id').val($(this).data('id'));
+            $('#deleteTransactionModal').modal('show');
         });
 
-        $('#confirmDeleteTxBtn').on('click', function() {
-            let txId = $('#delete_tx_id').val();
+        $('#confirmDeleteTransactionBtn').on('click', function() {
+            let id = $('#delete_transaction_id').val();
             let btn = $(this);
             btn.prop('disabled', true).text('Deleting...');
-            $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
-                url: "{{ url('ba/transactions/delete') }}/" + txId,
+                url: "{{ route('ba.transactions.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: 'POST',
                 data: {
                     _method: 'DELETE',
@@ -381,13 +354,9 @@
                 },
                 success: function(response) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#nms-loader-overlay').removeClass('active');
-                    $('#deleteTxModal').modal('hide');
-
+                    $('#deleteTransactionModal').modal('hide');
                     if (response.status === 'success') {
-                        if (typeof showAlert === 'function') {
-                            showAlert('success', response.message);
-                        }
+                        if (typeof showAlert === 'function') showAlert('success', response.message);
                         transactionsTable.ajax.reload(null, false);
                     } else {
                         formValidation.formError(document.getElementById('transactionsTable').closest('.card-soft'), response.message);
@@ -395,8 +364,7 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    $('#nms-loader-overlay').removeClass('active');
-                    formValidation.requestError(document.getElementById('deleteTxModal'), xhr, 'Error deleting transaction.');
+                    formValidation.requestError(document.getElementById('deleteTransactionModal'), xhr, 'Error deleting transaction.');
                 }
             });
         });
