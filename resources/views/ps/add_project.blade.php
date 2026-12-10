@@ -55,7 +55,7 @@
                     @csrf
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center ps-project-form-heading" style="font-size: 15px;">
-                        <span><i class="bi bi-kanban-fill text-primary me-1"></i>Project Details</span>
+                        <span><i class="bi bi-kanban-fill text-primary me-1"></i>Project / Site</span>
                         <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 30px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                             <i class="bi bi-arrow-left me-1"></i>Back to Projects
                         </a>
@@ -171,9 +171,7 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                         <button type="button" class="btn btn-danger px-4 py-2" id="clearBtn" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CLEAR</button>
-                        <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
-                            <i class="bi bi-check-circle-fill me-1"></i>SAVE PROJECT
-                        </button>
+                        <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">SAVE</button>
                     </div>
                 </form>
             </div>
