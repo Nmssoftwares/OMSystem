@@ -8,7 +8,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('bank_accounts', function (Blueprint $table) {
+        Schema::create('ba_company_accounts', function (Blueprint $table) {
             $table->id();
             $table->unsignedBigInteger('company_id')->index();
             $table->string('bank_name', 150);
@@ -31,6 +31,6 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::dropIfExists('bank_accounts');
+        Schema::dropIfExists('ba_company_accounts');
     }
 };
