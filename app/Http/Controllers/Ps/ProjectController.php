@@ -8,9 +8,11 @@ use App\Models\Company;
 use App\Models\ProjectType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Auth;
 
 class ProjectController extends Controller
 {
@@ -89,28 +91,55 @@ class ProjectController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
+        $companyId = auth()->user()->company_id;
+
+        $normalizedLabel = $request->filled('project_label')
+            ? strtoupper(trim($request->project_label))
+            : null;
+
+        $request->merge([
+            'project_name'  => is_string($request->project_name) ? trim($request->project_name) : $request->project_name,
+            'project_label' => $normalizedLabel,
+        ]);
+
         $request->validate([
-            'project_name'    => 'required|string|max:255',
-            'project_label'   => 'nullable|string|max:50',
+            'project_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('projects', 'project_name')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
+            'project_label' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('projects', 'project_label')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
             'owner_name'      => 'nullable|string|max:255',
             'owner_label'     => 'nullable|string|max:50',
-            'project_type_id' => 'nullable|integer|exists:project_types,id',
+            'project_type_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('project_types', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
             'project_address' => 'nullable|string|max:500',
-            'start_date'      => 'nullable|date',
+            'start_date'      => 'nullable|date|required_with:end_date',
             'end_date'        => 'nullable|date|after_or_equal:start_date',
             'status'          => 'required|in:0,1',
         ], [
-            'project_name.required'   => 'Project name is required.',
-            'end_date.after_or_equal' => 'End date must be a date after or equal to start date.',
+            'project_name.required'       => 'Project name is required.',
+            'project_name.unique'         => 'A project with this name already exists in your company.',
+            'project_label.unique'        => 'This project code / label is already in use.',
+            'project_type_id.exists'      => 'Selected project type does not belong to your company.',
+            'start_date.required_with'    => 'Start date is required when an end date is specified.',
+            'end_date.after_or_equal'     => 'End date must be a date after or equal to start date.',
         ]);
-
-        $companyId = auth()->user()->company_id;
 
         try {
             Project::create([
                 'company_id'      => $companyId,
                 'project_name'    => $request->project_name,
-                'project_label'   => $request->project_label ? strtoupper($request->project_label) : null,
+                'project_label'   => $request->project_label,
                 'owner_name'      => $request->owner_name,
                 'owner_label'     => $request->owner_label,
                 'project_type_id' => $request->project_type_id,
@@ -157,25 +186,56 @@ class ProjectController extends Controller
         $companyId = auth()->user()->company_id;
         $project = Project::where('company_id', $companyId)->findOrFail($id);
 
+        $normalizedLabel = $request->filled('project_label')
+            ? strtoupper(trim($request->project_label))
+            : null;
+
+        $request->merge([
+            'project_name'  => is_string($request->project_name) ? trim($request->project_name) : $request->project_name,
+            'project_label' => $normalizedLabel,
+        ]);
+
         $request->validate([
-            'project_name'    => 'required|string|max:255',
-            'project_label'   => 'nullable|string|max:50',
+            'project_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('projects', 'project_name')
+                    ->where(fn($q) => $q->where('company_id', $companyId))
+                    ->ignore($project->id),
+            ],
+            'project_label' => [
+                'nullable',
+                'string',
+                'max:50',
+                Rule::unique('projects', 'project_label')
+                    ->where(fn($q) => $q->where('company_id', $companyId))
+                    ->ignore($project->id),
+            ],
             'owner_name'      => 'nullable|string|max:255',
             'owner_label'     => 'nullable|string|max:50',
-            'project_type_id' => 'nullable|integer|exists:project_types,id',
+            'project_type_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('project_types', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
             'project_address' => 'nullable|string|max:500',
-            'start_date'      => 'nullable|date',
+            'start_date'      => 'nullable|date|required_with:end_date',
             'end_date'        => 'nullable|date|after_or_equal:start_date',
             'status'          => 'required|in:0,1',
         ], [
-            'project_name.required'   => 'Project name is required.',
-            'end_date.after_or_equal' => 'End date must be a date after or equal to start date.',
+            'project_name.required'       => 'Project name is required.',
+            'project_name.unique'         => 'A project with this name already exists in your company.',
+            'project_label.unique'        => 'This project code / label is already in use.',
+            'project_type_id.exists'      => 'Selected project type does not belong to your company.',
+            'start_date.required_with'    => 'Start date is required when an end date is specified.',
+            'end_date.after_or_equal'     => 'End date must be a date after or equal to start date.',
         ]);
 
         try {
             $project->update([
                 'project_name'    => $request->project_name,
-                'project_label'   => $request->project_label ? strtoupper($request->project_label) : null,
+                'project_label'   => $request->project_label,
                 'owner_name'      => $request->owner_name,
                 'owner_label'     => $request->owner_label,
                 'project_type_id' => $request->project_type_id,
@@ -198,12 +258,35 @@ class ProjectController extends Controller
     }
 
     /**
-     * Delete Project via AJAX
+     * Delete Project via AJAX (block if linked operational records exist)
      */
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
         $project = Project::where('company_id', $companyId)->findOrFail($id);
+
+        $linkedTables = [
+            'bills',
+            'vendor_bills',
+            'invoices',
+            'expenses',
+            'transactions',
+            'attendances',
+            'daily_wages',
+            'project_assignments',
+        ];
+
+        foreach ($linkedTables as $table) {
+            if (Schema::hasTable($table) && Schema::hasColumn($table, 'project_id')) {
+                $exists = DB::table($table)->where('project_id', $project->id)->exists();
+                if ($exists) {
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => 'Cannot delete this project because linked records exist. Mark it Inactive instead.',
+                    ], 422);
+                }
+            }
+        }
 
         try {
             $project->delete();

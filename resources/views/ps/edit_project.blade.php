@@ -73,7 +73,7 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" id="project_label" name="project_label" placeholder=" " value="{{ $project->project_label }}">
+                                <input type="text" class="form-control text-uppercase" id="project_label" name="project_label" placeholder=" " value="{{ $project->project_label }}">
                                 <label class="form-label-joint" for="project_label">Project Code / Label</label>
                             </div>
                             <small class="text-danger error ps-err-msg d-block mt-1" id="project_label_error"></small>
@@ -121,7 +121,7 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="date" class="form-control" id="start_date" name="start_date" placeholder=" " value="{{ $project->start_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
+                                <input type="date" class="form-control no-type-date" id="start_date" name="start_date" placeholder=" " value="{{ $project->start_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
                                 <label class="form-label-joint" for="start_date">Start Date</label>
                             </div>
                             <small class="text-danger error ps-err-msg d-block mt-1" id="start_date_error"></small>
@@ -129,7 +129,7 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="date" class="form-control" id="end_date" name="end_date" placeholder=" " value="{{ $project->end_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
+                                <input type="date" class="form-control no-type-date" id="end_date" name="end_date" placeholder=" " value="{{ $project->end_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
                                 <label class="form-label-joint" for="end_date">Estimated End Date</label>
                             </div>
                             <small class="text-danger error ps-err-msg d-block mt-1" id="end_date_error"></small>
@@ -146,7 +146,9 @@
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
                         <a href="{{ route('ps.projects.index') }}" class="btn btn-danger px-4 py-2" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CANCEL</a>
-                        <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE</button>
+                        <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+                            <i class="bi bi-check-circle-fill me-1"></i>Update Project
+                        </button>
                     </div>
                 </form>
             </div>
@@ -158,6 +160,25 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        function syncEndDateMin() {
+            const startVal = $('#start_date').val();
+            const $end = $('#end_date');
+            if (startVal) {
+                $end.attr('min', startVal);
+                if ($end.val() && $end.val() < startVal) {
+                    $end.val('');
+                }
+            } else {
+                $end.removeAttr('min');
+            }
+        }
+
+        syncEndDateMin();
+
+        $('#start_date').on('change', function() {
+            syncEndDateMin();
+        });
+
         $('input, select, textarea').on('input change', function() {
             $(this).removeClass('is-invalid');
             let nameAttr = $(this).attr('name');
@@ -177,6 +198,18 @@
             if (!$('#project_name').val().trim()) {
                 $('#project_name_error').text('Project name is required.');
                 $('#project_name').addClass('is-invalid');
+                isValid = false;
+            }
+
+            const startVal = $('#start_date').val();
+            const endVal = $('#end_date').val();
+            if (endVal && !startVal) {
+                $('#start_date_error').text('Start date is required when an end date is specified.');
+                $('#start_date').addClass('is-invalid');
+                isValid = false;
+            } else if (startVal && endVal && endVal < startVal) {
+                $('#end_date_error').text('End date must be a date after or equal to start date.');
+                $('#end_date').addClass('is-invalid');
                 isValid = false;
             }
 

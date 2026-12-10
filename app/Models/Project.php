@@ -2,35 +2,40 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Project extends Model
 {
-    use HasFactory;
-
-    protected $table = 'projects';
-
     protected $fillable = [
         'company_id',
+        'project_type_id',
+        'site_incharge_id',
         'project_name',
         'project_label',
         'owner_name',
         'owner_label',
-        'project_type_id',
+        'contract_value',
         'project_address',
         'start_date',
         'end_date',
         'status',
     ];
 
-    public function company()
-    {
-        return $this->belongsTo(Company::class, 'company_id');
-    }
+    protected $casts = [
+        'contract_value' => 'decimal:2',
+        'start_date'     => 'date:Y-m-d',
+        'end_date'       => 'date:Y-m-d',
+        'status'         => 'integer',
+    ];
 
-    public function projectType()
+    public function projectType(): BelongsTo
     {
         return $this->belongsTo(ProjectType::class, 'project_type_id');
+    }
+
+    public function siteIncharge(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'site_incharge_id');
     }
 }

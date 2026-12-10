@@ -1,97 +1,6 @@
 @extends('ps.layouts.app')
 
 @section('content')
-<style>
-    .ps-slim-bar {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 10px 14px;
-    }
-
-    /* Inline Navbar Search */
-    .ps-nav-search {
-        position: relative;
-        width: 215px;
-        max-width: 100%;
-    }
-    .ps-nav-search i {
-        position: absolute;
-        left: 10px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #94a3b8;
-        font-size: 0.8rem;
-        pointer-events: none;
-    }
-    .ps-nav-search input {
-        padding-left: 30px;
-        padding-right: 10px;
-        height: 32px;
-        font-size: 0.8rem;
-        border-radius: 9px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        transition: all 0.15s ease;
-    }
-    .ps-nav-search input:focus {
-        background: #ffffff;
-        border-color: #1d3557;
-        box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
-    }
-
-    /* Compact Export Pill Group */
-    .ps-export-group .btn {
-        height: 32px;
-        font-size: 0.76rem;
-        font-weight: 600;
-        padding: 0 10px;
-        display: inline-flex;
-        align-items: center;
-        gap: 4px;
-        border-color: #cbd5e1;
-        background: #ffffff;
-        color: #334155;
-    }
-    .ps-export-group .btn:hover {
-        background: #f1f5f9;
-        color: #0f172a;
-    }
-
-    /* Hide default DataTables top controls */
-    #projectsTable_wrapper .dt-buttons,
-    #projectsTable_wrapper .dataTables_filter {
-        display: none !important;
-    }
-
-    /* Dark Mode Support */
-    [data-theme="dark"] .ps-slim-bar {
-        background: var(--bs-body-bg) !important;
-        border-color: rgba(255, 255, 255, 0.14);
-    }
-    [data-theme="dark"] .ps-nav-search input,
-    [data-theme="dark"] .ps-export-group .btn {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(255, 255, 255, 0.16);
-        color: #f1f5f9;
-    }
-    [data-theme="dark"] .ps-slim-bar .text-dark {
-        color: #f1f5f9 !important;
-    }
-    [data-theme="dark"] .ps-nav-search input::placeholder {
-        color: #94a3b8;
-    }
-    [data-theme="dark"] .ps-nav-search input:focus {
-        background: #1e293b;
-        border-color: #6b8eb5;
-        box-shadow: 0 0 0 3px rgba(107, 142, 181, 0.2);
-    }
-    [data-theme="dark"] .ps-export-group .btn:hover {
-        background: #334155;
-        color: #ffffff;
-    }
-</style>
-
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
@@ -100,7 +9,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <h1 class="view-page-title mb-0">
-                            <i class="bi bi-building-fill text-primary me-1"></i>Projects / Sites
+                            <i class="bi bi-building-fill text-primary me-1" aria-hidden="true"></i>Projects / Sites
                         </h1>
                     </div>
 
@@ -113,22 +22,24 @@
 
                             <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
                                 <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">Excel</span>
                                 </button>
                                 <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">PDF</span>
                                 </button>
                             </div>
                         </div>
-                        <a href="{{ route('ps.projects.create') }}" class="btn view-page-action" title="Add Project" aria-label="Add Project"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Project</a>
+                        <a href="{{ route('ps.projects.create') }}" class="btn view-page-action" title="Add Project" aria-label="Add Project">
+                            <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Project
+                        </a>
                     </div>
                 </div>
             </header>
 
             <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
-            <div class="card-soft datatable-card shadow-sm position-relative">
+            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100 mb-0" id="projectsTable">
                         <thead>
@@ -170,7 +81,6 @@
         </div>
     </div>
 </div>
-
 @endsection
 
 @section('scripts')
@@ -178,11 +88,23 @@
     let projectsTable;
 
     $(document).ready(function() {
-        const createUrl = "{{ route('ps.projects.create') }}";
-
         projectsTable = $('#projectsTable').DataTable({
             processing: true,
             serverSide: true,
+            language: {
+                emptyTable: `
+                    <div class="py-4 text-center">
+                        <i class="bi bi-building text-muted d-block mb-2" style="font-size: 28px;"></i>
+                        <div class="fw-bold text-dark mb-1">No projects or sites added yet</div>
+                        <a href="{{ route('ps.projects.create') }}" class="btn btn-sm px-3 mt-2 fw-semibold" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
+                            <i class="bi bi-plus-lg me-1"></i>Add Project
+                        </a>
+                    </div>`,
+                zeroRecords: `
+                    <div class="py-3 text-center text-muted">
+                        No matching projects found.
+                    </div>`
+            },
             ajax: {
                 url: "{{ route('ps.projects.datatable') }}",
             },
@@ -200,35 +122,63 @@
                     }
                 }
             }],
-            columns: [
-                { data: 'project_info', name: 'project_name' },
-                { data: 'owner_info', name: 'owner_name' },
-                { data: 'project_type_col', name: 'project_type' },
-                { data: 'address_col', name: 'project_address' },
-                { data: 'timeline', name: 'start_date' },
-                { data: 'status_badge', name: 'status', className: 'text-center' },
-                { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-center' }
+            columns: [{
+                    data: 'project_info',
+                    name: 'project_name'
+                },
+                {
+                    data: 'owner_info',
+                    name: 'owner_name'
+                },
+                {
+                    data: 'project_type_col',
+                    name: 'project_type'
+                },
+                {
+                    data: 'address_col',
+                    name: 'project_address'
+                },
+                {
+                    data: 'timeline',
+                    name: 'start_date'
+                },
+                {
+                    data: 'status_badge',
+                    name: 'status',
+                    className: 'text-center'
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-center'
+                }
             ]
         });
 
-        // Custom Navbar Search -> DataTable Search
-        let searchTimer;
-        $('#customTableSearch').on('keyup input', function() {
-            const val = $(this).val();
-            clearTimeout(searchTimer);
-            searchTimer = setTimeout(() => {
-                projectsTable.search(val).draw();
-            }, 250);
-        });
+        if (window.OmsTableUI) {
+            OmsTableUI.bindSearch(projectsTable);
+            OmsTableUI.bindExcel(projectsTable);
+            OmsTableUI.bindPdf("{{ route('ps.projects.export.pdf') }}");
+        } else {
+            let searchTimer;
+            $('#customTableSearch').on('keyup input', function() {
+                const val = $(this).val();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    projectsTable.search(val).draw();
+                }, 250);
+            });
 
-        // Custom Navbar Excel & PDF Triggers
-        $('#customExcelBtn').on('click', function() {
-            projectsTable.button('.buttons-excel').trigger();
-        });
+            $('#customExcelBtn').on('click', function() {
+                projectsTable.button('.buttons-excel').trigger();
+            });
 
-        $('#customPdfBtn').on('click', function() {
-            window.location.href = "{{ route('ps.projects.export.pdf') }}";
-        });
+            $('#customPdfBtn').on('click', function() {
+                window.location.href = "{{ route('ps.projects.export.pdf') }}";
+            });
+        }
 
         // 1. Open Delete Modal on Delete Button Click
         $(document).on('click', '.deleteProjectBtn', function() {

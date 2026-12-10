@@ -6,10 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\ProjectType;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
-use Illuminate\Support\Facades\Auth;
 
 class ProjectTypeController extends Controller
 {
@@ -42,9 +42,7 @@ class ProjectTypeController extends Controller
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                // Edit Button triggers modal
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editTypeBtn" data-id="' . $row->id . '" data-name="' . e($row->type_name) . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
-                // Delete Button triggers modal
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTypeBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
                 $html .= '</div>';
                 return $html;
@@ -58,16 +56,28 @@ class ProjectTypeController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'type_name' => 'required|string|max:255',
+        $companyId = auth()->user()->company_id;
+
+        $request->merge([
+            'type_name' => is_string($request->type_name) ? trim($request->type_name) : $request->type_name,
         ]);
 
-        $companyId = auth()->user()->company_id;
+        $request->validate([
+            'type_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('project_types', 'type_name')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
+        ], [
+            'type_name.required' => 'Project type name is required.',
+            'type_name.unique'   => 'This project type already exists in your company.',
+        ]);
 
         try {
             ProjectType::create([
                 'company_id' => $companyId,
-                'type_name'  => trim($request->type_name),
+                'type_name'  => $request->type_name,
                 'status'     => 1,
             ]);
 
@@ -88,16 +98,30 @@ class ProjectTypeController extends Controller
      */
     public function update(Request $request, int $id): JsonResponse
     {
-        $request->validate([
-            'type_name' => 'required|string|max:255',
-        ]);
-
         $companyId = auth()->user()->company_id;
         $projectType = ProjectType::where('company_id', $companyId)->findOrFail($id);
 
+        $request->merge([
+            'type_name' => is_string($request->type_name) ? trim($request->type_name) : $request->type_name,
+        ]);
+
+        $request->validate([
+            'type_name' => [
+                'required',
+                'string',
+                'max:255',
+                Rule::unique('project_types', 'type_name')
+                    ->where(fn($q) => $q->where('company_id', $companyId))
+                    ->ignore($projectType->id),
+            ],
+        ], [
+            'type_name.required' => 'Project type name is required.',
+            'type_name.unique'   => 'This project type already exists in your company.',
+        ]);
+
         try {
             $projectType->update([
-                'type_name' => trim($request->type_name),
+                'type_name' => $request->type_name,
             ]);
 
             return response()->json([
@@ -135,12 +159,25 @@ class ProjectTypeController extends Controller
     }
 
     /**
-     * Delete Project Type via AJAX
+     * Delete Project Type via AJAX (with dependency check)
      */
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
         $projectType = ProjectType::where('company_id', $companyId)->findOrFail($id);
+
+        $hasProjects = method_exists($projectType, 'projects')
+            ? $projectType->projects()->exists()
+            : \App\Models\Project::where('company_id', $companyId)
+            ->where('project_type_id', $projectType->id)
+            ->exists();
+
+        if ($hasProjects) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Cannot delete this project type because one or more projects are linked to it.',
+            ], 422);
+        }
 
         try {
             $projectType->delete();
@@ -156,7 +193,7 @@ class ProjectTypeController extends Controller
             ], 500);
         }
     }
-    
+
     /**
      * Export Project Types to PDF
      */
