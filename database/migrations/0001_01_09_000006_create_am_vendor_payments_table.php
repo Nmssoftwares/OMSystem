@@ -15,11 +15,11 @@ return new class extends Migration
             $table->unsignedBigInteger('asset_transaction_id')->nullable()->index();
             $table->foreignId('bank_account_id')
                 ->nullable()
-                ->constrained('bank_accounts')
+                ->constrained('ba_company_accounts')
                 ->nullOnDelete();
             $table->foreignId('bank_transaction_id')
                 ->nullable()
-                ->constrained('bank_transactions')
+                ->constrained('ba_transactions')
                 ->nullOnDelete();
             $table->decimal('amount', 12, 2);
             $table->date('payment_date');

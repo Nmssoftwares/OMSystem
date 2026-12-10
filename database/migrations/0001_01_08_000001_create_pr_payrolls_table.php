@@ -27,7 +27,7 @@ return new class extends Migration
             // Settlement Info
             $table->tinyInteger('status')->default(0)->comment('0 = Draft/Pending, 1 = Paid');
             $table->string('payment_mode', 50)->nullable()->comment('Cash, Bank Transfer, UPI, Cheque');
-            $table->unsignedBigInteger('bank_account_id')->nullable()->comment('Optional link to BA module');
+            $table->unsignedBigInteger('bank_account_id')->nullable()->comment('Optional link to ba_company_accounts.id');
             $table->date('paid_date')->nullable();
             $table->string('remarks', 255)->nullable();
 
@@ -38,7 +38,7 @@ return new class extends Migration
 
             $table->foreign('company_id')->references('id')->on('companies')->onDelete('cascade');
             $table->foreign('user_id')->references('id')->on('users')->onDelete('cascade');
-            $table->foreign('bank_account_id')->references('id')->on('bank_accounts')->nullOnDelete();
+            $table->foreign('bank_account_id')->references('id')->on('ba_company_accounts')->nullOnDelete();
             $table->foreign('processed_by')->references('id')->on('users')->nullOnDelete();
         });
     }

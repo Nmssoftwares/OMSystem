@@ -32,8 +32,6 @@
     </div>
 </section>
 
-<!-- Floating Add Button -->
-
 <!-- ADD MODAL -->
 <div class="modal fade" id="addBankModal" tabindex="-1" aria-labelledby="addBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
@@ -65,9 +63,9 @@
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="submission_type" id="add_submission_type" class="form-select submission-type-select" required>
-                                    <option value="both">Both (Bank & UPI)</option>
-                                    <option value="bank">Bank Details Only</option>
-                                    <option value="upi">UPI Details Only</option>
+                                    <option value="3" selected>Both (Bank & UPI)</option>
+                                    <option value="1">Bank Details Only</option>
+                                    <option value="2">UPI Details Only</option>
                                 </select>
                                 <label class="form-label-joint">Submission Type*</label>
                             </div>
@@ -136,7 +134,7 @@
     </div>
 </div>
 
-<!-- EDIT MODAL (Similar Structure with prefix edit_) -->
+<!-- EDIT MODAL -->
 <div class="modal fade" id="editBankModal" tabindex="-1" aria-labelledby="editBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
@@ -169,9 +167,9 @@
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="submission_type" id="edit_submission_type" class="form-select submission-type-select" required>
-                                    <option value="both">Both (Bank & UPI)</option>
-                                    <option value="bank">Bank Details Only</option>
-                                    <option value="upi">UPI Details Only</option>
+                                    <option value="3">Both (Bank & UPI)</option>
+                                    <option value="1">Bank Details Only</option>
+                                    <option value="2">UPI Details Only</option>
                                 </select>
                                 <label class="form-label-joint">Submission Type*</label>
                             </div>
@@ -240,7 +238,7 @@
     </div>
 </div>
 
-<!-- 3. DELETE MODAL -->
+<!-- DELETE MODAL -->
 <div class="modal fade" id="deleteBankModal" tabindex="-1" aria-labelledby="deleteBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-sm">
         <div class="modal-content">
@@ -273,13 +271,13 @@
                 url: "{{ route('ba.user-banks.datatable') }}",
             },
             dom: 'Bfrtip',
-            initComplete: function () {
-               const table = this.api();
-               const search = $(table.table().container()).find('.dataTables_filter');
-               const exports = table.buttons().container();
-               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-               $('#viewPageActions .view-page-tools').prepend(search, exports);
+            initComplete: function() {
+                const table = this.api();
+                const search = $(table.table().container()).find('.dataTables_filter');
+                const exports = table.buttons().container();
+                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+                $('#viewPageActions .view-page-tools').prepend(search, exports);
             },
             buttons: [{
                 extend: 'excel',
@@ -340,7 +338,6 @@
             ]
         });
 
-        // Clear error on input change
         $('input, select').on('input change', function() {
             $(this).removeClass('is-invalid');
             let nameAttr = $(this).attr('name');
@@ -350,21 +347,21 @@
             }
         });
 
-        // Function to toggle required state based on submission type
+        // 1 = bank, 2 = upi, 3 = both
         function handleSubmissionTypeChange(formPrefix) {
-            let val = $('#' + formPrefix + '_submission_type').val();
+            let val = Number($('#' + formPrefix + '_submission_type').val());
 
-            if (val === 'bank') {
+            if (val === 1) {
                 $('.bank-req').attr('required', true);
                 $('.bank-star').show();
                 $('.upi-req').removeAttr('required');
                 $('.upi-star').hide();
-            } else if (val === 'upi') {
+            } else if (val === 2) {
                 $('.bank-req').removeAttr('required');
                 $('.bank-star').hide();
                 $('.upi-req').attr('required', true);
                 $('.upi-star').show();
-            } else { // both
+            } else {
                 $('.bank-req').attr('required', true);
                 $('.bank-star').show();
                 $('.upi-req').attr('required', true);
@@ -380,7 +377,6 @@
             handleSubmissionTypeChange('edit');
         });
 
-        // Add Form Submit with File Upload
         $('#addBankForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -404,6 +400,7 @@
                     btn.prop('disabled', false).text('Save Details');
                     $('#addBankModal').modal('hide');
                     $('#addBankForm')[0].reset();
+                    handleSubmissionTypeChange('add');
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     banksTable.ajax.reload(null, false);
                 },
@@ -414,11 +411,10 @@
             });
         });
 
-        // Open Edit Modal
         $(document).on('click', '.editBankBtn', function() {
             $('#edit_bank_id').val($(this).data('id'));
             $('#edit_user_id').val($(this).data('user_id'));
-            $('#edit_submission_type').val($(this).data('subtype')).trigger('change');
+            $('#edit_submission_type').val($(this).data('subtype') || 3).trigger('change');
             $('#edit_account_holder_name').val($(this).data('holder'));
             $('#edit_bank_name').val($(this).data('bank'));
             $('#edit_account_number').val($(this).data('account'));
@@ -426,11 +422,10 @@
             $('#edit_branch_name').val($(this).data('branch'));
             $('#edit_upi_number').val($(this).data('upino'));
             $('#edit_upi_id').val($(this).data('upiid'));
-            $('#edit_bank_proof').val(''); // reset file input
+            $('#edit_bank_proof').val('');
             $('#editBankModal').modal('show');
         });
 
-        // Edit Form Submit with File Upload
         $('#editBankForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -443,7 +438,7 @@
             $('.form-control, .form-select').removeClass('is-invalid');
 
             $.ajax({
-                url: "{{ url('ba/user-banks/update') }}/" + id,
+                url: "{{ route('ba.user-banks.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: "POST",
                 data: formData,
                 contentType: false,
@@ -464,7 +459,6 @@
             });
         });
 
-        // Status Verification Toggle
         $(document).on('change', '.verify-toggle', function() {
             let toggle = $(this);
             let id = toggle.data('id');
@@ -489,20 +483,18 @@
             });
         });
 
-        // Open Delete Modal
         $(document).on('click', '.deleteBankBtn', function() {
             $('#delete_bank_id').val($(this).data('id'));
             $('#deleteBankModal').modal('show');
         });
 
-        // Confirm Delete
         $('#confirmDeleteBankBtn').on('click', function() {
             let id = $('#delete_bank_id').val();
             let btn = $(this);
             btn.prop('disabled', true).text('Deleting...');
 
             $.ajax({
-                url: "{{ url('ba/user-banks/delete') }}/" + id,
+                url: "{{ route('ba.user-banks.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: "POST",
                 data: {
                     _method: 'DELETE',

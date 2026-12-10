@@ -17,21 +17,24 @@
     </thead>
     <tbody>
         @forelse($banks as $index => $row)
+        @php
+        $fullName = trim(($row->user->first_name ?? '') . ' ' . ($row->user->last_name ?? '')) ?: ($row->user->name ?? 'NA');
+        @endphp
         <tr>
             <td>{{ $index + 1 }}</td>
             <td>
-                <strong>{{ $row->user->name ?? 'NA' }}</strong><br>
+                <strong>{{ $fullName }}</strong><br>
                 <small style="color: #555;">{{ $row->user->email ?? '' }}</small>
             </td>
-            <td>{{ $row->account_holder_name ?? 'NA' }}</td>
+            <td>{{ $row->account_holder_name ?: 'NA' }}</td>
             <td>
-                <strong>{{ $row->bank_name ?? 'NA' }}</strong><br>
-                <small>A/C: {{ $row->account_number ?? 'NA' }}</small><br>
-                <small>IFSC: {{ $row->ifsc_code ?? 'NA' }}</small>
+                <strong>{{ $row->bank_name ?: 'NA' }}</strong><br>
+                <small>A/C: {{ $row->account_number ?: 'NA' }}</small><br>
+                <small>IFSC: {{ $row->ifsc_code ?: 'NA' }}</small>
             </td>
             <td>
-                UPI ID: <strong>{{ $row->upi_id ?? 'NA' }}</strong><br>
-                <small>UPI No: {{ $row->upi_number ?? 'NA' }}</small>
+                UPI ID: <strong>{{ $row->upi_id ?: 'NA' }}</strong><br>
+                <small>UPI No: {{ $row->upi_number ?: 'NA' }}</small>
             </td>
         </tr>
         @empty
