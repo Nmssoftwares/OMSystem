@@ -183,20 +183,6 @@
         projectsTable = $('#projectsTable').DataTable({
             processing: true,
             serverSide: true,
-            language: {
-                emptyTable: `
-                    <div class="py-4 text-center">
-                        <i class="bi bi-building-x text-muted d-block mb-2" style="font-size: 28px;"></i>
-                        <div class="fw-bold text-dark mb-1">No projects found yet</div>
-                        <a href="${createUrl}" class="btn btn-sm px-3 mt-2 fw-semibold" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                            <i class="bi bi-plus-lg me-1"></i>Add Project
-                        </a>
-                    </div>`,
-                zeroRecords: `
-                    <div class="py-3 text-center text-muted">
-                        No matching projects found.
-                    </div>`
-            },
             ajax: {
                 url: "{{ route('ps.projects.datatable') }}",
             },

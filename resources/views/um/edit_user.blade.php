@@ -26,9 +26,12 @@
                     @csrf
                     @method('PUT')
 
-                    <h1 class="section-title mt-0 mb-3 fw-bold text-dark" style="font-size: 15px;">
-                        <i class="bi bi-person-fill text-primary me-1" aria-hidden="true"></i> Edit Account Information
-                    </h1>
+                    <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 15px;">
+                        <span><i class="bi bi-person-fill text-primary me-1" aria-hidden="true"></i> Edit Account Information</span>
+                        <a href="{{ route('um.users.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Users
+                        </a>
+                    </div>
 
                     <div class="row g-4 mb-4">
                         <div class="col-md-4">
@@ -131,9 +134,7 @@
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
                         <a href="{{ route('um.users.index') }}" class="btn btn-danger px-4 py-2 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
-                        <button type="submit" class="btn px-5 py-2 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
-                            <i class="bi bi-check-circle-fill me-1" aria-hidden="true"></i>Update User
-                        </button>
+                        <button type="submit" class="btn px-5 py-2 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">Update</button>
                     </div>
                 </form>
             </div>
