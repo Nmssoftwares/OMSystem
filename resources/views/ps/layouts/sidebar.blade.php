@@ -1,5 +1,5 @@
 @if ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN)
-   @include('admin.layouts.sidebar')
+@include('admin.layouts.sidebar')
 @else
 <aside id="sidebar" class="sidebar">
     <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
@@ -22,9 +22,15 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('ps.projects.index') ? '' : 'collapsed' }}" href="{{ route('ps.projects.index') }}">
+            <a class="nav-link {{ request()->routeIs('ps.projects.*') ? '' : 'collapsed' }}" href="{{ route('ps.projects.index') }}">
                 <i class="bi bi-buildings-fill"></i>
                 <span>View Projects</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ps.project-payments.*') ? '' : 'collapsed' }}" href="{{ route('ps.project-payments.index') }}">
+                <i class="bi bi-cash-coin"></i>
+                <span>Project Payments</span>
             </a>
         </li>
     </ul>

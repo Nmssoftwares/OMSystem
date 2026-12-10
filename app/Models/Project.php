@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Project extends Model
 {
@@ -37,5 +38,28 @@ class Project extends Model
     public function siteIncharge(): BelongsTo
     {
         return $this->belongsTo(User::class, 'site_incharge_id');
+    }
+
+    public function payments(): HasMany
+    {
+        return $this->hasMany(ProjectPayment::class, 'project_id');
+    }
+
+    public function getReceivedAmountAttribute(): float
+    {
+        if ($this->relationLoaded('payments')) {
+            return (float) $this->payments->sum('amount');
+        }
+
+        return (float) $this->payments()->sum('amount');
+    }
+
+    public function getPendingBalanceAttribute(): ?float
+    {
+        if ($this->contract_value === null) {
+            return null;
+        }
+
+        return max(0.0, (float) $this->contract_value - $this->received_amount);
     }
 }

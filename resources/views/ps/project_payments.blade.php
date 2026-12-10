@@ -1,0 +1,615 @@
+@extends('ps.layouts.app')
+
+@section('styles')
+<style>
+    .ps-pay-summary {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+
+    .ps-pay-stat {
+        background: var(--bs-body-bg);
+        border: 1px solid var(--bs-border-color-translucent);
+        border-radius: 12px;
+        padding: 0.85rem 1.1rem;
+    }
+
+    .ps-pay-stat-label {
+        font-size: 0.78rem;
+        font-weight: 600;
+        color: var(--bs-secondary-color);
+        display: block;
+    }
+
+    .ps-pay-stat-val {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--bs-emphasis-color);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .ps-project-info-box {
+        background: var(--bs-tertiary-bg);
+        border: 1px dashed var(--bs-border-color);
+        border-radius: 10px;
+        padding: 0.65rem 0.9rem;
+        font-size: 0.8rem;
+    }
+
+    .ps-field-label {
+        font-size: 0.73rem;
+        font-weight: 700;
+        color: #475569;
+        margin-bottom: 3px;
+        display: block;
+    }
+
+    [data-theme="dark"] .ps-field-label {
+        color: #cbd5e1;
+    }
+</style>
+@endsection
+
+@section('content')
+<section class="section">
+    <div class="row">
+        <div class="col-lg-12">
+            <!-- Top Header -->
+            <header class="view-page-header shadow-sm mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <h1 class="view-page-title mb-0">
+                            <i class="bi bi-cash-coin text-success me-1" aria-hidden="true"></i>Project Payments &amp; Receipts
+                        </h1>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                            <div class="view-page-search">
+                                <i class="bi bi-search" aria-hidden="true"></i>
+                                <input type="text" class="form-control" id="customTableSearch" placeholder="Search receipt, project or ref..." aria-label="Search payments">
+                            </div>
+
+                            <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                                <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                    <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                                    <span class="d-none d-sm-inline">Excel</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-arrow-left me-1"></i>Projects
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Company-Wide Summary Strip -->
+            <div class="ps-pay-summary">
+                <div class="ps-pay-stat">
+                    <span class="ps-pay-stat-label">Total Contract Value</span>
+                    <span class="ps-pay-stat-val">₹{{ number_format((float) ($totalContract ?? 0), 2) }}</span>
+                </div>
+                <div class="ps-pay-stat">
+                    <span class="ps-pay-stat-label">Total Received (Clients)</span>
+                    <span class="ps-pay-stat-val text-success" id="summaryTotalReceived">₹{{ number_format((float) ($totalReceived ?? 0), 2) }}</span>
+                </div>
+                <div class="ps-pay-stat">
+                    <span class="ps-pay-stat-label">Pending Receivable</span>
+                    <span class="ps-pay-stat-val text-warning-emphasis" id="summaryTotalPending">₹{{ number_format((float) ($totalPending ?? 0), 2) }}</span>
+                </div>
+            </div>
+
+            <!-- Record Payment Card -->
+            <div class="card-soft p-4 shadow-sm mb-3">
+                <form id="addPaymentForm" novalidate>
+                    @csrf
+
+                    <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center" style="font-size: 15px;">
+                        <span><i class="bi bi-plus-circle-fill text-primary me-1"></i>Receive Payment Against Project</span>
+                    </div>
+
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label for="project_id" class="ps-field-label">Project / Site <span class="text-danger">*</span></label>
+                            <select name="project_id" id="project_id" class="form-select" required>
+                                <option value="">Select Project / Site</option>
+                                @foreach($projects as $proj)
+                                @php
+                                $projTitle = $proj['project_name'] . (!empty($proj['project_label']) ? ' (' . $proj['project_label'] . ')' : '');
+                                $inactiveTag = (int) $proj['status'] === 0 ? ' [Inactive]' : '';
+                                @endphp
+                                <option value="{{ $proj['id'] }}" @selected((int) ($selectedProjectId ?? 0)===(int) $proj['id'])>
+                                    {{ $projTitle . $inactiveTag }}
+                                </option>
+                                @endforeach
+                            </select>
+                            <small class="text-danger error d-block mt-1" id="project_id_error"></small>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="payment_date" class="ps-field-label">Payment Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control no-type-date" id="payment_date" name="payment_date" value="{{ date('Y-m-d') }}" required>
+                            <small class="text-danger error d-block mt-1" id="payment_date_error"></small>
+                        </div>
+
+                        <div class="col-md-4">
+                            <label for="amount" class="ps-field-label">Amount Received (₹) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" placeholder="0.00" required>
+                            <small class="text-danger error d-block mt-1" id="amount_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="payment_mode" class="ps-field-label">Payment Mode <span class="text-danger">*</span></label>
+                            <select name="payment_mode" id="payment_mode" class="form-select" required>
+                                <option value="Bank Transfer" selected>Bank Transfer (NEFT/RTGS/IMPS)</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Cheque">Cheque</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <small class="text-danger error d-block mt-1" id="payment_mode_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="company_account_id" class="ps-field-label">Deposit To Company Account</label>
+                            <select name="company_account_id" id="company_account_id" class="form-select">
+                                <option value="">Select Account (Optional)</option>
+                                @foreach($accounts as $acc)
+                                <option value="{{ $acc->id }}">
+                                    {{ $acc->bank_name }} - {{ $acc->account_number }} (₹{{ number_format((float) $acc->current_balance, 2) }})
+                                </option>
+                                @endforeach
+                            </select>
+                            <small class="text-danger error d-block mt-1" id="company_account_id_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="payment_type" class="ps-field-label">Payment Stage / Type</label>
+                            <select name="payment_type" id="payment_type" class="form-select">
+                                <option value="">Select Stage (Optional)</option>
+                                <option value="Advance">Advance / Mobilization</option>
+                                <option value="Running Bill">Running Bill (RA)</option>
+                                <option value="Milestone">Milestone / Stage</option>
+                                <option value="Final">Final Settlement</option>
+                                <option value="Other">Other</option>
+                            </select>
+                            <small class="text-danger error d-block mt-1" id="payment_type_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="reference_no" class="ps-field-label">UTR / Cheque / Ref No.</label>
+                            <input type="text" class="form-control" id="reference_no" name="reference_no" placeholder="e.g. UTR123456 or Chq #">
+                            <small class="text-danger error d-block mt-1" id="reference_no_error"></small>
+                        </div>
+
+                        <div class="col-md-3">
+                            <label for="receipt_no" class="ps-field-label">Receipt No. (Auto if blank)</label>
+                            <input type="text" class="form-control text-uppercase" id="receipt_no" name="receipt_no" placeholder="e.g. RCP-001">
+                            <small class="text-danger error d-block mt-1" id="receipt_no_error"></small>
+                        </div>
+
+                        <div class="col-md-9">
+                            <label for="remarks" class="ps-field-label">Remarks / Bill Details</label>
+                            <input type="text" class="form-control" id="remarks" name="remarks" placeholder="e.g. 1st slab completion or RA-1 bill payment">
+                            <small class="text-danger error d-block mt-1" id="remarks_error"></small>
+                        </div>
+                    </div>
+
+                    <!-- Selected Project Live Balance Box -->
+                    <div class="ps-project-info-box mt-3 d-none" id="selectedProjectInfo">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                            <div>
+                                <span class="text-muted">Owner:</span>
+                                <strong id="projInfoOwner">NA</strong>
+                            </div>
+                            <div>
+                                <span class="text-muted">Contract Value:</span>
+                                <strong id="projInfoContract">Not Set</strong>
+                            </div>
+                            <div>
+                                <span class="text-muted">Received So Far:</span>
+                                <strong class="text-success" id="projInfoReceived">₹0.00</strong>
+                            </div>
+                            <div>
+                                <span class="text-muted">Pending Balance:</span>
+                                <strong class="text-primary" id="projInfoPending">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="d-flex justify-content-end align-items-center gap-2 mt-3 pt-3 border-top">
+                        <button type="reset" class="btn btn-outline-secondary px-4" id="resetPaymentBtn">Reset</button>
+                        <button type="submit" class="btn px-4" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">
+                            <i class="bi bi-check-circle me-1"></i>Save Receipt
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Receipts DataTable Card -->
+            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100 mb-0" id="projectPaymentsTable">
+                        <thead>
+                            <tr>
+                                <th>Receipt / Ref</th>
+                                <th>Project / Site</th>
+                                <th>Date / Stage</th>
+                                <th>Mode &amp; Account</th>
+                                <th>Amount (₹)</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Edit Payment Modal -->
+<div class="modal fade" id="editPaymentModal" tabindex="-1" aria-labelledby="editPaymentModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form id="editPaymentForm" novalidate>
+                @csrf
+                @method('PUT')
+                <input type="hidden" id="edit_payment_id">
+                <div class="modal-header">
+                    <h6 class="modal-title" id="editPaymentModalTitle">
+                        <i class="bi bi-pencil-square me-1 text-primary"></i>Edit Project Payment
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="edit_project_id" class="ps-field-label">Project / Site <span class="text-danger">*</span></label>
+                            <select name="project_id" id="edit_project_id" class="form-select" required>
+                                @foreach($projects as $proj)
+                                <option value="{{ $proj['id'] }}">{{ $proj['project_name'] }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="edit_payment_date" class="ps-field-label">Payment Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="edit_payment_date" name="payment_date" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_amount" class="ps-field-label">Amount (₹) <span class="text-danger">*</span></label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="edit_amount" name="amount" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_payment_mode" class="ps-field-label">Payment Mode <span class="text-danger">*</span></label>
+                            <select name="payment_mode" id="edit_payment_mode" class="form-select" required>
+                                <option value="Bank Transfer">Bank Transfer (NEFT/RTGS/IMPS)</option>
+                                <option value="UPI">UPI</option>
+                                <option value="Cheque">Cheque</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_company_account_id" class="ps-field-label">Deposit Account</label>
+                            <select name="company_account_id" id="edit_company_account_id" class="form-select">
+                                <option value="">No Account Linked</option>
+                                @foreach($accounts as $acc)
+                                <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_payment_type" class="ps-field-label">Payment Stage</label>
+                            <select name="payment_type" id="edit_payment_type" class="form-select">
+                                <option value="">None</option>
+                                <option value="Advance">Advance / Mobilization</option>
+                                <option value="Running Bill">Running Bill (RA)</option>
+                                <option value="Milestone">Milestone / Stage</option>
+                                <option value="Final">Final Settlement</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_reference_no" class="ps-field-label">Reference No.</label>
+                            <input type="text" class="form-control" id="edit_reference_no" name="reference_no">
+                        </div>
+                        <div class="col-md-4">
+                            <label for="edit_receipt_no" class="ps-field-label">Receipt No.</label>
+                            <input type="text" class="form-control text-uppercase" id="edit_receipt_no" name="receipt_no">
+                        </div>
+                        <div class="col-md-12">
+                            <label for="edit_remarks" class="ps-field-label">Remarks</label>
+                            <input type="text" class="form-control" id="edit_remarks" name="remarks">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="updatePaymentBtn" style="background-color: #1d3557; color: #fff;">Update Receipt</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Payment Modal -->
+<div class="modal fade" id="deletePaymentModal" tabindex="-1" aria-labelledby="deletePaymentModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title" id="deletePaymentModalTitle">
+                    <i class="bi bi-exclamation-circle-fill text-danger me-1"></i>Delete Receipt?
+                </h6>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted small mb-0">This payment entry will be removed and account balance adjusted.</p>
+                <input type="hidden" id="delete_payment_id">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-danger" id="confirmDeletePaymentBtn">Yes, Delete</button>
+            </div>
+        </div>
+    </div>
+</div>
+@endsection
+
+@section('scripts')
+@php
+$metaPayload = isset($projectsMeta)
+? $projectsMeta
+: collect($projects ?? [])->keyBy('id');
+@endphp
+
+<div id="projectsMetaHolder" data-meta="{{ json_encode($metaPayload) }}" class="d-none"></div>
+
+<script>
+    const projectsMetaMap = JSON.parse(document.getElementById('projectsMetaHolder').dataset.meta || '{}');
+    let paymentsTable;
+
+    function formatRupee(val) {
+        const num = Number(val || 0);
+        return '₹' + num.toLocaleString('en-IN', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function renderSelectedProjectSummary() {
+        const pid = $('#project_id').val();
+        const box = $('#selectedProjectInfo');
+        if (!pid || !projectsMetaMap[pid]) {
+            box.addClass('d-none');
+            return;
+        }
+        const meta = projectsMetaMap[pid];
+        $('#projInfoOwner').text(meta.owner_name || 'NA');
+        $('#projInfoContract').text(meta.contract_value !== null ? formatRupee(meta.contract_value) : 'Not Set');
+        $('#projInfoReceived').text(formatRupee(meta.received_amount));
+        $('#projInfoPending').text(meta.pending_balance !== null ? formatRupee(meta.pending_balance) : '-');
+        box.removeClass('d-none');
+    }
+
+    $(document).ready(function() {
+        renderSelectedProjectSummary();
+
+        $('#project_id').on('change', function() {
+            renderSelectedProjectSummary();
+            if (paymentsTable) {
+                paymentsTable.ajax.reload();
+            }
+        });
+
+        paymentsTable = $('#projectPaymentsTable').DataTable({
+            processing: true,
+            serverSide: true,
+            ajax: {
+                url: "{{ route('ps.project-payments.datatable') }}",
+                data: function(d) {
+                    d.project_id = $('#project_id').val();
+                }
+            },
+            dom: 'Bfrtip',
+            buttons: [{
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3, 4],
+                    format: {
+                        body: function(data) {
+                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
+                        }
+                    }
+                }
+            }],
+            columns: [{
+                    data: 'receipt_col',
+                    name: 'receipt_no'
+                },
+                {
+                    data: 'project_col',
+                    name: 'project_id'
+                },
+                {
+                    data: 'date_col',
+                    name: 'payment_date'
+                },
+                {
+                    data: 'account_col',
+                    name: 'payment_mode'
+                },
+                {
+                    data: 'amount_col',
+                    name: 'amount'
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    orderable: false,
+                    searchable: false,
+                    className: 'text-center'
+                }
+            ]
+        });
+
+        if (window.OmsTableUI) {
+            OmsTableUI.bindSearch(paymentsTable);
+            OmsTableUI.bindExcel(paymentsTable);
+        } else {
+            let searchTimer;
+            $('#customTableSearch').on('keyup input', function() {
+                const val = $(this).val();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => paymentsTable.search(val).draw(), 250);
+            });
+            $('#customExcelBtn').on('click', function() {
+                paymentsTable.button('.buttons-excel').trigger();
+            });
+        }
+
+        // Store Payment
+        $('#addPaymentForm').on('submit', function(e) {
+            e.preventDefault();
+            const form = this;
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
+
+            const btn = $('#savePaymentBtn');
+            btn.prop('disabled', true).text('Saving...');
+
+            $.ajax({
+                url: "{{ route('ps.project-payments.store') }}",
+                type: "POST",
+                data: $(form).serialize(),
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).html('<i class="bi bi-check-circle me-1"></i>Save Receipt');
+                    if (response.status === 'success') {
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                            if (response.warning) {
+                                showAlert('warning', response.warning);
+                            }
+                        }
+                        const currentProj = $('#project_id').val();
+                        const addedAmt = Number($('#amount').val() || 0);
+                        if (currentProj && projectsMetaMap[currentProj]) {
+                            projectsMetaMap[currentProj].received_amount = Number(projectsMetaMap[currentProj].received_amount || 0) + addedAmt;
+                            if (projectsMetaMap[currentProj].contract_value !== null) {
+                                projectsMetaMap[currentProj].pending_balance = Math.max(0, Number(projectsMetaMap[currentProj].contract_value) - projectsMetaMap[currentProj].received_amount);
+                            }
+                            renderSelectedProjectSummary();
+                        }
+                        $('#amount, #reference_no, #receipt_no, #remarks').val('');
+                        paymentsTable.ajax.reload(null, false);
+                    } else if (typeof formValidation !== 'undefined') {
+                        formValidation.formError(form, response.message || 'Could not save payment.');
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).html('<i class="bi bi-check-circle me-1"></i>Save Receipt');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(form, xhr, 'Error saving payment.');
+                    }
+                }
+            });
+        });
+
+        // Open Edit Modal
+        $(document).on('click', '.editPaymentBtn', function() {
+            const raw = $(this).attr('data-payment');
+            if (!raw) return;
+            const p = JSON.parse(raw);
+
+            $('#edit_payment_id').val(p.id);
+            $('#edit_project_id').val(p.project_id);
+            $('#edit_payment_date').val(p.payment_date);
+            $('#edit_amount').val(p.amount);
+            $('#edit_payment_mode').val(p.payment_mode || 'Bank Transfer');
+            $('#edit_company_account_id').val(p.company_account_id || '');
+            $('#edit_payment_type').val(p.payment_type || '');
+            $('#edit_reference_no').val(p.reference_no || '');
+            $('#edit_receipt_no').val(p.receipt_no || '');
+            $('#edit_remarks').val(p.remarks || '');
+            $('#editPaymentModal').modal('show');
+        });
+
+        // Submit Edit Modal
+        $('#editPaymentForm').on('submit', function(e) {
+            e.preventDefault();
+            const id = $('#edit_payment_id').val();
+            const btn = $('#updatePaymentBtn');
+            btn.prop('disabled', true).text('Updating...');
+
+            $.ajax({
+                url: "{{ url('ps/project-payments/update') }}/" + id,
+                type: "POST",
+                data: $(this).serialize(),
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Update Receipt');
+                    $('#editPaymentModal').modal('hide');
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', response.message);
+                        if (response.warning) {
+                            showAlert('warning', response.warning);
+                        }
+                    }
+                    paymentsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Update Receipt');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('editPaymentModal'), xhr, 'Error updating payment.');
+                    }
+                }
+            });
+        });
+
+        // Open Delete Modal
+        $(document).on('click', '.deletePaymentBtn', function() {
+            $('#delete_payment_id').val($(this).data('id'));
+            $('#deletePaymentModal').modal('show');
+        });
+
+        // Confirm Delete
+        $('#confirmDeletePaymentBtn').on('click', function() {
+            const id = $('#delete_payment_id').val();
+            const btn = $(this);
+            btn.prop('disabled', true).text('Deleting...');
+
+            $.ajax({
+                url: "{{ url('ps/project-payments/delete') }}/" + id,
+                type: "POST",
+                data: {
+                    _method: 'DELETE',
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    $('#deletePaymentModal').modal('hide');
+                    if (typeof showAlert === 'function') {
+                        showAlert('success', response.message);
+                    }
+                    paymentsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Yes, Delete');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('deletePaymentModal'), xhr, 'Error deleting payment.');
+                    }
+                }
+            });
+        });
+    });
+</script>
+@endsection
