@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Ba\BankAccountController;
 use App\Http\Controllers\Ba\BankTransactionController;
+use App\Http\Controllers\Ba\CompanyAccountController;
 use App\Http\Controllers\Ba\DashboardController;
 use App\Http\Controllers\Ba\UserAccountController;
 use Illuminate\Support\Facades\Route;
@@ -11,8 +11,8 @@ Route::controller(DashboardController::class)->group(function () {
    Route::get('/dashboard', 'index')->name('dashboard');
 });
 
-// 2. User Bank & UPI Routes
-Route::prefix('user-banks')->name('user-banks.')->controller(UserAccountController::class)->group(function () {
+// 2. User Accounts (Bank & UPI) Routes
+Route::prefix('user-accounts')->name('user-accounts.')->controller(UserAccountController::class)->group(function () {
    Route::get('/', 'index')->name('index');
    Route::get('datatable', 'datatable')->name('datatable');
    Route::post('store', 'store')->name('store');
@@ -22,8 +22,8 @@ Route::prefix('user-banks')->name('user-banks.')->controller(UserAccountControll
    Route::get('export/pdf', 'exportPdf')->name('export.pdf');
 });
 
-// 3. Bank Accounts Routes
-Route::controller(BankAccountController::class)->prefix('accounts')->name('accounts.')->group(function () {
+// 3. Company Accounts Routes
+Route::controller(CompanyAccountController::class)->prefix('company-accounts')->name('company-accounts.')->group(function () {
    Route::get('/', 'index')->name('index');
    Route::get('/datatable', 'datatable')->name('datatable');
    Route::post('/store', 'store')->name('store');

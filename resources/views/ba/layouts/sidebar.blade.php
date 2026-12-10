@@ -1,5 +1,5 @@
 @if ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN)
-   @include('admin.layouts.sidebar')
+@include('admin.layouts.sidebar')
 @else
 <aside id="sidebar" class="sidebar">
     <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
@@ -16,13 +16,13 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('ba.user-banks.*') ? '' : 'collapsed' }}" href="{{ route('ba.user-banks.index') }}">
+            <a class="nav-link {{ request()->routeIs('ba.user-accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.user-accounts.index') }}">
                 <i class="bi bi-wallet2"></i>
                 <span>User Bank & UPI</span>
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('ba.accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.accounts.index') }}">
+            <a class="nav-link {{ request()->routeIs('ba.company-accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.company-accounts.index') }}">
                 <i class="bi bi-bank"></i>
                 <span>Company Bank Accounts</span>
             </a>

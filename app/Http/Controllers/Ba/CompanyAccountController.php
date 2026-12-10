@@ -3,77 +3,86 @@
 namespace App\Http\Controllers\Ba;
 
 use App\Http\Controllers\Controller;
-use App\Models\BankAccount;
-use App\Models\BankTransaction;
+use App\Models\BaCompanyAccount;
+use App\Models\BaTransaction;
+use App\Models\Company;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 
-class BankAccountController extends Controller
+class CompanyAccountController extends Controller
 {
     public function index(Request $request)
     {
         $data['title'] = 'Bank Accounts - Manage Accounts';
-        return view('ba.view_accounts', $data);
+
+        return view('ba.view_company_accounts', $data);
     }
 
     public function datatable(Request $request): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $accounts = BankAccount::where('company_id', $companyId);
+        $accounts = BaCompanyAccount::forCompany($companyId);
 
         return DataTables::of($accounts)
             ->addColumn('bank_details', function ($row) {
                 $defaultBadge = $row->is_default
                     ? ' <span class="badge bg-info text-dark ms-1">Default</span>'
                     : '';
-                $branch = $row->branch_name ? '<div class="text-muted small">Branch: ' . e($row->branch_name) . '</div>' : '';
+                $branch = $row->branch_name
+                    ? '<div class="text-muted small">Branch: ' . e($row->branch_name) . '</div>'
+                    : '';
+
                 return '<div class="fw-bold text-dark">' . e($row->bank_name) . $defaultBadge . '</div>' . $branch;
             })
             ->addColumn('account_info', function ($row) {
                 $holder = '<div class="fw-semibold text-dark">' . e($row->account_holder_name) . '</div>';
-                $accNo  = '<div class="small text-muted">A/C: <span class="fw-medium text-dark">' . e($row->account_number) . '</span></div>';
-                $meta   = [];
-                if ($row->account_type) {
-                    $meta[] = e($row->account_type);
+                $accNo = '<div class="small text-muted">A/C: <span class="fw-medium text-dark">' . e($row->account_number) . '</span></div>';
+                $meta = [];
+                $typeLabel = BaCompanyAccount::ACCOUNT_TYPES[(int) $row->account_type] ?? null;
+                if ($typeLabel) {
+                    $meta[] = e($typeLabel);
                 }
                 if ($row->ifsc_code) {
                     $meta[] = 'IFSC: ' . e($row->ifsc_code);
                 }
                 $metaLine = count($meta) ? '<div class="small text-muted">' . implode(' | ', $meta) . '</div>' : '';
+
                 return $holder . $accNo . $metaLine;
             })
             ->addColumn('opening_bal_formatted', function ($row) {
-                return '<span class="text-secondary fw-semibold">₹ ' . number_format($row->opening_balance ?? 0, 2) . '</span>';
+                return '<span class="text-secondary fw-semibold">₹ ' . number_format((float) ($row->opening_balance ?? 0), 2) . '</span>';
             })
             ->addColumn('current_bal_formatted', function ($row) {
-                return '<span class="fw-bold text-success">₹ ' . number_format($row->current_balance ?? 0, 2) . '</span>';
+                return '<span class="fw-bold text-success">₹ ' . number_format((float) ($row->current_balance ?? 0), 2) . '</span>';
             })
             ->addColumn('status_badge', function ($row) {
-                return $row->status == 1
+                return (int) $row->status === 1
                     ? '<span class="badge bg-success">Active</span>'
                     : '<span class="badge bg-secondary">Inactive</span>';
             })
             ->addColumn('action', function ($row) {
-                $html  = '<div class="d-flex align-items-center justify-content-center gap-1">';
+                $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editAccountBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-bank_name="' . e($row->bank_name) . '" '
                     . 'data-account_holder_name="' . e($row->account_holder_name) . '" '
                     . 'data-account_number="' . e($row->account_number) . '" '
-                    . 'data-ifsc_code="' . e($row->ifsc_code) . '" '
-                    . 'data-branch_name="' . e($row->branch_name) . '" '
-                    . 'data-account_type="' . e($row->account_type) . '" '
+                    . 'data-ifsc_code="' . e($row->ifsc_code ?? '') . '" '
+                    . 'data-branch_name="' . e($row->branch_name ?? '') . '" '
+                    . 'data-account_type="' . ($row->account_type ?? '') . '" '
                     . 'data-is_default="' . ($row->is_default ? 1 : 0) . '" '
-                    . 'data-status="' . $row->status . '" '
-                    . 'data-notes="' . e($row->notes) . '" '
+                    . 'data-status="' . (int) $row->status . '" '
+                    . 'data-notes="' . e($row->notes ?? '') . '" '
                     . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAccountBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
                 $html .= '</div>';
+
                 return $html;
             })
             ->rawColumns(['bank_details', 'account_info', 'opening_bal_formatted', 'current_bal_formatted', 'status_badge', 'action'])
@@ -85,23 +94,27 @@ class BankAccountController extends Controller
         $companyId = auth()->user()->company_id;
 
         $validated = $request->validate([
-            'bank_name'            => 'required|string|max:150',
-            'account_holder_name'  => 'required|string|max:150',
-            'account_number'       => [
+            'bank_name'           => 'required|string|max:150',
+            'account_holder_name' => 'required|string|max:150',
+            'account_number'      => [
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('bank_accounts', 'account_number')->where(function ($query) use ($companyId) {
+                Rule::unique('ba_company_accounts', 'account_number')->where(function ($query) use ($companyId) {
                     return $query->where('company_id', $companyId);
                 }),
             ],
-            'ifsc_code'            => 'nullable|string|max:30',
-            'branch_name'          => 'nullable|string|max:150',
-            'account_type'         => 'nullable|string|max:50',
-            'opening_balance'      => 'nullable|numeric|min:0',
-            'is_default'           => 'nullable|boolean',
-            'status'               => 'nullable|integer|in:0,1',
-            'notes'                => 'nullable|string|max:1000',
+            'ifsc_code'           => 'nullable|string|max:30',
+            'branch_name'         => 'nullable|string|max:150',
+            'account_type'        => ['nullable', 'integer', Rule::in([
+                BaCompanyAccount::TYPE_CURRENT,
+                BaCompanyAccount::TYPE_SAVINGS,
+                BaCompanyAccount::TYPE_OD,
+            ])],
+            'opening_balance'     => 'nullable|numeric|min:0',
+            'is_default'          => 'nullable|boolean',
+            'status'              => 'nullable|integer|in:0,1',
+            'notes'               => 'nullable|string|max:1000',
         ]);
 
         DB::beginTransaction();
@@ -109,19 +122,20 @@ class BankAccountController extends Controller
             $isDefault = $request->boolean('is_default');
             $status = $request->has('status') ? (int) $request->status : 1;
             $openingBalance = (float) ($validated['opening_balance'] ?? 0);
+            $accountType = !empty($validated['account_type']) ? (int) $validated['account_type'] : null;
 
             if ($isDefault) {
-                BankAccount::where('company_id', $companyId)->update(['is_default' => false]);
+                BaCompanyAccount::forCompany($companyId)->update(['is_default' => false]);
             }
 
-            $account = BankAccount::create([
+            $account = BaCompanyAccount::create([
                 'company_id'          => $companyId,
-                'bank_name'           => $validated['bank_name'],
-                'account_holder_name' => $validated['account_holder_name'],
-                'account_number'      => $validated['account_number'],
-                'ifsc_code'           => $validated['ifsc_code'] ?? null,
-                'branch_name'         => $validated['branch_name'] ?? null,
-                'account_type'        => $validated['account_type'] ?? null,
+                'bank_name'           => trim($validated['bank_name']),
+                'account_holder_name' => trim($validated['account_holder_name']),
+                'account_number'      => trim($validated['account_number']),
+                'ifsc_code'           => !empty($validated['ifsc_code']) ? strtoupper(trim($validated['ifsc_code'])) : null,
+                'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
+                'account_type'        => $accountType,
                 'opening_balance'     => $openingBalance,
                 'current_balance'     => $openingBalance,
                 'is_default'          => $isDefault,
@@ -130,16 +144,16 @@ class BankAccountController extends Controller
             ]);
 
             if ($openingBalance > 0) {
-                BankTransaction::create([
+                BaTransaction::create([
                     'company_id'       => $companyId,
                     'bank_account_id'  => $account->id,
-                    'type'             => 'credit',
-                    'source_module'    => 'opening',
+                    'type'             => BaTransaction::TYPE_CREDIT,
+                    'source_module'    => BaTransaction::SOURCE_OPENING,
                     'reference_id'     => $account->id,
                     'amount'           => $openingBalance,
                     'balance_after'    => $openingBalance,
                     'transaction_date' => now()->toDateString(),
-                    'payment_mode'     => 'Opening',
+                    'payment_mode'     => null,
                     'reference_no'     => null,
                     'notes'            => 'Opening balance entry',
                     'created_by'       => auth()->id(),
@@ -154,9 +168,11 @@ class BankAccountController extends Controller
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to add bank account: ' . $e->getMessage(),
+                'message' => 'Failed to add bank account.',
             ], 500);
         }
     }
@@ -164,46 +180,51 @@ class BankAccountController extends Controller
     public function update(Request $request, int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $account = BankAccount::where('company_id', $companyId)->findOrFail($id);
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         $validated = $request->validate([
-            'bank_name'            => 'required|string|max:150',
-            'account_holder_name'  => 'required|string|max:150',
-            'account_number'       => [
+            'bank_name'           => 'required|string|max:150',
+            'account_holder_name' => 'required|string|max:150',
+            'account_number'      => [
                 'required',
                 'string',
                 'max:50',
-                Rule::unique('bank_accounts', 'account_number')
+                Rule::unique('ba_company_accounts', 'account_number')
                     ->where(function ($query) use ($companyId) {
                         return $query->where('company_id', $companyId);
                     })
                     ->ignore($account->id),
             ],
-            'ifsc_code'            => 'nullable|string|max:30',
-            'branch_name'          => 'nullable|string|max:150',
-            'account_type'         => 'nullable|string|max:50',
-            'is_default'           => 'nullable|boolean',
-            'status'               => 'required|integer|in:0,1',
-            'notes'                => 'nullable|string|max:1000',
+            'ifsc_code'           => 'nullable|string|max:30',
+            'branch_name'         => 'nullable|string|max:150',
+            'account_type'        => ['nullable', 'integer', Rule::in([
+                BaCompanyAccount::TYPE_CURRENT,
+                BaCompanyAccount::TYPE_SAVINGS,
+                BaCompanyAccount::TYPE_OD,
+            ])],
+            'is_default'          => 'nullable|boolean',
+            'status'              => 'required|integer|in:0,1',
+            'notes'               => 'nullable|string|max:1000',
         ]);
 
         DB::beginTransaction();
         try {
             $isDefault = $request->boolean('is_default');
+            $accountType = !empty($validated['account_type']) ? (int) $validated['account_type'] : null;
 
             if ($isDefault) {
-                BankAccount::where('company_id', $companyId)
+                BaCompanyAccount::forCompany($companyId)
                     ->where('id', '!=', $account->id)
                     ->update(['is_default' => false]);
             }
 
             $account->update([
-                'bank_name'           => $validated['bank_name'],
-                'account_holder_name' => $validated['account_holder_name'],
-                'account_number'      => $validated['account_number'],
-                'ifsc_code'           => $validated['ifsc_code'] ?? null,
-                'branch_name'         => $validated['branch_name'] ?? null,
-                'account_type'        => $validated['account_type'] ?? null,
+                'bank_name'           => trim($validated['bank_name']),
+                'account_holder_name' => trim($validated['account_holder_name']),
+                'account_number'      => trim($validated['account_number']),
+                'ifsc_code'           => !empty($validated['ifsc_code']) ? strtoupper(trim($validated['ifsc_code'])) : null,
+                'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
+                'account_type'        => $accountType,
                 'is_default'          => $isDefault,
                 'status'              => (int) $validated['status'],
                 'notes'               => $validated['notes'] ?? null,
@@ -217,9 +238,11 @@ class BankAccountController extends Controller
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to update bank account: ' . $e->getMessage(),
+                'message' => 'Failed to update bank account.',
             ], 500);
         }
     }
@@ -227,9 +250,19 @@ class BankAccountController extends Controller
     public function destroy(int $id): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $account = BankAccount::where('company_id', $companyId)->findOrFail($id);
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         try {
+            $hasTransactions = BaTransaction::where('bank_account_id', $account->id)->exists();
+            $hasVendorPayments = $account->vendorPayments()->exists();
+
+            if ($hasTransactions || $hasVendorPayments) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Cannot delete bank account with existing transactions or vendor payments. Mark it inactive instead.',
+                ], 422);
+            }
+
             $account->delete();
 
             return response()->json([
@@ -237,9 +270,11 @@ class BankAccountController extends Controller
                 'message' => 'Bank account deleted successfully.',
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to delete bank account: ' . $e->getMessage(),
+                'message' => 'Failed to delete bank account.',
             ], 500);
         }
     }
@@ -247,8 +282,8 @@ class BankAccountController extends Controller
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $accounts = BankAccount::where('company_id', $companyId)->latest()->get();
-        $company = \App\Models\Company::find($companyId);
+        $accounts = BaCompanyAccount::forCompany($companyId)->latest()->get();
+        $company = Company::find($companyId);
 
         $data = [
             'accounts'     => $accounts,
@@ -256,7 +291,8 @@ class BankAccountController extends Controller
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('ba.pdf.accounts_list', $data);
+        $pdf = Pdf::loadView('ba.pdf.company_accounts_list', $data);
+
         return $pdf->download('Bank_Accounts_' . date('Ymd_His') . '.pdf');
     }
 }

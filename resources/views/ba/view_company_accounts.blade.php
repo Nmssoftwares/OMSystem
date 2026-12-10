@@ -81,9 +81,9 @@
                             <label class="form-label fw-semibold small">Account Type</label>
                             <select class="form-select" id="account_type" name="account_type">
                                 <option value="">Select type...</option>
-                                <option value="Current">Current</option>
-                                <option value="Savings">Savings</option>
-                                <option value="OD">Overdraft (OD)</option>
+                                <option value="1">Current</option>
+                                <option value="2">Savings</option>
+                                <option value="3">Overdraft (OD)</option>
                             </select>
                             <small class="text-danger error" id="account_type_error"></small>
                         </div>
@@ -163,13 +163,13 @@
                 url: "{{ route('ba.accounts.datatable') }}"
             },
             dom: 'Bfrtip',
-            initComplete: function () {
-               const table = this.api();
-               const search = $(table.table().container()).find('.dataTables_filter');
-               const exports = table.buttons().container();
-               exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-               exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-               $('#viewPageActions .view-page-tools').prepend(search, exports);
+            initComplete: function() {
+                const table = this.api();
+                const search = $(table.table().container()).find('.dataTables_filter');
+                const exports = table.buttons().container();
+                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+                $('#viewPageActions .view-page-tools').prepend(search, exports);
             },
             buttons: [{
                     extend: 'excel',
@@ -228,11 +228,11 @@
             $('#bankAccountForm')[0].reset();
             $('#account_id').val('');
             $('#form_method').val('POST');
+            $('#account_type').val('');
             $('#status').val('1');
             $('#is_default').prop('checked', false);
         }
 
-        // Open Add Modal
         $('#openAddAccountModalBtn').on('click', function() {
             clearAccountForm();
             $('#bankAccountModalTitle').text('Add Bank Account');
@@ -241,7 +241,6 @@
             $('#bankAccountModal').modal('show');
         });
 
-        // Open Edit Modal
         $(document).on('click', '.editAccountBtn', function() {
             clearAccountForm();
             let btn = $(this);
@@ -255,7 +254,7 @@
             $('#account_number').val(btn.data('account_number'));
             $('#ifsc_code').val(btn.data('ifsc_code'));
             $('#branch_name').val(btn.data('branch_name'));
-            $('#account_type').val(btn.data('account_type'));
+            $('#account_type').val(btn.data('account_type') ? String(btn.data('account_type')) : '');
             $('#status').val(btn.data('status'));
             $('#notes').val(btn.data('notes'));
             $('#is_default').prop('checked', Number(btn.data('is_default')) === 1);
@@ -264,7 +263,6 @@
             $('#bankAccountModal').modal('show');
         });
 
-        // Submit Add / Edit Form
         $('#bankAccountForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -275,8 +273,10 @@
             let method = $('#form_method').val();
             let accountId = $('#account_id').val();
             let url = method === 'PUT' ?
-                "{{ url('ba/accounts/update') }}/" + accountId :
+                "{{ route('ba.accounts.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(accountId)) :
                 "{{ route('ba.accounts.store') }}";
+
+            let accountTypeVal = $('#account_type').val();
 
             let formData = {
                 _token: $('meta[name="csrf-token"]').attr('content'),
@@ -285,7 +285,7 @@
                 account_number: $('#account_number').val(),
                 ifsc_code: $('#ifsc_code').val(),
                 branch_name: $('#branch_name').val(),
-                account_type: $('#account_type').val(),
+                account_type: accountTypeVal !== '' ? Number(accountTypeVal) : '',
                 status: $('#status').val(),
                 is_default: $('#is_default').is(':checked') ? 1 : 0,
                 notes: $('#notes').val()
@@ -327,13 +327,11 @@
             });
         });
 
-        // Open Delete Modal
         $(document).on('click', '.deleteAccountBtn', function() {
             $('#delete_account_id').val($(this).data('id'));
             $('#deleteAccountModal').modal('show');
         });
 
-        // Confirm Delete
         $('#confirmDeleteAccountBtn').on('click', function() {
             let id = $('#delete_account_id').val();
             let btn = $(this);
@@ -341,7 +339,7 @@
             $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
-                url: "{{ url('ba/accounts/delete') }}/" + id,
+                url: "{{ route('ba.accounts.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
                 type: 'POST',
                 data: {
                     _method: 'DELETE',
