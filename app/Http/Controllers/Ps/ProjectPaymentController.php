@@ -305,40 +305,11 @@ class ProjectPaymentController extends Controller
 
                 $oldAmount = round((float) $payment->amount, 2);
                 $oldAccountId = $payment->company_account_id ? (int) $payment->company_account_id : null;
-                $oldProjectId = $payment->project_id ? (int) $payment->project_id : null;
-                $oldReceiptNo = $payment->receipt_no ?? ('#' . $payment->id);
 
                 $newAmount = round((float) $request->amount, 2);
                 $newAccountId = $request->company_account_id ? (int) $request->company_account_id : null;
                 $newProjectId = (int) $request->project_id;
                 $newReceiptNo = $request->receipt_no ?: $payment->receipt_no;
-
-                // Revert old account balance & log debit reversal
-                if ($oldAccountId) {
-                    $oldAcc = BaCompanyAccount::where('company_id', $companyId)
-                        ->lockForUpdate()
-                        ->find($oldAccountId);
-                    if ($oldAcc) {
-                        $oldAcc->current_balance = round((float) $oldAcc->current_balance - $oldAmount, 2);
-                        $oldAcc->save();
-
-                        $this->createBaTransaction(
-                            companyId: $companyId,
-                            bankAccountId: $oldAcc->id,
-                            projectId: $oldProjectId,
-                            type: 2,
-                            sourceModule: 'ps_project_payment_reversal',
-                            referenceId: $payment->id,
-                            amount: $oldAmount,
-                            balanceAfter: (float) $oldAcc->current_balance,
-                            transactionDate: $request->payment_date,
-                            paymentMode: $payment->payment_mode,
-                            referenceNo: $payment->reference_no,
-                            notes: 'Reversal on updating receipt ' . $oldReceiptNo,
-                            createdBy: $user->id
-                        );
-                    }
-                }
 
                 $payment->update([
                     'project_id'         => $newProjectId,
@@ -352,30 +323,102 @@ class ProjectPaymentController extends Controller
                     'remarks'            => $request->remarks,
                 ]);
 
-                // Apply new account balance & log credit
-                if ($newAccountId) {
-                    $newAcc = BaCompanyAccount::where('company_id', $companyId)
-                        ->lockForUpdate()
-                        ->findOrFail($newAccountId);
+                if ($oldAccountId === $newAccountId) {
+                    if ($newAccountId) {
+                        $acc = BaCompanyAccount::where('company_id', $companyId)
+                            ->lockForUpdate()
+                            ->findOrFail($newAccountId);
 
-                    $newAcc->current_balance = round((float) $newAcc->current_balance + $newAmount, 2);
-                    $newAcc->save();
+                        $diff = round($newAmount - $oldAmount, 2);
+                        $acc->current_balance = round((float) $acc->current_balance + $diff, 2);
+                        $acc->save();
 
-                    $this->createBaTransaction(
-                        companyId: $companyId,
-                        bankAccountId: $newAcc->id,
-                        projectId: $newProjectId,
-                        type: 1,
-                        sourceModule: 'ps_project_payment',
-                        referenceId: $payment->id,
-                        amount: $newAmount,
-                        balanceAfter: (float) $newAcc->current_balance,
-                        transactionDate: $request->payment_date,
-                        paymentMode: $request->payment_mode,
-                        referenceNo: $request->reference_no,
-                        notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
-                        createdBy: $user->id
-                    );
+                        $tx = BaTransaction::where('company_id', $companyId)
+                            ->where('bank_account_id', $acc->id)
+                            ->where('source_module', 'ps_project_payment')
+                            ->where('reference_id', $payment->id)
+                            ->latest('id')
+                            ->first();
+
+                        if ($tx) {
+                            $tx->update([
+                                'project_id'       => $newProjectId,
+                                'amount'           => $newAmount,
+                                'balance_after'    => round((float) $tx->balance_after + $diff, 2),
+                                'transaction_date' => $request->payment_date,
+                                'payment_mode'     => $this->mapPaymentModeCode($request->payment_mode),
+                                'reference_no'     => $request->reference_no,
+                                'notes'            => $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                            ]);
+                        } else {
+                            $this->createBaTransaction(
+                                companyId: $companyId,
+                                bankAccountId: $acc->id,
+                                projectId: $newProjectId,
+                                type: 1,
+                                sourceModule: 'ps_project_payment',
+                                referenceId: $payment->id,
+                                amount: $newAmount,
+                                balanceAfter: (float) $acc->current_balance,
+                                transactionDate: $request->payment_date,
+                                paymentMode: $request->payment_mode,
+                                referenceNo: $request->reference_no,
+                                notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                                createdBy: $user->id
+                            );
+                        }
+                    }
+                } else {
+                    if ($oldAccountId) {
+                        $oldAcc = BaCompanyAccount::where('company_id', $companyId)
+                            ->lockForUpdate()
+                            ->find($oldAccountId);
+                        if ($oldAcc) {
+                            $oldAcc->current_balance = round((float) $oldAcc->current_balance - $oldAmount, 2);
+                            $oldAcc->save();
+
+                            $this->createBaTransaction(
+                                companyId: $companyId,
+                                bankAccountId: $oldAcc->id,
+                                projectId: $newProjectId,
+                                type: 2,
+                                sourceModule: 'ps_project_payment_reversal',
+                                referenceId: $payment->id,
+                                amount: $oldAmount,
+                                balanceAfter: (float) $oldAcc->current_balance,
+                                transactionDate: $request->payment_date,
+                                paymentMode: $payment->payment_mode,
+                                referenceNo: $payment->reference_no,
+                                notes: 'Account switched on receipt ' . ($newReceiptNo ?? ('#' . $payment->id)),
+                                createdBy: $user->id
+                            );
+                        }
+                    }
+
+                    if ($newAccountId) {
+                        $newAcc = BaCompanyAccount::where('company_id', $companyId)
+                            ->lockForUpdate()
+                            ->findOrFail($newAccountId);
+
+                        $newAcc->current_balance = round((float) $newAcc->current_balance + $newAmount, 2);
+                        $newAcc->save();
+
+                        $this->createBaTransaction(
+                            companyId: $companyId,
+                            bankAccountId: $newAcc->id,
+                            projectId: $newProjectId,
+                            type: 1,
+                            sourceModule: 'ps_project_payment',
+                            referenceId: $payment->id,
+                            amount: $newAmount,
+                            balanceAfter: (float) $newAcc->current_balance,
+                            transactionDate: $request->payment_date,
+                            paymentMode: $request->payment_mode,
+                            referenceNo: $request->reference_no,
+                            notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                            createdBy: $user->id
+                        );
+                    }
                 }
 
                 $project = Project::where('company_id', $companyId)->find($newProjectId);
