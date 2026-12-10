@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Ps;
 
 use App\Http\Controllers\Controller;
 use App\Models\Project;
-use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 class DashboardController extends Controller
 {
@@ -13,16 +13,33 @@ class DashboardController extends Controller
         $companyId = auth()->user()->company_id;
 
         $data['title'] = 'Project Setup - Dashboard';
-        
-        // Metrics calculations
+
+        // Core metrics
         $data['totalProjects'] = Project::where('company_id', $companyId)->count();
         $data['activeProjects'] = Project::where('company_id', $companyId)->where('status', 1)->count();
         $data['inactiveProjects'] = Project::where('company_id', $companyId)->where('status', 0)->count();
-        
-        // Recent projects list
-        $data['recentProjects'] = Project::where('company_id', $companyId)
-            ->latest()
-            ->take(5)
+
+        // Ongoing vs scheduled end-date breakdown
+        $data['ongoingProjects'] = Project::where('company_id', $companyId)
+            ->where('status', 1)
+            ->whereNull('end_date')
+            ->count();
+
+        $data['scheduledProjects'] = Project::where('company_id', $companyId)
+            ->where('status', 1)
+            ->whereNotNull('end_date')
+            ->count();
+
+        // Projects grouped by Project Type for bar chart
+        $data['projectsByType'] = Project::where('projects.company_id', $companyId)
+            ->leftJoin('project_types', 'projects.project_type_id', '=', 'project_types.id')
+            ->select(
+                DB::raw("COALESCE(project_types.type_name, 'General') as type_name"),
+                DB::raw('COUNT(projects.id) as total')
+            )
+            ->groupBy('type_name')
+            ->orderByDesc('total')
+            ->take(6)
             ->get();
 
         return view('ps.dashboard', $data);

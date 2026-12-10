@@ -241,20 +241,6 @@
         typesTable = $('#projectTypesTable').DataTable({
             processing: true,
             serverSide: true,
-            language: {
-                emptyTable: `
-                    <div class="py-4 text-center">
-                        <i class="bi bi-tags text-muted d-block mb-2" style="font-size: 28px;"></i>
-                        <div class="fw-bold text-dark mb-1">No project types added yet</div>
-                        <button type="button" class="btn btn-sm px-3 mt-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addTypeModal" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                            <i class="bi bi-plus-lg me-1"></i>Add Type
-                        </button>
-                    </div>`,
-                zeroRecords: `
-                    <div class="py-3 text-center text-muted">
-                        No matching project types found.
-                    </div>`
-            },
             ajax: {
                 url: "{{ route('ps.project-types.datatable') }}",
             },

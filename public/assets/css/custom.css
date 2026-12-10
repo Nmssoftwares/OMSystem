@@ -30,6 +30,7 @@
 }
 
 .modal .modal-content {
+    overflow: hidden;
     border: 1px solid var(--bs-border-color);
     border-radius: 0.875rem;
     box-shadow: var(--bs-box-shadow-lg);
@@ -42,11 +43,10 @@
     padding: 1rem var(--dialog-padding-inline);
     background-color: var(--bs-tertiary-bg);
     border-color: var(--bs-border-color);
+    border-radius: 0;
 }
 
 .modal .modal-header {
-    border-top-left-radius: inherit;
-    border-top-right-radius: inherit;
     gap: 0.75rem;
 }
 
@@ -123,8 +123,6 @@
 
 .modal .modal-footer {
     gap: 0.5rem;
-    border-bottom-right-radius: inherit;
-    border-bottom-left-radius: inherit;
 }
 
 .modal .modal-footer>* {
