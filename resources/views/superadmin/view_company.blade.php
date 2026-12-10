@@ -7,11 +7,28 @@
          <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <h1 class="view-page-title mb-0"><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Companies</h1>
             <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-               <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2" data-table-toolbar="mounted"></div>
+               <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                  <div class="view-page-search">
+                     <i class="bi bi-search" aria-hidden="true"></i>
+                     <input type="text" class="form-control" id="customTableSearch" placeholder="Search company or admin..." aria-label="Search companies">
+                  </div>
+
+                  <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                     <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                        <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                        <span class="d-none d-sm-inline">Excel</span>
+                     </button>
+                     <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                        <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                        <span class="d-none d-sm-inline">PDF</span>
+                     </button>
+                  </div>
+               </div>
                <a href="{{ route('superadmin.companies.create') }}" title="Add New Company" class="btn view-page-action"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Company</a>
             </div>
          </header>
-         <div class="card-soft datatable-card shadow-sm position-relative">
+
+         <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
             <div class="table-responsive">
                <table class="table table-hover align-middle w-100" id="companiesTable">
                   <thead>
@@ -110,7 +127,6 @@
       </div>
    </div>
 </div>
-
 @endsection
 
 @section('scripts')
@@ -123,11 +139,6 @@
          serverSide: true,
          ajax: "{{ route('superadmin.companies.datatable') }}",
          dom: 'Bfrtip',
-         initComplete: function() {
-            if (window.OmsTableUI) {
-               OmsTableUI.mountToolbar(this.api());
-            }
-         },
          buttons: [{
             extend: 'excel',
             text: 'Excel',
@@ -135,16 +146,10 @@
             exportOptions: {
                columns: [0, 1, 2, 3, 4, 5],
                format: {
-                  body: function(data, row, column, node) {
+                  body: function(data) {
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                   }
                }
-            }
-         }, {
-            text: 'PDF',
-            className: 'buttons-pdf dt-button',
-            action: function(e, dt, node, config) {
-               window.location.href = "{{ route('superadmin.companies.export.pdf') }}";
             }
          }],
          columnDefs: [{
@@ -184,6 +189,12 @@
             }
          ]
       });
+
+      if (window.OmsTableUI) {
+         OmsTableUI.bindSearch(dataTable);
+         OmsTableUI.bindExcel(dataTable);
+         OmsTableUI.bindPdf("{{ route('superadmin.companies.export.pdf') }}");
+      }
 
       $('#password, #confirm_password').on('input', function() {
          $(this).removeClass('is-invalid');

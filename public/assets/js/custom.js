@@ -24,28 +24,6 @@ if ($.fn.dataTable) {
 }
 
 window.OmsTableUI = {
-    mountToolbar(api, toolsSelector = '#viewPageActions .view-page-tools') {
-        const $tools = $(toolsSelector);
-        if (!api || !$tools.length) return;
-
-        const search = $(api.table().container()).find('.dataTables_filter');
-        const exports = api.buttons().container();
-
-        exports.find('.buttons-excel').each(function () {
-            if (!$(this).find('.bi-file-earmark-excel').length) {
-                $(this).prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-            }
-        });
-
-        exports.find('.buttons-pdf').each(function () {
-            if (!$(this).find('.bi-file-earmark-pdf').length) {
-                $(this).prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-            }
-        });
-
-        $tools.prepend(search, exports).attr('data-controls-mounted', '1');
-    },
-
     bindSearch(table, inputSelector = '#customTableSearch', delay = 250) {
         const $input = $(inputSelector);
         if (!$input.length || !table) return;
