@@ -8,8 +8,8 @@ use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
 use App\Models\AmVendorPayment;
-use App\Models\BankAccount;
-use App\Models\BankTransaction;
+use App\Models\BaCompanyAccount;
+use App\Models\BaTransaction;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -31,8 +31,8 @@ class AssetController extends Controller
             ->orderBy('vendor_name')
             ->get();
 
-        $bankAccounts = BankAccount::where('company_id', $companyId)
-            ->where('status', 1)
+        $bankAccounts = BaCompanyAccount::forCompany($companyId)
+            ->active()
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
@@ -267,7 +267,7 @@ class AssetController extends Controller
             'bank_account_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('bank_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)),
+                Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)),
             ],
             'payment_mode' => ['nullable', Rule::in(array_keys(AmVendorPayment::MODES))],
             'payment_reference_no' => 'nullable|string|max:120',
@@ -357,14 +357,15 @@ class AssetController extends Controller
                 $bankTransactionId = null;
 
                 if ($bankAccountId !== null) {
-                    /** @var BankAccount $bankAccount */
-                    $bankAccount = BankAccount::where('company_id', $companyId)
-                        ->where('status', 1)
+                    /** @var BaCompanyAccount $bankAccount */
+                    $bankAccount = BaCompanyAccount::forCompany($companyId)
+                        ->active()
                         ->lockForUpdate()
                         ->findOrFail($bankAccountId);
 
                     $currentBalance = round((float) $bankAccount->current_balance, 2);
-                    $isOdAccount = strtoupper((string) $bankAccount->account_type) === 'OD';
+                    $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
+                        || strtoupper((string) $bankAccount->account_type) === 'OD';
 
                     if (! $isOdAccount && $currentBalance < $paidAmount) {
                         throw ValidationException::withMessages([
@@ -377,17 +378,19 @@ class AssetController extends Controller
                     $bankAccount->save();
 
                     $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
-                    $bankTxn = BankTransaction::create([
+                    $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
+
+                    $bankTxn = BaTransaction::create([
                         'company_id' => $companyId,
                         'bank_account_id' => $bankAccount->id,
                         'project_id' => null,
-                        'type' => 'debit',
-                        'source_module' => 'am_vendor_payment',
+                        'type' => BaTransaction::TYPE_DEBIT,
+                        'source_module' => BaTransaction::SOURCE_AM_VENDOR_PAYMENT,
                         'reference_id' => null,
                         'amount' => $paidAmount,
                         'balance_after' => $newBalance,
                         'transaction_date' => today()->toDateString(),
-                        'payment_mode' => $modeLabel,
+                        'payment_mode' => $modeCode,
                         'reference_no' => $paymentRef,
                         'notes' => $paymentNotes . ' — Vendor: ' . $vendor->vendor_name,
                         'created_by' => auth()->id(),
@@ -411,7 +414,7 @@ class AssetController extends Controller
                 ]);
 
                 if ($bankTransactionId !== null) {
-                    BankTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                    BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
                 }
             }
 

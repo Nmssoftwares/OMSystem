@@ -61,11 +61,11 @@ class AmVendorPayment extends Model
 
     public function bankAccount(): BelongsTo
     {
-        return $this->belongsTo(BankAccount::class, 'bank_account_id');
+        return $this->belongsTo(BaCompanyAccount::class, 'bank_account_id');
     }
 
     public function bankTransaction(): BelongsTo
     {
-        return $this->belongsTo(BankTransaction::class, 'bank_transaction_id');
+        return $this->belongsTo(BaTransaction::class, 'bank_transaction_id');
     }
 }

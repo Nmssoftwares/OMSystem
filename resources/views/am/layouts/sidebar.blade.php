@@ -13,12 +13,6 @@
             </a>
         </li>
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('am.vendors.*') ? '' : 'collapsed' }}" href="{{ route('am.vendors.index') }}">
-                <i class="bi bi-building-gear"></i>
-                <span>Vendors</span>
-            </a>
-        </li>
-        <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('am.assets.*') ? '' : 'collapsed' }}" href="{{ route('am.assets.index') }}">
                 <i class="bi bi-tools"></i>
                 <span>Assets &amp; Machines</span>
@@ -34,6 +28,12 @@
             <a class="nav-link {{ request()->routeIs('am.logs.*') ? '' : 'collapsed' }}" href="{{ route('am.logs.index') }}">
                 <i class="bi bi-clock-history"></i>
                 <span>Asset Audit Logs</span>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('am.vendors.*') ? '' : 'collapsed' }}" href="{{ route('am.vendors.index') }}">
+                <i class="bi bi-building-gear"></i>
+                <span>Vendors</span>
             </a>
         </li>
     </ul>

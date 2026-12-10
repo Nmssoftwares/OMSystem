@@ -6,8 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
 use App\Models\AmVendorPayment;
-use App\Models\BankAccount;
-use App\Models\BankTransaction;
+use App\Models\BaCompanyAccount;
+use App\Models\BaTransaction;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -24,8 +24,8 @@ class VendorController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
-        $bankAccounts = BankAccount::where('company_id', $companyId)
-            ->where('status', 1)
+        $bankAccounts = BaCompanyAccount::forCompany($companyId)
+            ->active()
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
@@ -323,7 +323,7 @@ class VendorController extends Controller
             'bank_account_id' => [
                 'nullable',
                 'integer',
-                Rule::exists('bank_accounts', 'id')->where(
+                Rule::exists('ba_company_accounts', 'id')->where(
                     fn($q) => $q->where('company_id', $companyId)->where('status', 1)
                 ),
             ],
@@ -344,14 +344,15 @@ class VendorController extends Controller
             $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
 
             if ($bankAccountId !== null) {
-                /** @var BankAccount $bankAccount */
-                $bankAccount = BankAccount::where('company_id', $companyId)
-                    ->where('status', 1)
+                /** @var BaCompanyAccount $bankAccount */
+                $bankAccount = BaCompanyAccount::forCompany($companyId)
+                    ->active()
                     ->lockForUpdate()
                     ->findOrFail($bankAccountId);
 
                 $currentBalance = round((float) $bankAccount->current_balance, 2);
-                $isOdAccount = strtoupper((string) $bankAccount->account_type) === 'OD';
+                $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
+                    || strtoupper((string) $bankAccount->account_type) === 'OD';
 
                 if (! $isOdAccount && $currentBalance < $amount) {
                     throw ValidationException::withMessages([
@@ -364,21 +365,22 @@ class VendorController extends Controller
                 $bankAccount->save();
 
                 $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
+                $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
                 $txnNotes = $notes
                     ? $notes . ' — Vendor: ' . $vendor->vendor_name
                     : 'Vendor payment to ' . $vendor->vendor_name;
 
-                $bankTxn = BankTransaction::create([
+                $bankTxn = BaTransaction::create([
                     'company_id' => $companyId,
                     'bank_account_id' => $bankAccount->id,
                     'project_id' => null,
-                    'type' => 'debit',
-                    'source_module' => 'am_vendor_payment',
+                    'type' => BaTransaction::TYPE_DEBIT,
+                    'source_module' => BaTransaction::SOURCE_AM_VENDOR_PAYMENT,
                     'reference_id' => null,
                     'amount' => $amount,
                     'balance_after' => $newBalance,
                     'transaction_date' => $validated['payment_date'],
-                    'payment_mode' => $modeLabel,
+                    'payment_mode' => $modeCode,
                     'reference_no' => $referenceNo,
                     'notes' => $txnNotes,
                     'created_by' => $request->user()->id,
@@ -404,7 +406,7 @@ class VendorController extends Controller
             ]);
 
             if ($bankTransactionId !== null) {
-                BankTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
             }
         });
 
@@ -430,8 +432,8 @@ class VendorController extends Controller
             $amount = round((float) $payment->amount, 2);
 
             if ($payment->bank_account_id !== null) {
-                /** @var BankAccount|null $bankAccount */
-                $bankAccount = BankAccount::where('company_id', $companyId)
+                /** @var BaCompanyAccount|null $bankAccount */
+                $bankAccount = BaCompanyAccount::forCompany($companyId)
                     ->lockForUpdate()
                     ->find($payment->bank_account_id);
 
@@ -441,17 +443,19 @@ class VendorController extends Controller
                     $bankAccount->save();
 
                     $modeLabel = AmVendorPayment::MODES[(int) $payment->payment_mode] ?? 'Bank Transfer';
-                    BankTransaction::create([
+                    $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
+
+                    BaTransaction::create([
                         'company_id' => $companyId,
                         'bank_account_id' => $bankAccount->id,
                         'project_id' => null,
-                        'type' => 'credit',
-                        'source_module' => 'am_vendor_payment_reversal',
+                        'type' => BaTransaction::TYPE_CREDIT,
+                        'source_module' => BaTransaction::SOURCE_AM_VENDOR_PAYMENT_REVERSAL,
                         'reference_id' => $payment->id,
                         'amount' => $amount,
                         'balance_after' => $restoredBalance,
                         'transaction_date' => today()->toDateString(),
-                        'payment_mode' => $modeLabel,
+                        'payment_mode' => $modeCode,
                         'reference_no' => $payment->reference_no,
                         'notes' => 'Reversal of vendor payment #' . $payment->id . ' (' . $vendor->vendor_name . ')',
                         'created_by' => $request->user()->id,
