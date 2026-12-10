@@ -13,7 +13,7 @@
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('um.dashboard') && request()->query('tab') !== 'home' ? '' : 'collapsed' }}" href="{{ route('um.dashboard') }}">
                 <i class="bi bi-grid-fill"></i>
-                <span>Overview</span>
+                <span>Dashboard</span>
             </a>
         </li>
 

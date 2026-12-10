@@ -34,10 +34,21 @@
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
    }
 
-   .um-metric-card[data-accent="green"] { border-left-color: #16a34a; }
-   .um-metric-card[data-accent="blue"]  { border-left-color: #0284c7; }
-   .um-metric-card[data-accent="navy"]  { border-left-color: #1d3557; }
-   .um-metric-card[data-accent="red"]   { border-left-color: #dc2626; }
+   .um-metric-card[data-accent="green"] {
+      border-left-color: #16a34a;
+   }
+
+   .um-metric-card[data-accent="blue"] {
+      border-left-color: #0284c7;
+   }
+
+   .um-metric-card[data-accent="navy"] {
+      border-left-color: #1d3557;
+   }
+
+   .um-metric-card[data-accent="red"] {
+      border-left-color: #dc2626;
+   }
 
    .um-metric-icon {
       width: 44px;
@@ -123,12 +134,12 @@
 
 @section('content')
 @php
-   $admins = (int) ($totalAdmins ?? 0);
-   $users = (int) ($totalUsers ?? 0);
-   $active = (int) ($activeUsersCount ?? 0);
-   $inactive = (int) ($inactiveUsersCount ?? 0);
-   $totalAccounts = $active + $inactive;
-   $activePercent = $totalAccounts > 0 ? round(($active / $totalAccounts) * 100) : 0;
+$admins = (int) ($totalAdmins ?? 0);
+$users = (int) ($totalUsers ?? 0);
+$active = (int) ($activeUsersCount ?? 0);
+$inactive = (int) ($inactiveUsersCount ?? 0);
+$totalAccounts = $active + $inactive;
+$activePercent = $totalAccounts > 0 ? round(($active / $totalAccounts) * 100) : 0;
 @endphp
 
 <!-- COMPACT HEADER BAR -->
@@ -308,7 +319,9 @@
                   ticks: {
                      color: textColor,
                      precision: 0,
-                     font: { size: 11 }
+                     font: {
+                        size: 11
+                     }
                   }
                },
                x: {
@@ -317,7 +330,10 @@
                   },
                   ticks: {
                      color: textColor,
-                     font: { size: 12, weight: '600' }
+                     font: {
+                        size: 12,
+                        weight: '600'
+                     }
                   }
                }
             }

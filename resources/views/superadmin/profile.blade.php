@@ -352,19 +352,19 @@
                      @csrf
                      <div class="col-md-6">
                         <label for="first_name" class="form-label fw-semibold small">First Name <span class="text-danger">*</span></label>
-                        <input name="first_name" type="text" class="form-control" id="first_name" value="{{ $userInfo->first_name }}" required>
+                        <input name="first_name" type="text" class="form-control" id="first_name" value="{{ $userInfo->first_name }}" placeholder="Enter first name" required>
                         <small class="text-danger error" id="first_name_error"></small>
                      </div>
 
                      <div class="col-md-6">
                         <label for="last_name" class="form-label fw-semibold small">Last Name <span class="text-danger">*</span></label>
-                        <input name="last_name" type="text" class="form-control" id="last_name" value="{{ $userInfo->last_name }}" required>
+                        <input name="last_name" type="text" class="form-control" id="last_name" value="{{ $userInfo->last_name }}" placeholder="Enter last name" required>
                         <small class="text-danger error" id="last_name_error"></small>
                      </div>
 
                      <div class="col-md-6">
                         <label for="email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
-                        <input name="email" type="email" class="form-control" id="email" value="{{ $userInfo->email }}" required>
+                        <input name="email" type="email" class="form-control" id="email" value="{{ $userInfo->email }}" placeholder="name@example.com" required>
                         <small class="text-danger error" id="email_error"></small>
                      </div>
 
@@ -376,28 +376,29 @@
 
                      <div class="col-md-4">
                         <label for="employee_code" class="form-label fw-semibold small">Employee Code</label>
-                        <input name="employee_code" type="text" class="form-control text-uppercase" id="employee_code" value="{{ $userInfo->employee_code }}">
+                        <input name="employee_code" type="text" class="form-control text-uppercase" id="employee_code" value="{{ $userInfo->employee_code }}" placeholder="e.g. EMP-001">
                      </div>
 
                      <div class="col-md-4">
                         <label for="designation" class="form-label fw-semibold small">Designation</label>
-                        <input name="designation" type="text" class="form-control" id="designation" value="{{ $userInfo->designation }}">
+                        <input name="designation" type="text" class="form-control" id="designation" value="{{ $userInfo->designation }}" placeholder="e.g. System Administrator">
                      </div>
 
                      <div class="col-md-4">
                         <label for="department" class="form-label fw-semibold small">Department</label>
-                        <input name="department" type="text" class="form-control" id="department" value="{{ $userInfo->department }}">
+                        <input name="department" type="text" class="form-control" id="department" value="{{ $userInfo->department }}" placeholder="e.g. Management">
                      </div>
 
                      <div class="col-md-4">
                         <label for="dob" class="form-label fw-semibold small">Date of Birth</label>
-                        <input name="dob" type="date" class="form-control" id="dob" value="{{ $userInfo->dob }}" autocomplete="off">
+                        <input name="dob" type="date" class="form-control no-type-date" id="dob" value="{{ $userInfo->dob }}" max="{{ now()->toDateString() }}" placeholder="Select date of birth" autocomplete="off">
+                        <small class="text-danger error" id="dob_error"></small>
                      </div>
 
                      <div class="col-md-4">
                         <label for="gender" class="form-label fw-semibold small">Gender</label>
                         <select class="form-select" id="gender" name="gender">
-                           <option value="">Select gender</option>
+                           <option value="" selected disabled>Select gender</option>
                            <option value="1" {{ $userInfo->gender == 1 ? 'selected' : '' }}>Male</option>
                            <option value="2" {{ $userInfo->gender == 2 ? 'selected' : '' }}>Female</option>
                            <option value="3" {{ $userInfo->gender == 3 ? 'selected' : '' }}>Other</option>
@@ -462,6 +463,8 @@
 @section('scripts')
 <script>
    $(document).ready(function() {
+      const maxDob = "{{ now()->toDateString() }}";
+
       function isValidEmail(email) {
          return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
       }
@@ -483,6 +486,34 @@
          });
       }
 
+      // Block typing/pasting on DOB & prevent future dates
+      $('#dob').on('keydown paste', function(e) {
+         if (e.key === 'Tab' || e.key === 'Escape') {
+            return;
+         }
+         e.preventDefault();
+      });
+
+      $('#dob').on('click', function() {
+         if (typeof this.showPicker === 'function') {
+            try {
+               this.showPicker();
+            } catch (err) {}
+         }
+      });
+
+      $('#dob').on('change', function() {
+         const val = $(this).val();
+         if (val && val > maxDob) {
+            $(this).val('');
+            $(this).addClass('is-invalid');
+            $('#dob_error').text('Date of birth cannot be a future date.');
+         } else {
+            $(this).removeClass('is-invalid');
+            $('#dob_error').html('');
+         }
+      });
+
       $(document).on('click', '.toggle-password', function() {
          let target = $($(this).data('target'));
          let icon = $(this).find('i');
@@ -496,6 +527,7 @@
       });
 
       $('input, select, textarea').on('input change', function() {
+         if ($(this).attr('id') === 'dob') return;
          $(this).removeClass('is-invalid');
          $('#' + $(this).attr('id') + '_error').html('');
       });
@@ -576,6 +608,12 @@
             $('#phone').addClass('is-invalid');
             isValid = false;
          }
+         const dobVal = $('#dob').val();
+         if (dobVal && dobVal > maxDob) {
+            $('#dob_error').text('Date of birth cannot be a future date.');
+            $('#dob').addClass('is-invalid');
+            isValid = false;
+         }
 
          if (!isValid) return;
 
@@ -598,9 +636,9 @@
                }
             },
             error: function(xhr) {
-                btn.prop('disabled', false).text('Save Changes');
-                $('#nms-loader-overlay').removeClass('active');
-                formValidation.requestError(form, xhr, 'Error updating profile.');
+               btn.prop('disabled', false).text('Save Changes');
+               $('#nms-loader-overlay').removeClass('active');
+               formValidation.requestError(form, xhr, 'Error updating profile.');
             }
          });
       });
@@ -676,9 +714,9 @@
                }
             },
             error: function(xhr) {
-                btn.prop('disabled', false).text('Update Password');
-                $('#nms-loader-overlay').removeClass('active');
-                formValidation.requestError(form, xhr, 'Error updating password.');
+               btn.prop('disabled', false).text('Update Password');
+               $('#nms-loader-overlay').removeClass('active');
+               formValidation.requestError(form, xhr, 'Error updating password.');
             }
          });
       });

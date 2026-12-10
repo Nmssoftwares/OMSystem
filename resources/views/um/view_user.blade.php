@@ -14,6 +14,7 @@
       position: relative;
       width: 215px;
    }
+
    .um-nav-search i {
       position: absolute;
       left: 10px;
@@ -23,6 +24,7 @@
       font-size: 0.8rem;
       pointer-events: none;
    }
+
    .um-nav-search input {
       padding-left: 30px;
       padding-right: 10px;
@@ -33,6 +35,7 @@
       background: #f8fafc;
       transition: all 0.15s ease;
    }
+
    .um-nav-search input:focus {
       background: #ffffff;
       border-color: #1d3557;
@@ -52,6 +55,7 @@
       background: #ffffff;
       color: #334155;
    }
+
    .um-export-group .btn:hover {
       background: #f1f5f9;
       color: #0f172a;
@@ -71,6 +75,7 @@
       margin-bottom: 3px;
       display: block;
    }
+
    .um-mod-group {
       background: #f8fafc;
       border: 1px solid #e2e8f0;
@@ -78,6 +83,7 @@
       overflow: hidden;
       height: 100%;
    }
+
    .um-mod-group-head {
       background: #f1f5f9;
       padding: 6px 10px;
@@ -86,12 +92,14 @@
       font-weight: 700;
       color: #1e293b;
    }
+
    .um-mod-list {
       padding: 8px;
       display: flex;
       flex-direction: column;
       gap: 5px;
    }
+
    .um-mod-item {
       background: #ffffff;
       border: 1px solid #e2e8f0;
@@ -104,14 +112,17 @@
       transition: all 0.14s ease;
       margin-bottom: 0;
    }
+
    .um-mod-item:hover {
       border-color: #94a3b8;
       background: #f8fafc;
    }
+
    .um-mod-item.checked {
       border-color: #1d3557;
       background: #eff6ff;
    }
+
    .um-mod-name {
       font-size: 0.78rem;
       font-weight: 600;
@@ -123,32 +134,39 @@
       background: var(--bs-body-bg) !important;
       border-color: rgba(255, 255, 255, 0.14);
    }
+
    [data-theme="dark"] .um-nav-search input,
    [data-theme="dark"] .um-export-group .btn {
       background: rgba(255, 255, 255, 0.06);
       border-color: rgba(255, 255, 255, 0.16);
       color: #f1f5f9;
    }
+
    [data-theme="dark"] .um-field-label {
       color: #cbd5e1;
    }
+
    [data-theme="dark"] .um-mod-group {
       background: rgba(255, 255, 255, 0.03);
       border-color: rgba(255, 255, 255, 0.12);
    }
+
    [data-theme="dark"] .um-mod-group-head {
       background: rgba(255, 255, 255, 0.06);
       border-bottom-color: rgba(255, 255, 255, 0.12);
       color: #f8fafc;
    }
+
    [data-theme="dark"] .um-mod-item {
       background: rgba(255, 255, 255, 0.04);
       border-color: rgba(255, 255, 255, 0.12);
    }
+
    [data-theme="dark"] .um-mod-item.checked {
       background: rgba(59, 130, 246, 0.18);
       border-color: #3b82f6;
    }
+
    [data-theme="dark"] .um-mod-name {
       color: #f1f5f9;
    }
@@ -157,10 +175,10 @@
 
 @section('content')
 @php
-   $isAdminList = (int) ($role ?? 3) === 2;
-   $pageLabel = $isAdminList ? 'Admins' : 'Users';
-   $addLabel = $isAdminList ? 'Add Admin' : 'Add User';
-   $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
+$isAdminList = (int) ($role ?? 3) === 2;
+$pageLabel = $isAdminList ? 'Admins' : 'Users';
+$addLabel = $isAdminList ? 'Add Admin' : 'Add User';
+$pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 @endphp
 
 <section class="section">
@@ -177,23 +195,23 @@
 
                <div class="d-flex flex-wrap align-items-center gap-2">
                   <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
-                      <div class="view-page-search">
-                         <i class="bi bi-search" aria-hidden="true"></i>
-                         <input type="text" class="form-control" id="customTableSearch" placeholder="Search {{ strtolower($pageLabel) }}..." aria-label="Search {{ strtolower($pageLabel) }}">
-                      </div>
+                     <div class="view-page-search">
+                        <i class="bi bi-search" aria-hidden="true"></i>
+                        <input type="text" class="form-control" id="customTableSearch" placeholder="Search {{ strtolower($pageLabel) }}..." aria-label="Search {{ strtolower($pageLabel) }}">
+                     </div>
 
-                      <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
-                         <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                            <i class="bi bi-file-earmark-excel text-success"></i>
-                            <span class="d-none d-sm-inline">Excel</span>
-                         </button>
-                         <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                            <i class="bi bi-file-earmark-pdf text-danger"></i>
-                            <span class="d-none d-sm-inline">PDF</span>
-                         </button>
-                      </div>
+                     <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                        <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                           <i class="bi bi-file-earmark-excel text-success"></i>
+                           <span class="d-none d-sm-inline">Excel</span>
+                        </button>
+                        <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                           <i class="bi bi-file-earmark-pdf text-danger"></i>
+                           <span class="d-none d-sm-inline">PDF</span>
+                        </button>
+                     </div>
                   </div>
-                   <a href="{{ route('um.users.create', ['role' => $role ?? 3]) }}" class="btn view-page-action" title="{{ $addLabel }}" aria-label="{{ $addLabel }}"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>{{ $addLabel }}</a>
+                  <a href="{{ route('um.users.create', ['role' => $role ?? 3]) }}" class="btn view-page-action" title="{{ $addLabel }}" aria-label="{{ $addLabel }}"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>{{ $addLabel }}</a>
                </div>
             </div>
          </header>
@@ -353,20 +371,6 @@
       dataTable = $('#usersTable').DataTable({
          processing: true,
          serverSide: true,
-         language: {
-            emptyTable: `
-               <div class="py-4 text-center">
-                  <i class="bi bi-people text-muted d-block mb-2" style="font-size: 28px;"></i>
-                  <div class="fw-bold text-dark mb-1">No accounts found yet</div>
-                  <a href="${createUrl}" class="btn btn-sm px-3 mt-2 fw-semibold" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                     <i class="bi bi-plus-lg me-1"></i>${addLabel}
-                  </a>
-               </div>`,
-            zeroRecords: `
-               <div class="py-3 text-center text-muted">
-                  No matching accounts found.
-               </div>`
-         },
          ajax: {
             url: "{{ route('um.users.datatable') }}",
             data: {
@@ -387,13 +391,36 @@
                }
             }
          }],
-         columns: [
-            { data: 'user_details', name: 'first_name' },
-            { data: 'company_name', name: 'company_id', orderable: false, searchable: false },
-            { data: 'contact_info', name: 'phone' },
-            { data: 'daily_wage', name: 'current_wage' },
-            { data: 'status_badge', name: 'status', className: 'text-center' },
-            { data: 'action', name: 'action', orderable: false, searchable: false, className: 'text-center' }
+         columns: [{
+               data: 'user_details',
+               name: 'first_name'
+            },
+            {
+               data: 'company_name',
+               name: 'company_id',
+               orderable: false,
+               searchable: false
+            },
+            {
+               data: 'contact_info',
+               name: 'phone'
+            },
+            {
+               data: 'daily_wage',
+               name: 'current_wage'
+            },
+            {
+               data: 'status_badge',
+               name: 'status',
+               className: 'text-center'
+            },
+            {
+               data: 'action',
+               name: 'action',
+               orderable: false,
+               searchable: false,
+               className: 'text-center'
+            }
          ]
       });
 
@@ -529,7 +556,9 @@
          $.ajax({
             url: "{{ route('um.users.wage.logs.get') }}",
             type: 'GET',
-            data: { user_id: userId },
+            data: {
+               user_id: userId
+            },
             success: function(response) {
                if (response.status === 'success') {
                   let logs = response.logs;
@@ -575,7 +604,9 @@
          $.ajax({
             url: "{{ route('um.users.modules.get') }}",
             type: 'GET',
-            data: { user_id: userId },
+            data: {
+               user_id: userId
+            },
             success: function(response) {
                if (response.status === 'success') {
                   let html = '';

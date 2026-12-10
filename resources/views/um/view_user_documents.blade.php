@@ -14,6 +14,7 @@
         position: relative;
         width: 210px;
     }
+
     .um-nav-search i {
         position: absolute;
         left: 10px;
@@ -23,6 +24,7 @@
         font-size: 0.8rem;
         pointer-events: none;
     }
+
     .um-nav-search input {
         padding-left: 30px;
         padding-right: 10px;
@@ -33,6 +35,7 @@
         background: #f8fafc;
         transition: all 0.15s ease;
     }
+
     .um-nav-search input:focus {
         background: #ffffff;
         border-color: #1d3557;
@@ -52,6 +55,7 @@
         background: #ffffff;
         color: #334155;
     }
+
     .um-export-group .btn:hover {
         background: #f1f5f9;
         color: #0f172a;
@@ -71,6 +75,7 @@
         margin-bottom: 3px;
         display: block;
     }
+
     .um-doc-section-title {
         margin: 0 0 12px;
         padding-bottom: 8px;
@@ -81,6 +86,7 @@
         letter-spacing: 0.35px;
         text-transform: uppercase;
     }
+
     .um-doc-upload-field {
         height: 100%;
         padding: 10px 12px;
@@ -94,24 +100,29 @@
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
+
     [data-theme="dark"] .um-nav-search input,
     [data-theme="dark"] .um-export-group .btn {
         background: rgba(255, 255, 255, 0.06);
         border-color: rgba(255, 255, 255, 0.16);
         color: #f1f5f9;
     }
+
     [data-theme="dark"] .um-field-label {
         color: #cbd5e1;
     }
+
     [data-theme="dark"] .um-doc-upload-field .form-control {
         background-color: #1e293b;
         border-color: #475569;
         color: #f1f5f9;
     }
+
     [data-theme="dark"] .um-doc-section-title {
         border-bottom-color: rgba(255, 255, 255, 0.12);
         color: #cbd5e1;
     }
+
     [data-theme="dark"] .um-doc-upload-field {
         background: rgba(255, 255, 255, 0.03);
         border-color: rgba(255, 255, 255, 0.12);
@@ -200,11 +211,11 @@
                                 <select name="user_id" id="add_user_id" class="form-select" required>
                                     <option value="">Choose user...</option>
                                     @foreach($users as $user)
-                                        @php
-                                            $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
-                                            $phoneStr = $user->phone ? ' - ' . $user->phone : '';
-                                        @endphp
-                                        <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
+                                    @php
+                                    $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
+                                    $phoneStr = $user->phone ? ' - ' . $user->phone : '';
+                                    @endphp
+                                    <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
                                     @endforeach
                                 </select>
                                 <label for="add_user_id" class="form-label-joint">Select User*</label>
@@ -217,7 +228,7 @@
                                 <select name="document_type" id="add_document_type" class="form-select" required>
                                     <option value="">Choose document type...</option>
                                     @foreach($documentTypes as $key => $name)
-                                        <option value="{{ $key }}">{{ $name }}</option>
+                                    <option value="{{ $key }}">{{ $name }}</option>
                                     @endforeach
                                 </select>
                                 <label for="add_document_type" class="form-label-joint">Document Type*</label>
@@ -282,11 +293,11 @@
                                 <select name="user_id" id="edit_user_id" class="form-select" required>
                                     <option value="">Choose user...</option>
                                     @foreach($users as $user)
-                                        @php
-                                            $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
-                                            $phoneStr = $user->phone ? ' - ' . $user->phone : '';
-                                        @endphp
-                                        <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
+                                    @php
+                                    $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
+                                    $phoneStr = $user->phone ? ' - ' . $user->phone : '';
+                                    @endphp
+                                    <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
                                     @endforeach
                                 </select>
                                 <label for="edit_user_id" class="form-label-joint">Select User*</label>
@@ -299,7 +310,7 @@
                                 <select name="document_type" id="edit_document_type" class="form-select" required>
                                     <option value="">Choose document type...</option>
                                     @foreach($documentTypes as $key => $name)
-                                        <option value="{{ $key }}">{{ $name }}</option>
+                                    <option value="{{ $key }}">{{ $name }}</option>
                                     @endforeach
                                 </select>
                                 <label for="edit_document_type" class="form-label-joint">Document Type*</label>
@@ -371,20 +382,6 @@
         docsTable = $('#userDocumentsTable').DataTable({
             processing: true,
             serverSide: true,
-            language: {
-                emptyTable: `
-                    <div class="py-4 text-center">
-                        <i class="bi bi-file-earmark-x text-muted d-block mb-2" style="font-size: 28px;"></i>
-                        <div class="fw-bold text-dark mb-1">No documents uploaded yet</div>
-                        <button type="button" class="btn btn-sm px-3 mt-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#addDocModal" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                            <i class="bi bi-plus-lg me-1"></i>Upload Document
-                        </button>
-                    </div>`,
-                zeroRecords: `
-                    <div class="py-3 text-center text-muted">
-                        No matching documents found.
-                    </div>`
-            },
             ajax: {
                 url: "{{ route('um.user-documents.datatable') }}",
             },
@@ -402,14 +399,46 @@
                     }
                 }
             }],
-            columns: [
-                { data: 'user_info', name: 'user_id' },
-                { data: 'doc_type_name', name: 'document_type' },
-                { data: 'doc_number', name: 'document_number' },
-                { data: 'front_proof', name: 'document_front_path', className: 'text-center', orderable: false, searchable: false },
-                { data: 'back_proof', name: 'document_back_path', className: 'text-center', orderable: false, searchable: false },
-                { data: 'status_badge', name: 'is_verified', className: 'text-center', orderable: false, searchable: false },
-                { data: 'action', name: 'action', className: 'text-center', orderable: false, searchable: false }
+            columns: [{
+                    data: 'user_info',
+                    name: 'user_id'
+                },
+                {
+                    data: 'doc_type_name',
+                    name: 'document_type'
+                },
+                {
+                    data: 'doc_number',
+                    name: 'document_number'
+                },
+                {
+                    data: 'front_proof',
+                    name: 'document_front_path',
+                    className: 'text-center',
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    data: 'back_proof',
+                    name: 'document_back_path',
+                    className: 'text-center',
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    data: 'status_badge',
+                    name: 'is_verified',
+                    className: 'text-center',
+                    orderable: false,
+                    searchable: false
+                },
+                {
+                    data: 'action',
+                    name: 'action',
+                    className: 'text-center',
+                    orderable: false,
+                    searchable: false
+                }
             ]
         });
 
