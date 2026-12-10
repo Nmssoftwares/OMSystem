@@ -38,4 +38,5 @@ Route::prefix('project-payments')->name('project-payments.')->controller(Project
     Route::post('store', 'store')->name('store');
     Route::put('update/{id}', 'update')->name('update');
     Route::delete('delete/{id}', 'destroy')->name('destroy');
+    Route::get('export/pdf', 'exportPdf')->name('export.pdf');
 });

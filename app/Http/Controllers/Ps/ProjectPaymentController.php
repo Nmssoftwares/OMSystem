@@ -13,6 +13,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
+use App\Models\Company;
+use Barryvdh\DomPDF\Facade\Pdf;
 
 class ProjectPaymentController extends Controller
 {
@@ -383,5 +385,43 @@ class ProjectPaymentController extends Controller
                 'message' => 'Failed to delete payment: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Export Project Payments / Receipts to PDF
+     */
+    public function exportPdf(Request $request)
+    {
+        $companyId = auth()->user()->company_id;
+        $projectId = $request->integer('project_id') ?: null;
+
+        $query = ProjectPayment::with(['project', 'companyAccount', 'receivedBy'])
+            ->where('company_id', $companyId)
+            ->orderByDesc('payment_date')
+            ->orderByDesc('id');
+
+        $selectedProject = null;
+        if ($projectId) {
+            $selectedProject = Project::where('company_id', $companyId)->find($projectId);
+            if ($selectedProject) {
+                $query->where('project_id', $selectedProject->id);
+            }
+        }
+
+        $payments = $query->get();
+        $totalAmount = (float) $payments->sum('amount');
+        $company = Company::find($companyId);
+
+        $data = [
+            'payments'        => $payments,
+            'totalAmount'     => $totalAmount,
+            'selectedProject' => $selectedProject,
+            'company_name'    => $company ? $company->company_name : 'OMSystem Portal',
+            'company_logo'    => $company ? $company->company_logo : 'assets/img/main-logo.png',
+        ];
+
+        $pdf = Pdf::loadView('ps.pdf.project_payments', $data);
+        $fileSuffix = $selectedProject ? ('_Project_' . $selectedProject->id) : '';
+        return $pdf->download('Project_Payments' . $fileSuffix . '_' . date('Ymd_His') . '.pdf');
     }
 }

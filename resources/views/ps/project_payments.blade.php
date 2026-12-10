@@ -77,12 +77,16 @@
                                     <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">Excel</span>
                                 </button>
+                                <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                    <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                                    <span class="d-none d-sm-inline">PDF</span>
+                                </button>
                             </div>
                         </div>
 
-                        <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1"></i>Projects
-                        </a>
+                        <button type="button" class="btn view-page-action" id="openAddPaymentModalBtn" data-bs-toggle="modal" data-bs-target="#addPaymentModal" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Receive Payment
+                        </button>
                     </div>
                 </div>
             </header>
@@ -103,17 +107,42 @@
                 </div>
             </div>
 
-            <!-- Record Payment Card -->
-            <div class="card-soft p-4 shadow-sm mb-3">
-                <form id="addPaymentForm" novalidate>
-                    @csrf
+            <!-- Receipts DataTable Card -->
+            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle w-100 mb-0" id="projectPaymentsTable">
+                        <thead>
+                            <tr>
+                                <th>Receipt / Ref</th>
+                                <th>Project / Site</th>
+                                <th>Date / Stage</th>
+                                <th>Mode &amp; Account</th>
+                                <th>Amount (₹)</th>
+                                <th class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
 
-                    <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center" style="font-size: 15px;">
-                        <span><i class="bi bi-plus-circle-fill text-primary me-1"></i>Receive Payment Against Project</span>
-                    </div>
-
+<!-- Add Payment Modal -->
+<div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form id="addPaymentForm" novalidate>
+                @csrf
+                <div class="modal-header">
+                    <h6 class="modal-title" id="addPaymentModalTitle">
+                        <i class="bi bi-plus-circle-fill me-1 text-primary"></i>Receive Payment Against Project
+                    </h6>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
                     <div class="row g-3">
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="project_id" class="ps-field-label">Project / Site <span class="text-danger">*</span></label>
                             <select name="project_id" id="project_id" class="form-select" required>
                                 <option value="">Select Project / Site</option>
@@ -130,7 +159,7 @@
                             <small class="text-danger error d-block mt-1" id="project_id_error"></small>
                         </div>
 
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <label for="payment_date" class="ps-field-label">Payment Date <span class="text-danger">*</span></label>
                             <input type="date" class="form-control no-type-date" id="payment_date" name="payment_date" value="{{ date('Y-m-d') }}" required>
                             <small class="text-danger error d-block mt-1" id="payment_date_error"></small>
@@ -142,7 +171,7 @@
                             <small class="text-danger error d-block mt-1" id="amount_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="payment_mode" class="ps-field-label">Payment Mode <span class="text-danger">*</span></label>
                             <select name="payment_mode" id="payment_mode" class="form-select" required>
                                 <option value="Bank Transfer" selected>Bank Transfer (NEFT/RTGS/IMPS)</option>
@@ -154,7 +183,7 @@
                             <small class="text-danger error d-block mt-1" id="payment_mode_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="company_account_id" class="ps-field-label">Deposit To Company Account</label>
                             <select name="company_account_id" id="company_account_id" class="form-select">
                                 <option value="">Select Account (Optional)</option>
@@ -167,7 +196,7 @@
                             <small class="text-danger error d-block mt-1" id="company_account_id_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="payment_type" class="ps-field-label">Payment Stage / Type</label>
                             <select name="payment_type" id="payment_type" class="form-select">
                                 <option value="">Select Stage (Optional)</option>
@@ -180,19 +209,19 @@
                             <small class="text-danger error d-block mt-1" id="payment_type_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="reference_no" class="ps-field-label">UTR / Cheque / Ref No.</label>
                             <input type="text" class="form-control" id="reference_no" name="reference_no" placeholder="e.g. UTR123456 or Chq #">
                             <small class="text-danger error d-block mt-1" id="reference_no_error"></small>
                         </div>
 
-                        <div class="col-md-3">
+                        <div class="col-md-4">
                             <label for="receipt_no" class="ps-field-label">Receipt No. (Auto if blank)</label>
                             <input type="text" class="form-control text-uppercase" id="receipt_no" name="receipt_no" placeholder="e.g. RCP-001">
                             <small class="text-danger error d-block mt-1" id="receipt_no_error"></small>
                         </div>
 
-                        <div class="col-md-9">
+                        <div class="col-md-12">
                             <label for="remarks" class="ps-field-label">Remarks / Bill Details</label>
                             <input type="text" class="form-control" id="remarks" name="remarks" placeholder="e.g. 1st slab completion or RA-1 bill payment">
                             <small class="text-danger error d-block mt-1" id="remarks_error"></small>
@@ -220,36 +249,17 @@
                             </div>
                         </div>
                     </div>
-
-                    <div class="d-flex justify-content-end align-items-center gap-2 mt-3 pt-3 border-top">
-                        <button type="reset" class="btn btn-outline-secondary px-4" id="resetPaymentBtn">Reset</button>
-                        <button type="submit" class="btn px-4" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">
-                            <i class="bi bi-check-circle me-1"></i>Save Receipt
-                        </button>
-                    </div>
-                </form>
-            </div>
-
-            <!-- Receipts DataTable Card -->
-            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle w-100 mb-0" id="projectPaymentsTable">
-                        <thead>
-                            <tr>
-                                <th>Receipt / Ref</th>
-                                <th>Project / Site</th>
-                                <th>Date / Stage</th>
-                                <th>Mode &amp; Account</th>
-                                <th>Amount (₹)</th>
-                                <th class="text-center">Action</th>
-                            </tr>
-                        </thead>
-                    </table>
                 </div>
-            </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">
+                        <i class="bi bi-check-circle me-1"></i>Save Receipt
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
-</section>
+</div>
 
 <!-- Edit Payment Modal -->
 <div class="modal fade" id="editPaymentModal" tabindex="-1" aria-labelledby="editPaymentModalTitle" aria-hidden="true">
@@ -366,10 +376,13 @@ $metaPayload = isset($projectsMeta)
 : collect($projects ?? [])->keyBy('id');
 @endphp
 
-<div id="projectsMetaHolder" data-meta="{{ json_encode($metaPayload) }}" class="d-none"></div>
+<div id="projectsMetaHolder" data-meta="{{ json_encode($metaPayload) }}" data-selected-project="{{ (int) ($selectedProjectId ?? 0) }}" data-pdf-url="{{ route('ps.project-payments.export.pdf') }}" class="d-none"></div>
 
 <script>
-    const projectsMetaMap = JSON.parse(document.getElementById('projectsMetaHolder').dataset.meta || '{}');
+    const metaHolderEl = document.getElementById('projectsMetaHolder');
+    const projectsMetaMap = JSON.parse((metaHolderEl && metaHolderEl.dataset.meta) ? metaHolderEl.dataset.meta : '{}');
+    const preselectedProjectId = Number((metaHolderEl && metaHolderEl.dataset.selectedProject) ? metaHolderEl.dataset.selectedProject : 0);
+    const basePdfUrl = (metaHolderEl && metaHolderEl.dataset.pdfUrl) ? metaHolderEl.dataset.pdfUrl : '';
     let paymentsTable;
 
     function formatRupee(val) {
@@ -397,6 +410,12 @@ $metaPayload = isset($projectsMeta)
 
     $(document).ready(function() {
         renderSelectedProjectSummary();
+
+        if (preselectedProjectId > 0) {
+            $('#project_id').val(String(preselectedProjectId));
+            renderSelectedProjectSummary();
+            $('#addPaymentModal').modal('show');
+        }
 
         $('#project_id').on('change', function() {
             renderSelectedProjectSummary();
@@ -461,6 +480,9 @@ $metaPayload = isset($projectsMeta)
         if (window.OmsTableUI) {
             OmsTableUI.bindSearch(paymentsTable);
             OmsTableUI.bindExcel(paymentsTable);
+            if (typeof OmsTableUI.bindPdf === 'function' && basePdfUrl) {
+                OmsTableUI.bindPdf(basePdfUrl);
+            }
         } else {
             let searchTimer;
             $('#customTableSearch').on('keyup input', function() {
@@ -472,6 +494,13 @@ $metaPayload = isset($projectsMeta)
                 paymentsTable.button('.buttons-excel').trigger();
             });
         }
+
+        $('#customPdfBtn').on('click', function() {
+            if (!basePdfUrl) return;
+            const pid = $('#project_id').val();
+            const url = pid ? (basePdfUrl + '?project_id=' + encodeURIComponent(pid)) : basePdfUrl;
+            window.location.href = url;
+        });
 
         // Store Payment
         $('#addPaymentForm').on('submit', function(e) {
@@ -492,6 +521,7 @@ $metaPayload = isset($projectsMeta)
                 success: function(response) {
                     btn.prop('disabled', false).html('<i class="bi bi-check-circle me-1"></i>Save Receipt');
                     if (response.status === 'success') {
+                        $('#addPaymentModal').modal('hide');
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
                             if (response.warning) {
