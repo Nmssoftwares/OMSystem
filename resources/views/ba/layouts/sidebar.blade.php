@@ -1,6 +1,3 @@
-@if ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN)
-@include('admin.layouts.sidebar')
-@else
 <aside id="sidebar" class="sidebar">
     <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
         <li class="nav-item">
@@ -12,7 +9,7 @@
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('ba.dashboard') ? '' : 'collapsed' }}" href="{{ route('ba.dashboard') }}">
                 <i class="bi bi-speedometer2"></i>
-                <span>Dashboard</span>
+                <span>Overview</span>
             </a>
         </li>
         <li class="nav-item">
@@ -36,4 +33,3 @@
     </ul>
     @include('shared.theme_toggle')
 </aside>
-@endif
