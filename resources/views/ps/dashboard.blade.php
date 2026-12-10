@@ -21,6 +21,7 @@
 
    .ps-dashboard-card-header {
       padding: 1rem clamp(1rem, 2vw, 1.5rem);
+      border-bottom: 1px solid var(--bs-border-color-translucent);
    }
 
    .ps-dashboard-header .view-page-title {
@@ -84,7 +85,7 @@
    .ps-dashboard-metric dd {
       margin: 0;
       color: var(--bs-emphasis-color);
-      font-size: 1.625rem;
+      font-size: 1.45rem;
       font-weight: 700;
       line-height: 1.2;
       font-variant-numeric: tabular-nums;
@@ -106,10 +107,6 @@
       .ps-dashboard-charts {
          grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
       }
-   }
-
-   .ps-dashboard-card-header {
-      border-bottom: 1px solid var(--bs-border-color-translucent);
    }
 
    .ps-dashboard-card-body {
@@ -215,7 +212,7 @@
 
    .ps-summary-strip {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
       gap: 0.75rem;
       margin-top: 1.25rem;
       padding-top: 1rem;
@@ -241,6 +238,9 @@ $active = (int) ($activeProjects ?? 0);
 $inactive = (int) ($inactiveProjects ?? 0);
 $ongoing = (int) ($ongoingProjects ?? 0);
 $scheduled = (int) ($scheduledProjects ?? 0);
+$totalBudget = (float) ($totalContractValue ?? 0);
+$activeBudget = (float) ($activeContractValue ?? 0);
+$assignedIncharges = (int) ($assignedInchargesCount ?? 0);
 $activeRate = $total > 0 ? round(($active / $total) * 100) : 0;
 
 $circumference = 339.29;
@@ -284,17 +284,17 @@ $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
          </dl>
       </div>
       <div class="ps-dashboard-metric">
-         <span class="ps-dashboard-metric-icon bg-secondary-subtle text-secondary-emphasis" aria-hidden="true"><i class="bi bi-check2-circle"></i></span>
+         <span class="ps-dashboard-metric-icon bg-warning-subtle text-warning-emphasis" aria-hidden="true"><i class="bi bi-currency-rupee"></i></span>
          <dl class="mb-0">
-            <dt>Completed / Inactive</dt>
-            <dd>{{ $inactive }}</dd>
+            <dt>Active Budget (₹)</dt>
+            <dd>₹{{ number_format($activeBudget, 0) }}</dd>
          </dl>
       </div>
       <div class="ps-dashboard-metric">
-         <span class="ps-dashboard-metric-icon bg-info-subtle text-info-emphasis" aria-hidden="true"><i class="bi bi-activity"></i></span>
+         <span class="ps-dashboard-metric-icon bg-info-subtle text-info-emphasis" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
          <dl class="mb-0">
-            <dt>Active Rate</dt>
-            <dd>{{ $activeRate }}%</dd>
+            <dt>Site Incharges (Active)</dt>
+            <dd>{{ $assignedIncharges }} / {{ $active }}</dd>
          </dl>
       </div>
    </section>
@@ -377,6 +377,10 @@ $barColors = ['#2c6f9b', '#16a34a', '#d97706', '#6366f1', '#0891b2', '#64748b'];
             @endif
 
             <div class="ps-summary-strip">
+               <div class="ps-mini-stat">
+                  <span class="small text-body-secondary fw-semibold">Total Contract Value</span>
+                  <span class="fw-bold">₹{{ number_format($totalBudget, 0) }}</span>
+               </div>
                <div class="ps-mini-stat">
                   <span class="small text-body-secondary fw-semibold">Scheduled End Date</span>
                   <span class="fw-bold">{{ $scheduled }}</span>

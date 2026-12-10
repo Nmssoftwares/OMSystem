@@ -94,6 +94,32 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
+                                <select name="site_incharge_id" id="site_incharge_id" class="form-select">
+                                    <option value="">Select Site Incharge (UM)</option>
+                                    @foreach($siteIncharges ?? [] as $user)
+                                    @php
+                                    $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? ''));
+                                    $displayName = $fullName !== '' ? $fullName : ($user->name ?? ('User #' . $user->id));
+                                    $phoneText = !empty($user->phone) ? ' (' . $user->phone . ')' : '';
+                                    @endphp
+                                    <option value="{{ $user->id }}" @selected($project->site_incharge_id == $user->id)>{{ $displayName . $phoneText }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="site_incharge_id">Site Incharge</label>
+                            </div>
+                            <small class="text-danger error ps-err-msg d-block mt-1" id="site_incharge_id_error"></small>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="input-floating-wrap">
+                                <input type="number" step="0.01" min="0" class="form-control" id="contract_value" name="contract_value" placeholder=" " value="{{ $project->contract_value }}">
+                                <label class="form-label-joint" for="contract_value">Estimated Contract Value (₹)</label>
+                            </div>
+                            <small class="text-danger error ps-err-msg d-block mt-1" id="contract_value_error"></small>
+                        </div>
+
+                        <div class="col-md-4">
+                            <div class="input-floating-wrap">
                                 <select name="status" id="status" class="form-select" required>
                                     <option value="1" @selected($project->status == 1)>Active</option>
                                     <option value="0" @selected($project->status == 0)>Inactive / On Hold</option>
@@ -135,7 +161,7 @@
                             <small class="text-danger error ps-err-msg d-block mt-1" id="end_date_error"></small>
                         </div>
 
-                        <div class="col-12">
+                        <div class="col-md-8">
                             <div class="input-floating-wrap">
                                 <textarea class="form-control" id="project_address" name="project_address" rows="2" placeholder=" ">{{ $project->project_address }}</textarea>
                                 <label class="form-label-joint" for="project_address">Site Address</label>
@@ -198,6 +224,13 @@
             if (!$('#project_name').val().trim()) {
                 $('#project_name_error').text('Project name is required.');
                 $('#project_name').addClass('is-invalid');
+                isValid = false;
+            }
+
+            const contractVal = $('#contract_value').val();
+            if (contractVal !== '' && (isNaN(Number(contractVal)) || Number(contractVal) < 0)) {
+                $('#contract_value_error').text('Contract value must be a valid non-negative amount.');
+                $('#contract_value').addClass('is-invalid');
                 isValid = false;
             }
 

@@ -47,6 +47,8 @@
                                 <th>Project Name</th>
                                 <th>Owner Name</th>
                                 <th>Project Type</th>
+                                <th>Site Incharge</th>
+                                <th>Contract Value (₹)</th>
                                 <th>Address</th>
                                 <th>Timeline</th>
                                 <th class="text-center">Status</th>
@@ -91,20 +93,6 @@
         projectsTable = $('#projectsTable').DataTable({
             processing: true,
             serverSide: true,
-            language: {
-                emptyTable: `
-                    <div class="py-4 text-center">
-                        <i class="bi bi-building text-muted d-block mb-2" style="font-size: 28px;"></i>
-                        <div class="fw-bold text-dark mb-1">No projects or sites added yet</div>
-                        <a href="{{ route('ps.projects.create') }}" class="btn btn-sm px-3 mt-2 fw-semibold" style="background-color: #1d3557; color: #fff; border-radius: 8px;">
-                            <i class="bi bi-plus-lg me-1"></i>Add Project
-                        </a>
-                    </div>`,
-                zeroRecords: `
-                    <div class="py-3 text-center text-muted">
-                        No matching projects found.
-                    </div>`
-            },
             ajax: {
                 url: "{{ route('ps.projects.datatable') }}",
             },
@@ -114,7 +102,7 @@
                 text: 'Excel',
                 className: 'buttons-excel dt-button',
                 exportOptions: {
-                    columns: [0, 1, 2, 3, 4],
+                    columns: [0, 1, 2, 3, 4, 5, 6],
                     format: {
                         body: function(data) {
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -133,6 +121,14 @@
                 {
                     data: 'project_type_col',
                     name: 'project_type'
+                },
+                {
+                    data: 'site_incharge_col',
+                    name: 'site_incharge_id'
+                },
+                {
+                    data: 'contract_value_col',
+                    name: 'contract_value'
                 },
                 {
                     data: 'address_col',

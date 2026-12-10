@@ -19,6 +19,16 @@ class DashboardController extends Controller
         $data['activeProjects'] = Project::where('company_id', $companyId)->where('status', 1)->count();
         $data['inactiveProjects'] = Project::where('company_id', $companyId)->where('status', 0)->count();
 
+        // Contract value & site incharge coverage
+        $data['totalContractValue'] = (float) Project::where('company_id', $companyId)->sum('contract_value');
+        $data['activeContractValue'] = (float) Project::where('company_id', $companyId)
+            ->where('status', 1)
+            ->sum('contract_value');
+        $data['assignedInchargesCount'] = Project::where('company_id', $companyId)
+            ->where('status', 1)
+            ->whereNotNull('site_incharge_id')
+            ->count();
+
         // Ongoing vs scheduled end-date breakdown
         $data['ongoingProjects'] = Project::where('company_id', $companyId)
             ->where('status', 1)

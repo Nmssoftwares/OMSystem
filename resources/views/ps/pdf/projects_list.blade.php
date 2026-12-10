@@ -34,7 +34,7 @@
     table.ps-pdf-table td {
         padding: 5px 6px;
         border: 1px solid #cbd5e1;
-        font-size: 9px;
+        font-size: 8.5px;
         line-height: 1.3;
         vertical-align: top;
         overflow-wrap: break-word;
@@ -44,8 +44,8 @@
     table.ps-pdf-table th {
         background-color: #1d3557;
         color: #ffffff;
-        font-size: 8px;
-        letter-spacing: 0.25px;
+        font-size: 7.5px;
+        letter-spacing: 0.2px;
         text-transform: uppercase;
     }
 
@@ -55,7 +55,7 @@
 
     .ps-pdf-muted {
         color: #64748b;
-        font-size: 8px;
+        font-size: 7.5px;
     }
 
     .ps-pdf-active {
@@ -80,16 +80,26 @@
 <table class="report-table ps-pdf-table">
     <thead>
         <tr>
-            <th width="5%">#</th>
-            <th width="29%">Project Name</th>
-            <th width="19%">Owner Name</th>
-            <th width="14%">Type</th>
-            <th width="18%">Timeline</th>
-            <th width="15%" style="text-align: center;">Status</th>
+            <th width="4%">#</th>
+            <th width="22%">Project &amp; Site</th>
+            <th width="16%">Owner</th>
+            <th width="12%">Type</th>
+            <th width="15%">Site Incharge</th>
+            <th width="11%" style="text-align: right;">Budget (₹)</th>
+            <th width="11%">Timeline</th>
+            <th width="9%" style="text-align: center;">Status</th>
         </tr>
     </thead>
     <tbody>
         @forelse($projects as $index => $project)
+        @php
+        $incharge = $project->siteIncharge;
+        $inchargeName = 'NA';
+        if ($incharge) {
+        $fullName = trim(($incharge->first_name ?? '') . ' ' . ($incharge->last_name ?? ''));
+        $inchargeName = $fullName !== '' ? $fullName : ($incharge->name ?? ('User #' . $incharge->id));
+        }
+        @endphp
         <tr>
             <td>{{ $index + 1 }}</td>
             <td>
@@ -107,7 +117,20 @@
                 <br><span class="ps-pdf-muted">Label: {{ $project->owner_label }}</span>
                 @endif
             </td>
-            <td>{{ $project->project_type ?? 'NA' }}</td>
+            <td>{{ $project->projectType->type_name ?? 'NA' }}</td>
+            <td>
+                {{ $inchargeName }}
+                @if($incharge && !empty($incharge->phone))
+                <br><span class="ps-pdf-muted">{{ $incharge->phone }}</span>
+                @endif
+            </td>
+            <td style="text-align: right;">
+                @if($project->contract_value !== null && $project->contract_value !== '')
+                ₹{{ number_format((float) $project->contract_value, 2) }}
+                @else
+                <span class="ps-pdf-muted">-</span>
+                @endif
+            </td>
             <td>
                 <span class="ps-pdf-muted">
                     {{ $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('d-m-Y') : '-' }}
@@ -125,7 +148,7 @@
         </tr>
         @empty
         <tr>
-            <td colspan="6" class="ps-pdf-empty">No projects found.</td>
+            <td colspan="8" class="ps-pdf-empty">No projects found.</td>
         </tr>
         @endforelse
     </tbody>
