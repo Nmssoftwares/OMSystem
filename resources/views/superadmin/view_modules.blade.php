@@ -5,27 +5,27 @@
    <div class="row">
       <div class="col-lg-12">
          <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-             <h1 class="view-page-title mb-0"><i class="bi bi-grid text-primary me-1" aria-hidden="true"></i>Modules</h1>
-             <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                 <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
-                     <div class="card-edge-filter-wrap">
-                        <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
-                           <i class="bi bi-funnel-fill fs-5"></i>
-                        </button>
-                        <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                           <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
-                           <select class="form-select" id="groupFilter">
-                              <option value="">All Groups</option>
-                              @if(isset($groups) && count($groups) > 0)
-                              @foreach($groups as $grp)
-                              <option value="{{ $grp }}">{{ $grp }}</option>
-                              @endforeach
-                              @endif
-                           </select>
-                        </div>
+            <h1 class="view-page-title mb-0"><i class="bi bi-grid text-primary me-1" aria-hidden="true"></i>Modules</h1>
+            <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+               <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2" data-table-toolbar="mounted">
+                  <div class="card-edge-filter-wrap">
+                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
+                        <i class="bi bi-funnel-fill fs-5"></i>
+                     </button>
+                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
+                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
+                        <select class="form-select" id="groupFilter">
+                           <option value="">All Groups</option>
+                           @if(isset($groups) && count($groups) > 0)
+                           @foreach($groups as $grp)
+                           <option value="{{ $grp }}">{{ $grp }}</option>
+                           @endforeach
+                           @endif
+                        </select>
                      </div>
-                 </div>
-             </div>
+                  </div>
+               </div>
+            </div>
          </header>
          <div class="card-soft datatable-card shadow-sm position-relative">
 
@@ -65,13 +65,10 @@
             }
          },
          dom: 'Bfrtip',
-         initComplete: function () {
-            const table = this.api();
-            const search = $(table.table().container()).find('.dataTables_filter');
-            const exports = table.buttons().container();
-            exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-            exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-            $('#viewPageActions .view-page-tools').prepend(search, exports);
+         initComplete: function() {
+            if (window.OmsTableUI) {
+               OmsTableUI.mountToolbar(this.api());
+            }
          },
          buttons: [{
             extend: 'excel',
@@ -88,15 +85,7 @@
          }, {
             extend: 'pdf',
             text: 'PDF',
-            className: 'buttons-pdf dt-button',
-            action: function(e, dt, node, config) {
-               let groupName = $('#groupFilter').val();
-               let url = "{{ route('superadmin.modules.export.pdf') }}";
-               if (groupName) {
-                  url += "?group_name=" + encodeURIComponent(groupName);
-               }
-               window.location.href = url;
-            }
+            className: 'buttons-pdf dt-button'
          }],
          columnDefs: [{
             targets: [1, 4, 5],
@@ -131,26 +120,16 @@
          ]
       });
 
-      // --- Custom JavaScript Toggle Handler for Edge Filter ---
-      $('#customFilterToggleBtn').on('click', function(e) {
-         e.stopPropagation();
-         $('#customFilterMenu').toggleClass('show');
-      });
+      if (window.OmsTableUI) {
+         OmsTableUI.bindPdf("{{ route('superadmin.modules.export.pdf') }}", {
+            group_name: '#groupFilter'
+         }, '.buttons-pdf');
 
-      // Keep the filter open when the user clicks inside it.
-      $('#customFilterMenu').on('click', function(e) {
-         e.stopPropagation();
-      });
-
-      // Close the filter when the user clicks outside it.
-      $(document).on('click', function() {
-         $('#customFilterMenu').removeClass('show');
-      });
-
-      // Reload Table when Group Filter changes
-      $('#groupFilter').on('change', function() {
-         dataTable.ajax.reload();
-      });
+         OmsTableUI.bindEdgeFilter({
+            changeSelectors: '#groupFilter',
+            onChange: () => dataTable.ajax.reload()
+         });
+      }
 
       $(document).on('change', '.status-toggle', function() {
          const toggle = $(this);

@@ -1,6 +1,14 @@
 @extends('ba.layouts.app')
 
 @section('content')
+<style>
+    /* Hide default DataTables top controls so Excel/PDF never flash above table on refresh */
+    #transactionsTable_wrapper .dt-buttons,
+    #transactionsTable_wrapper .dataTables_filter {
+        display: none !important;
+    }
+</style>
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
@@ -43,6 +51,22 @@
                                     </select>
                                 </div>
                             </div>
+                        </div>
+
+                        <div class="view-page-search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search transactions..." aria-label="Search transactions">
+                        </div>
+
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">Excel</span>
+                            </button>
+                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">PDF</span>
+                            </button>
                         </div>
                     </div>
                     <button type="button" class="btn view-page-action" id="openAddTransactionModalBtn" title="Record Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Record Transaction</button>
@@ -209,35 +233,19 @@
                 }
             },
             dom: 'Bfrtip',
-            initComplete: function() {
-                const table = this.api();
-                const search = $(table.table().container()).find('.dataTables_filter');
-                const exports = table.buttons().container();
-                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-                $('#viewPageActions .view-page-tools').prepend(search, exports);
-            },
             buttons: [{
-                    extend: 'excel',
-                    text: 'Excel',
-                    className: 'buttons-excel dt-button',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4, 5, 6],
-                        format: {
-                            body: function(data, row, column, node) {
-                                return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
-                            }
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3, 4, 5, 6],
+                    format: {
+                        body: function(data, row, column, node) {
+                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
-                },
-                {
-                    text: 'PDF',
-                    className: 'buttons-pdf dt-button',
-                    action: function(e, dt, node, config) {
-                        window.location.href = buildPdfExportUrl();
-                    }
                 }
-            ],
+            }],
             columns: [{
                     data: 'date_formatted',
                     name: 'transaction_date'
@@ -275,6 +283,23 @@
                     className: 'text-center'
                 }
             ]
+        });
+
+        let searchTimer;
+        $('#customTableSearch').on('keyup input', function() {
+            const val = $(this).val();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                transactionsTable.search(val).draw();
+            }, 250);
+        });
+
+        $('#customExcelBtn').on('click', function() {
+            transactionsTable.button('.buttons-excel').trigger();
+        });
+
+        $('#customPdfBtn').on('click', function() {
+            window.location.href = buildPdfExportUrl();
         });
 
         // Edge Filter Dropdown Toggle

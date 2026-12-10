@@ -941,6 +941,12 @@ html[data-theme="dark"] .erp-module-tile:hover .erp-icon-wrapper {
     transition: all 0.2s ease;
 }
 
+/* Hide default DT controls when custom header toolbar is used */
+[data-table-toolbar="custom"] .dt-buttons,
+[data-table-toolbar="custom"] .dataTables_filter {
+    display: none !important;
+}
+
 /* ==========================================================================
 6. Universal Table Action Buttons
    ========================================================================== */
@@ -1351,12 +1357,14 @@ html[data-theme="dark"] .view-page-search .form-control:focus {
 }
 
 /* Prevent Excel/PDF/search controls from flashing before DataTables mounts them */
-.view-page-tools[data-am-table-toolbar]:not([data-am-controls-mounted="1"]) {
+.view-page-tools[data-am-table-toolbar]:not([data-am-controls-mounted="1"]),
+.view-page-tools[data-table-toolbar="mounted"]:not([data-controls-mounted="1"]) {
     visibility: hidden;
     opacity: 0;
 }
 
-.view-page-tools[data-am-table-toolbar][data-am-controls-mounted="1"] {
+.view-page-tools[data-am-table-toolbar][data-am-controls-mounted="1"],
+.view-page-tools[data-table-toolbar="mounted"][data-controls-mounted="1"] {
     visibility: visible;
     opacity: 1;
     transition: opacity .15s ease;

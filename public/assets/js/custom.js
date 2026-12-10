@@ -10,7 +10,7 @@ if ($.fn.dataTable) {
         const label = search.children('label');
         const input = label.children('input[type="search"]');
 
-        if (!input.length) {
+        if (!input.length || label.hasClass('view-page-search')) {
             return;
         }
 
@@ -22,6 +22,92 @@ if ($.fn.dataTable) {
         }
     });
 }
+
+window.OmsTableUI = {
+    mountToolbar(api, toolsSelector = '#viewPageActions .view-page-tools') {
+        const $tools = $(toolsSelector);
+        if (!api || !$tools.length) return;
+
+        const search = $(api.table().container()).find('.dataTables_filter');
+        const exports = api.buttons().container();
+
+        exports.find('.buttons-excel').each(function () {
+            if (!$(this).find('.bi-file-earmark-excel').length) {
+                $(this).prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
+            }
+        });
+
+        exports.find('.buttons-pdf').each(function () {
+            if (!$(this).find('.bi-file-earmark-pdf').length) {
+                $(this).prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
+            }
+        });
+
+        $tools.prepend(search, exports).attr('data-controls-mounted', '1');
+    },
+
+    bindSearch(table, inputSelector = '#customTableSearch', delay = 250) {
+        const $input = $(inputSelector);
+        if (!$input.length || !table) return;
+
+        let timer = null;
+        $input.on('keyup input', function () {
+            const val = $(this).val();
+            clearTimeout(timer);
+            timer = setTimeout(() => {
+                table.search(val).draw();
+            }, delay);
+        });
+    },
+
+    bindExcel(table, buttonSelector = '#customExcelBtn', buttonClass = '.buttons-excel') {
+        $(document).on('click', buttonSelector, function () {
+            if (table) {
+                table.button(buttonClass).trigger();
+            }
+        });
+    },
+
+    bindPdf(baseUrl, filterMap = {}, buttonSelector = '#customPdfBtn') {
+        $(document).on('click', buttonSelector, function () {
+            const params = new URLSearchParams();
+            Object.entries(filterMap).forEach(([paramKey, selector]) => {
+                const val = $(selector).val();
+                if (val !== undefined && val !== null && String(val) !== '') {
+                    params.set(paramKey, val);
+                }
+            });
+            const query = params.toString();
+            window.location.href = query ? `${baseUrl}?${query}` : baseUrl;
+        });
+    },
+
+    bindEdgeFilter(options = {}) {
+        const toggleSelector = options.toggleSelector || '#customFilterToggleBtn';
+        const menuSelector = options.menuSelector || '#customFilterMenu';
+        const changeSelectors = options.changeSelectors || '';
+        const onChangeCallback = options.onChange || null;
+
+        $(document).on('click', toggleSelector, function (e) {
+            e.stopPropagation();
+            $(menuSelector).toggleClass('show');
+        });
+
+        $(document).on('click', menuSelector, function (e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('click', function () {
+            $(menuSelector).removeClass('show');
+        });
+
+        if (changeSelectors && typeof onChangeCallback === 'function') {
+            $(document).on('change', changeSelectors, function () {
+                onChangeCallback();
+            });
+        }
+    }
+};
 
 // Global Custom Alert Function for OMSystem Enterprise
 function showAlert(type, message) {
@@ -57,7 +143,7 @@ function applyOmsTheme(theme) {
 
     try {
         localStorage.setItem('omsystem-theme', selectedTheme);
-    } catch (error) {}
+    } catch (error) { }
 
     const toggle = document.getElementById('sidebarThemeToggle');
     if (toggle) {

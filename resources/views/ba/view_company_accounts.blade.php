@@ -1,13 +1,37 @@
 @extends('ba.layouts.app')
 
 @section('content')
+<style>
+    /* Hide default DataTables top controls so Excel/PDF never flash above table on refresh */
+    #bankAccountsTable_wrapper .dt-buttons,
+    #bankAccountsTable_wrapper .dataTables_filter {
+        display: none !important;
+    }
+</style>
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h1 class="view-page-title mb-0"><i class="bi bi-bank text-primary me-1" aria-hidden="true"></i>Bank Accounts</h1>
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2"></div>
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                        <div class="view-page-search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search bank or account..." aria-label="Search bank accounts">
+                        </div>
+
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">Excel</span>
+                            </button>
+                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">PDF</span>
+                            </button>
+                        </div>
+                    </div>
                     <button type="button" class="btn view-page-action" id="openAddAccountModalBtn" title="Add New Bank Account"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add New Bank Account</button>
                 </div>
             </header>
@@ -163,35 +187,19 @@
                 url: "{{ route('ba.company-accounts.datatable') }}"
             },
             dom: 'Bfrtip',
-            initComplete: function() {
-                const table = this.api();
-                const search = $(table.table().container()).find('.dataTables_filter');
-                const exports = table.buttons().container();
-                exports.find('.buttons-excel').prepend('<i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>');
-                exports.find('.buttons-pdf').prepend('<i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>');
-                $('#viewPageActions .view-page-tools').prepend(search, exports);
-            },
             buttons: [{
-                    extend: 'excel',
-                    text: 'Excel',
-                    className: 'buttons-excel dt-button',
-                    exportOptions: {
-                        columns: [0, 1, 2, 3, 4],
-                        format: {
-                            body: function(data, row, column, node) {
-                                return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
-                            }
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3, 4],
+                    format: {
+                        body: function(data, row, column, node) {
+                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
-                },
-                {
-                    text: 'PDF',
-                    className: 'buttons-pdf dt-button',
-                    action: function(e, dt, node, config) {
-                        window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
-                    }
                 }
-            ],
+            }],
             columns: [{
                     data: 'bank_details',
                     name: 'bank_name'
@@ -220,6 +228,23 @@
                     className: 'text-center'
                 }
             ]
+        });
+
+        let searchTimer;
+        $('#customTableSearch').on('keyup input', function() {
+            const val = $(this).val();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => {
+                bankAccountsTable.search(val).draw();
+            }, 250);
+        });
+
+        $('#customExcelBtn').on('click', function() {
+            bankAccountsTable.button('.buttons-excel').trigger();
+        });
+
+        $('#customPdfBtn').on('click', function() {
+            window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
         });
 
         function clearAccountForm() {
