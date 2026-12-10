@@ -7,46 +7,47 @@
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h1 class="view-page-title mb-0"><i class="bi bi-arrow-left-right text-primary me-1" aria-hidden="true"></i>Bank Transactions / Ledger</h1>
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
-                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2"></div>
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                        <div class="card-edge-filter-wrap">
+                            <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Transactions">
+                                <i class="bi bi-funnel-fill fs-5"></i>
+                            </button>
+                            <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                                <div class="mb-2">
+                                    <label for="filter_bank_account_id" class="form-label small fw-semibold text-muted mb-1">Bank Account</label>
+                                    <select class="form-select form-select-sm" id="filter_bank_account_id">
+                                        <option value="">All Accounts</option>
+                                        @foreach($accounts as $acc)
+                                        <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }})</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label for="filter_project_id" class="form-label small fw-semibold text-muted mb-1">Project</label>
+                                    <select class="form-select form-select-sm" id="filter_project_id">
+                                        <option value="">All Projects</option>
+                                        @foreach($projects as $proj)
+                                        @php
+                                        $projectLabel = $proj->project_name ?? $proj->title ?? $proj->name ?? ('Project #' . $proj->id);
+                                        @endphp
+                                        <option value="{{ $proj->id }}">{{ $projectLabel }}</option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div>
+                                    <label for="filter_type" class="form-label small fw-semibold text-muted mb-1">Type</label>
+                                    <select class="form-select form-select-sm" id="filter_type">
+                                        <option value="">All Types</option>
+                                        <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
+                                        <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                     <button type="button" class="btn view-page-action" id="openAddTransactionModalBtn" title="Record Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Record Transaction</button>
                 </div>
             </header>
-
-            <!-- Filters -->
-            <div class="card-soft p-3 mb-3 shadow-sm">
-                <div class="row g-2 align-items-end">
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold mb-1">Bank Account</label>
-                        <select class="form-select form-select-sm" id="filter_bank_account_id">
-                            <option value="">All Accounts</option>
-                            @foreach($accounts as $acc)
-                            <option value="{{ $acc->id }}">{{ $acc->bank_name }} ({{ $acc->account_number }})</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-4">
-                        <label class="form-label small fw-semibold mb-1">Project</label>
-                        <select class="form-select form-select-sm" id="filter_project_id">
-                            <option value="">All Projects</option>
-                            @foreach($projects as $proj)
-                            <option value="{{ $proj->id }}">{{ $proj->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <div class="col-md-2">
-                        <label class="form-label small fw-semibold mb-1">Type</label>
-                        <select class="form-select form-select-sm" id="filter_type">
-                            <option value="">All Types</option>
-                            <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
-                            <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
-                        </select>
-                    </div>
-                    <div class="col-md-2 d-flex gap-1">
-                        <button type="button" class="btn btn-sm btn-primary w-100" id="applyFilterBtn">Filter</button>
-                        <button type="button" class="btn btn-sm btn-outline-secondary" id="resetFilterBtn" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></button>
-                    </div>
-                </div>
-            </div>
 
             <div class="card-soft datatable-card shadow-sm position-relative">
                 <div class="table-responsive">
@@ -130,7 +131,10 @@
                             <select class="form-select" id="tx_project_id" name="project_id">
                                 <option value="">Optional Project...</option>
                                 @foreach($projects as $proj)
-                                <option value="{{ $proj->id }}">{{ $proj->name }}</option>
+                                @php
+                                $projectLabel = $proj->project_name ?? $proj->title ?? $proj->name ?? ('Project #' . $proj->id);
+                                @endphp
+                                <option value="{{ $proj->id }}">{{ $projectLabel }}</option>
                                 @endforeach
                             </select>
                             <small class="text-danger error" id="project_id_error"></small>
@@ -273,14 +277,21 @@
             ]
         });
 
-        $('#applyFilterBtn').on('click', function() {
-            transactionsTable.ajax.reload();
+        // Edge Filter Dropdown Toggle
+        $('#customFilterToggleBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#customFilterMenu').toggleClass('show');
         });
 
-        $('#resetFilterBtn').on('click', function() {
-            $('#filter_bank_account_id').val('');
-            $('#filter_project_id').val('');
-            $('#filter_type').val('');
+        $('#customFilterMenu').on('click', function(e) {
+            e.stopPropagation();
+        });
+
+        $(document).on('click', function() {
+            $('#customFilterMenu').removeClass('show');
+        });
+
+        $('#filter_bank_account_id, #filter_project_id, #filter_type').on('change', function() {
             transactionsTable.ajax.reload();
         });
 
@@ -350,7 +361,7 @@
                 type: 'POST',
                 data: {
                     _method: 'DELETE',
-                    _token: $('meta[name="csrf-token"]').attr('content')
+                    _token: "{{ csrf_token() }}"
                 },
                 success: function(response) {
                     btn.prop('disabled', false).text('Yes, Delete');

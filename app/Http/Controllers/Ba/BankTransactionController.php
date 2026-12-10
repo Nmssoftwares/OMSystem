@@ -26,7 +26,7 @@ class BankTransactionController extends Controller
             ->orderBy('bank_name')
             ->get();
         $data['projects'] = Project::where('company_id', $companyId)
-            ->orderBy('name')
+            ->orderBy('id', 'desc')
             ->get();
         $data['paymentModes'] = BaTransaction::PAYMENT_MODES;
 
