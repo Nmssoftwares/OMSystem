@@ -72,9 +72,11 @@
 
                <div class="mb-3">
                   <div class="d-flex align-items-center gap-2">
-                     <div class="input-floating-wrap flex-grow-1">
-                        <input type="password" class="form-control" id="password" name="password" placeholder=" " required>
-                        <label for="password" class="form-label-joint">New Password* (min 6 chars)</label>
+                     <div class="w-100">
+                        <div class="input-floating-wrap">
+                           <input type="password" class="form-control" id="password" name="password" placeholder=" " required>
+                           <label for="password" class="form-label-joint">New Password* (min 6 chars)</label>
+                        </div>
                      </div>
                      <button type="button"
                         class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
@@ -89,9 +91,11 @@
 
                <div class="mb-0">
                   <div class="d-flex align-items-center gap-2">
-                     <div class="input-floating-wrap flex-grow-1">
-                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder=" " required>
-                        <label for="confirm_password" class="form-label-joint">Confirm Password*</label>
+                     <div class="w-100">
+                        <div class="input-floating-wrap">
+                           <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder=" " required>
+                           <label for="confirm_password" class="form-label-joint">Confirm Password*</label>
+                        </div>
                      </div>
                      <button type="button"
                         class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
