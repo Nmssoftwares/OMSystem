@@ -239,28 +239,43 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 
 <!-- 1. Change Password Modal -->
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalTitle" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content">
-         <form id="changePasswordForm">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <form id="changePasswordForm" novalidate>
             @csrf
             <input type="hidden" name="user_id" id="modal_user_id">
-            <div class="modal-header">
-               <h6 class="modal-title" id="changePasswordModalTitle">
-                  <i class="bi bi-key-fill me-1 text-success"></i>Reset Password
-               </h6>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-key-fill fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="changePasswordModalTitle">Reset Password</h5>
+                     <small class="text-muted">Set a new login password for this account.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-               <label for="modal_password" class="um-field-label">New Password <span class="text-danger">*</span></label>
-               <div class="input-group">
-                  <input type="password" class="form-control" name="password" id="modal_password" minlength="6" placeholder="Min. 6 characters" required>
-                  <button type="button" class="btn btn-outline-secondary" id="toggleModalPwdBtn" title="Show/Hide" aria-label="Show or hide password">
-                     <i class="bi bi-eye"></i>
+            <div class="modal-body p-3 p-md-4">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="w-100">
+                     <div class="input-floating-wrap">
+                        <input type="password" class="form-control" name="password" id="modal_password" minlength="6" placeholder=" " required>
+                        <label for="modal_password" class="form-label-joint">New Password* (min 6 chars)</label>
+                     </div>
+                  </div>
+                  <button type="button"
+                     class="btn btn-outline-secondary d-flex align-items-center justify-content-center"
+                     id="toggleModalPwdBtn"
+                     title="Show/Hide"
+                     aria-label="Show or hide password"
+                     style="height: 38px; width: 42px; border-radius: 8px; flex-shrink: 0;">
+                     <i class="bi bi-eye fs-6" aria-hidden="true"></i>
                   </button>
                </div>
                <small class="text-danger error mt-1 d-block" id="modal_password_error"></small>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-success" id="savePasswordBtn">Update</button>
             </div>
@@ -271,25 +286,33 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 
 <!-- 2. Update Daily Wage Modal -->
 <div class="modal fade" id="updateWageModal" tabindex="-1" aria-labelledby="updateWageModalTitle" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content">
-         <form id="updateWageForm">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <form id="updateWageForm" novalidate>
             @csrf
             <input type="hidden" name="user_id" id="wage_user_id">
-            <div class="modal-header">
-               <h6 class="modal-title" id="updateWageModalTitle">
-                  <i class="bi bi-currency-rupee me-1 text-warning"></i>Update Daily Wage
-               </h6>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-warning-subtle text-warning p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-currency-rupee fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="updateWageModalTitle">Update Daily Wage</h5>
+                     <small class="text-muted">Update the daily wage rate for this account.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-               <label for="modal_current_wage" class="um-field-label">Daily Wage (₹) <span class="text-danger">*</span></label>
-               <input type="number" step="1" min="1" class="form-control" name="current_wage" id="modal_current_wage" placeholder="Enter daily wage amount" required>
+            <div class="modal-body p-3 p-md-4">
+               <div class="input-floating-wrap">
+                  <input type="number" step="1" min="1" class="form-control" name="current_wage" id="modal_current_wage" placeholder=" " required>
+                  <label for="modal_current_wage" class="form-label-joint">Daily Wage (₹)*</label>
+               </div>
                <small class="text-danger error mt-1 d-block" id="modal_wage_error"></small>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn btn-warning text-dark" id="saveWageBtn">Update Wage</button>
+               <button type="submit" class="btn btn-warning text-dark fw-semibold" id="saveWageBtn">Update Wage</button>
             </div>
          </form>
       </div>
@@ -299,14 +322,20 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 <!-- 3. Wage History Logs Modal -->
 <div class="modal fade" id="wageHistoryModal" tabindex="-1" aria-labelledby="wageHistoryModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
-         <div class="modal-header">
-            <h6 class="modal-title" id="wageHistoryModalTitle">
-               <i class="bi bi-clock-history me-1 text-info"></i>Daily Wage Audit Logs
-            </h6>
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-info-subtle text-info p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-clock-history fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="wageHistoryModalTitle">Daily Wage Audit Logs</h5>
+                  <small class="text-muted">Track previous and updated daily wage changes.</small>
+               </div>
+            </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
-         <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+         <div class="modal-body p-3 p-md-4" style="max-height: 70vh; overflow-y: auto;">
             <div class="table-responsive border rounded-3">
                <table class="table table-hover table-sm align-middle mb-0">
                   <thead class="table-light">
@@ -323,7 +352,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
                </table>
             </div>
          </div>
-         <div class="modal-footer">
+         <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
          </div>
       </div>
@@ -332,24 +361,37 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 
 <!-- 4. Manage Modules Modal -->
 <div class="modal fade" id="manageModulesModal" tabindex="-1" aria-labelledby="manageModulesModalTitle" aria-hidden="true">
-   <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
-         <form id="manageModulesForm">
+   <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content border-0 shadow">
+         <form id="manageModulesForm" novalidate>
             @csrf
             <input type="hidden" name="user_id" id="module_user_id">
-            <div class="modal-header">
-               <h6 class="modal-title" id="manageModulesModalTitle">
-                  <i class="bi bi-grid-3x3-gap-fill me-1 text-primary"></i>Manage Assigned Modules
-               </h6>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-grid-3x3-gap-fill fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="manageModulesModalTitle">Manage Assigned Modules</h5>
+                     <small class="text-muted">Configure active groups and modules for this account.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
-               <div id="modulesContainer" class="row g-2">
+            <div class="modal-body p-3 p-md-4" style="max-height: 70vh; overflow-y: auto;">
+               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <span class="text-muted small">Select or toggle modules:</span>
+                  <div class="d-flex flex-wrap gap-2">
+                     <button type="button" class="btn btn-outline-primary btn-sm" id="userModalSelectAll">Select All</button>
+                     <button type="button" class="btn btn-outline-secondary btn-sm" id="userModalDeselectAll">Deselect All</button>
+                  </div>
+               </div>
+               <div id="modulesContainer">
                   <!-- Dynamically Loaded Modules via AJAX -->
                </div>
-               <small class="text-danger error mt-2 d-block" id="modal_modules_error"></small>
+               <small class="text-danger error d-block mt-2" id="modal_modules_error"></small>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn" id="saveModulesBtn" style="background-color: #1d3557; color: #fff;">Save Modules</button>
             </div>
@@ -598,7 +640,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
       $(document).on('click', '.manageModulesBtn', function() {
          let userId = $(this).data('userid');
          $('#module_user_id').val(userId);
-         $('#modulesContainer').html('<div class="text-center py-4"><div class="spinner-border text-primary spinner-border-sm"></div> Loading modules...</div>');
+         $('#modulesContainer').html('<div class="text-center py-4 text-muted small"><span class="spinner-border spinner-border-sm me-1"></span>Loading modules...</div>');
          $('#modal_modules_error').html('');
 
          $.ajax({
@@ -609,29 +651,52 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
             },
             success: function(response) {
                if (response.status === 'success') {
-                  let html = '';
+                  let html = '<div class="row g-3">';
                   let grouped = response.groupedModules;
                   let userModules = response.userModules;
 
                   $.each(grouped, function(groupName, modulesList) {
-                     html += `<div class="col-md-6">
-                        <div class="um-mod-group">
-                           <div class="um-mod-group-head">${groupName}</div>
-                           <div class="um-mod-list">`;
+                     const groupSlug = groupName.toLowerCase().replace(/[^a-z0-9]/g, '-');
+                     let groupModulesHtml = '';
+                     let totalGroupItems = modulesList.length;
+                     let checkedGroupItems = 0;
 
                      $.each(modulesList, function(index, mod) {
                         let isChecked = userModules.includes(mod.id);
-                        html += `<label class="um-mod-item ${isChecked ? 'checked' : ''}" for="modCheck${mod.id}">
-                           <span class="um-mod-name text-truncate me-2">
-                              <i class="${mod.icon || 'bi bi-app'} text-primary me-1"></i>${mod.name}
-                           </span>
-                           <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="modCheck${mod.id}" value="${mod.id}" name="modules[]" ${isChecked ? 'checked' : ''}>
-                        </label>`;
+                        if (isChecked) checkedGroupItems++;
+
+                        groupModulesHtml += `
+                     <div class="p-2 border rounded d-flex align-items-center justify-content-between bg-white mb-1 um-mod-item ${isChecked ? 'checked' : ''}">
+                        <label class="form-check-label small fw-medium text-dark mb-0 text-truncate me-2" for="modCheck${mod.id}" style="cursor: pointer;">
+                           <i class="${mod.icon || 'bi bi-app'} text-primary me-1"></i> ${mod.name}
+                        </label>
+                        <div class="form-check mb-0">
+                           <input class="form-check-input module-checkbox user-group-item-${groupSlug}" type="checkbox" id="modCheck${mod.id}" value="${mod.id}" name="modules[]" data-group="${groupSlug}" ${isChecked ? 'checked' : ''}>
+                        </div>
+                     </div>
+                  `;
                      });
 
-                     html += `</div></div></div>`;
+                     const isAllGroupChecked = (totalGroupItems === checkedGroupItems && totalGroupItems > 0);
+
+                     html += `
+                  <div class="col-md-6">
+                     <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
+                        <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between border-bottom">
+                           <span class="fw-bold small text-dark mb-0">${groupName}</span>
+                           <div class="form-check mb-0">
+                              <input class="form-check-input user-group-master-switch" type="checkbox" id="user_grp_${groupSlug}" data-group="${groupSlug}" ${isAllGroupChecked ? 'checked' : ''} title="Toggle Entire Group">
+                           </div>
+                        </div>
+                        <div class="card-body p-2">
+                           ${groupModulesHtml}
+                        </div>
+                     </div>
+                  </div>
+               `;
                   });
 
+                  html += '</div>';
                   $('#modulesContainer').html(html);
                }
             },
@@ -639,6 +704,35 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
                $('#modulesContainer').html('<div class="text-danger text-center py-3">Failed to load modules.</div>');
             }
          });
+      });
+
+      // Group master switch toggle
+      $(document).on('change', '.user-group-master-switch', function() {
+         const groupSlug = $(this).data('group');
+         const isChecked = $(this).is(':checked');
+         const $items = $('.user-group-item-' + groupSlug);
+         $items.prop('checked', isChecked);
+         $items.closest('.um-mod-item').toggleClass('checked', isChecked);
+      });
+
+      // Individual module checkbox change -> sync group switch & item highlight
+      $(document).on('change', '#modulesContainer .module-checkbox', function() {
+         const groupSlug = $(this).data('group');
+         const total = $('.user-group-item-' + groupSlug).length;
+         const checked = $('.user-group-item-' + groupSlug + ':checked').length;
+         $('#user_grp_' + groupSlug).prop('checked', total === checked);
+         $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
+      });
+
+      // Select All / Deselect All inside User Modules Modal
+      $('#userModalSelectAll').on('click', function() {
+         $('#modulesContainer .module-checkbox, .user-group-master-switch').prop('checked', true);
+         $('#modulesContainer .um-mod-item').addClass('checked');
+      });
+
+      $('#userModalDeselectAll').on('click', function() {
+         $('#modulesContainer .module-checkbox, .user-group-master-switch').prop('checked', false);
+         $('#modulesContainer .um-mod-item').removeClass('checked');
       });
 
       // Highlight module item on checkbox toggle inside modal

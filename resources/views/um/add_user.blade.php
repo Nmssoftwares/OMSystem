@@ -19,7 +19,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
                             <i id="accountSectionIcon" class="{{ $pageIcon }} text-primary me-1" aria-hidden="true"></i>
                             <span id="accountSectionTitle">{{ $accountTitle }}</span>
                         </span>
-                        <a href="{{ route('um.users.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                        <a href="{{ $isAdminList ? route('um.admins.index') : route('um.users.index') }}" id="viewListBtn" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i><span id="viewListBtnLabel">View {{ $pageLabel }}</span>
                         </a>
                     </div>
@@ -137,6 +137,9 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 @section('scripts')
 <script>
     $(document).ready(function() {
+        const adminsIndexUrl = "{{ route('um.admins.index') }}";
+        const usersIndexUrl = "{{ route('um.users.index') }}";
+
         function syncRoleHeading() {
             const isAdmin = parseInt($('#role').val(), 10) === 2;
             $('#accountSectionIcon')
@@ -144,6 +147,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
                 .addClass(isAdmin ? 'bi-person-badge-fill' : 'bi-people-fill');
             $('#accountSectionTitle').text(isAdmin ? 'Admin Account Information' : 'User Account Information');
             $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
+            $('#viewListBtn').attr('href', isAdmin ? adminsIndexUrl : usersIndexUrl);
         }
 
         $('#role').on('change', syncRoleHeading);
@@ -234,8 +238,9 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
                         }
+                        const redirectUrl = parseInt($('#role').val(), 10) === 2 ? adminsIndexUrl : usersIndexUrl;
                         setTimeout(() => {
-                            window.location.href = "{{ route('um.users.index') }}";
+                            window.location.href = redirectUrl;
                         }, 1000);
                     } else {
                         btn.prop('disabled', false).text('SAVE');

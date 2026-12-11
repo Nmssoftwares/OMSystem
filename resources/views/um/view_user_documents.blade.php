@@ -194,16 +194,22 @@
 <!-- 1. ADD MODAL -->
 <div class="modal fade" id="addDocModal" tabindex="-1" aria-labelledby="addDocModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="addDocForm" novalidate enctype="multipart/form-data">
                 @csrf
-                <div class="modal-header">
-                    <h6 class="modal-title" id="addDocModalTitle">
-                        <i class="bi bi-cloud-arrow-up-fill me-1 text-primary"></i>Upload user document
-                    </h6>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-cloud-arrow-up-fill fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="addDocModalTitle">Upload User Document</h5>
+                            <small class="text-muted">Attach identity or verification proof for the selected user.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
@@ -219,7 +225,7 @@
                                 </select>
                                 <label for="add_user_id" class="form-label-joint">Select User*</label>
                             </div>
-                            <small class="text-danger error d-block" id="add_user_id_error"></small>
+                            <small class="text-danger error d-block mt-1" id="add_user_id_error"></small>
                         </div>
 
                         <div class="col-md-4">
@@ -232,7 +238,7 @@
                                 </select>
                                 <label for="add_document_type" class="form-label-joint">Document Type*</label>
                             </div>
-                            <small class="text-danger error d-block" id="add_document_type_error"></small>
+                            <small class="text-danger error d-block mt-1" id="add_document_type_error"></small>
                         </div>
 
                         <div class="col-md-4">
@@ -240,7 +246,7 @@
                                 <input type="text" class="form-control" name="document_number" id="add_document_number" placeholder=" " required>
                                 <label for="add_document_number" class="form-label-joint">Document Number*</label>
                             </div>
-                            <small class="form-text text-muted">Example: Aadhaar or PAN number</small>
+                            <small class="form-text text-muted d-block mt-1">Enter official document number</small>
                             <small class="text-danger error d-block" id="add_document_number_error"></small>
                         </div>
 
@@ -249,7 +255,7 @@
                                 <label for="add_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Front Image / PDF <span class="text-muted fw-normal">(Max 2MB)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_front_path" id="add_document_front_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
-                            <small class="text-danger error d-block" id="add_document_front_path_error"></small>
+                            <small class="text-danger error d-block mt-1" id="add_document_front_path_error"></small>
                         </div>
 
                         <div class="col-md-6">
@@ -257,11 +263,11 @@
                                 <label for="add_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Back Image / PDF <span class="text-muted fw-normal">(Optional, Max 2MB)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_back_path" id="add_document_back_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
-                            <small class="text-danger error d-block" id="add_document_back_path_error"></small>
+                            <small class="text-danger error d-block mt-1" id="add_document_back_path_error"></small>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn" id="saveDocBtn" style="background-color: #1d3557; color: #fff;">Upload Document</button>
                 </div>
@@ -273,18 +279,24 @@
 <!-- 2. EDIT MODAL -->
 <div class="modal fade" id="editDocModal" tabindex="-1" aria-labelledby="editDocModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="editDocForm" novalidate enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_doc_id">
-                <div class="modal-header">
-                    <h6 class="modal-title" id="editDocModalTitle">
-                        <i class="bi bi-cloud-arrow-up-fill me-1 text-primary"></i>Edit uploaded user document
-                    </h6>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-pencil-square fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="editDocModalTitle">Edit Uploaded User Document</h5>
+                            <small class="text-muted">Update document details or replace uploaded files.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
@@ -300,7 +312,7 @@
                                 </select>
                                 <label for="edit_user_id" class="form-label-joint">Select User*</label>
                             </div>
-                            <small class="text-danger error d-block" id="edit_user_id_error"></small>
+                            <small class="text-danger error d-block mt-1" id="edit_user_id_error"></small>
                         </div>
 
                         <div class="col-md-4">
@@ -313,7 +325,7 @@
                                 </select>
                                 <label for="edit_document_type" class="form-label-joint">Document Type*</label>
                             </div>
-                            <small class="text-danger error d-block" id="edit_document_type_error"></small>
+                            <small class="text-danger error d-block mt-1" id="edit_document_type_error"></small>
                         </div>
 
                         <div class="col-md-4">
@@ -321,7 +333,7 @@
                                 <input type="text" class="form-control" name="document_number" id="edit_document_number" placeholder=" " required>
                                 <label for="edit_document_number" class="form-label-joint">Document Number*</label>
                             </div>
-                            <small class="form-text text-muted">Enter document number</small>
+                            <small class="form-text text-muted d-block mt-1">Enter document number</small>
                             <small class="text-danger error d-block" id="edit_document_number_error"></small>
                         </div>
 
@@ -330,7 +342,7 @@
                                 <label for="edit_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Update Front Proof <span class="text-muted fw-normal">(Optional)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_front_path" id="edit_document_front_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
-                            <small class="text-danger error d-block" id="edit_document_front_path_error"></small>
+                            <small class="text-danger error d-block mt-1" id="edit_document_front_path_error"></small>
                         </div>
 
                         <div class="col-md-6">
@@ -338,11 +350,11 @@
                                 <label for="edit_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Update Back Proof <span class="text-muted fw-normal">(Optional)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_back_path" id="edit_document_back_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
-                            <small class="text-danger error d-block" id="edit_document_back_path_error"></small>
+                            <small class="text-danger error d-block mt-1" id="edit_document_back_path_error"></small>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn" id="updateDocBtn" style="background-color: #1d3557; color: #fff;">Update Document</button>
                 </div>
@@ -353,17 +365,25 @@
 
 <!-- 3. DELETE MODAL -->
 <div class="modal fade" id="deleteDocModal" tabindex="-1" aria-labelledby="deleteDocModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="deleteDocModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Delete Document?</h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="deleteDocModalTitle">Delete Document?</h5>
+                        <small class="text-muted">This action cannot be undone.</small>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <p class="text-muted mb-0">This document record will be deleted permanently.</p>
                 <input type="hidden" id="delete_doc_id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteDocBtn">Yes, Delete</button>
             </div>

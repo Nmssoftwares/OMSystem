@@ -1,5 +1,13 @@
 @extends('um.layouts.app')
 
+@php
+$initialRole = (int) old('role', $user->role ?? 3);
+$isAdminRole = $initialRole === 2;
+$pageLabel = $isAdminRole ? 'Admins' : 'Users';
+$editSectionTitle = $isAdminRole ? 'Edit Admin Account Information' : 'Edit User Account Information';
+$pageIcon = $isAdminRole ? 'bi-person-badge-fill' : 'bi-people-fill';
+@endphp
+
 @section('styles')
 <style>
     #editUserForm .edit-password-input {
@@ -27,9 +35,12 @@
                     @method('PUT')
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 15px;">
-                        <span><i class="bi bi-people-fill text-primary me-1" aria-hidden="true"></i> Edit Account Information</span>
-                        <a href="{{ route('um.users.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Users
+                        <span>
+                            <i id="editSectionIcon" class="{{ $pageIcon }} text-primary me-1" aria-hidden="true"></i>
+                            <span id="editSectionTitle">{{ $editSectionTitle }}</span>
+                        </span>
+                        <a href="{{ $isAdminRole ? route('um.admins.index') : route('um.users.index') }}" id="viewListBtn" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i><span id="viewListBtnLabel">View {{ $pageLabel }}</span>
                         </a>
                     </div>
 
@@ -66,9 +77,9 @@
                             <div class="input-floating-wrap">
                                 <select name="gender" id="gender" class="form-select">
                                     <option value="">Select Gender</option>
-                                    <option value="1" {{ $user->gender == 1 ? 'selected' : '' }}>Male</option>
-                                    <option value="2" {{ $user->gender == 2 ? 'selected' : '' }}>Female</option>
-                                    <option value="3" {{ $user->gender == 3 ? 'selected' : '' }}>Other</option>
+                                    <option value="1" {{ old('gender', $user->gender) == 1 ? 'selected' : '' }}>Male</option>
+                                    <option value="2" {{ old('gender', $user->gender) == 2 ? 'selected' : '' }}>Female</option>
+                                    <option value="3" {{ old('gender', $user->gender) == 3 ? 'selected' : '' }}>Other</option>
                                 </select>
                                 <label for="gender" class="form-label-joint">Gender</label>
                             </div>
@@ -77,8 +88,8 @@
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <select name="role" id="role" class="form-select" required>
-                                    <option value="3" {{ $user->role == 3 ? 'selected' : '' }}>User</option>
-                                    <option value="2" {{ $user->role == 2 ? 'selected' : '' }}>Admin</option>
+                                    <option value="3" {{ $initialRole === 3 ? 'selected' : '' }}>User</option>
+                                    <option value="2" {{ $initialRole === 2 ? 'selected' : '' }}>Admin</option>
                                 </select>
                                 <label for="role" class="form-label-joint">User Role*</label>
                             </div>
@@ -133,7 +144,7 @@
                     @endif
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
-                        <a href="{{ route('um.users.index') }}" class="btn btn-danger px-4 py-2 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
+                        <a href="{{ $isAdminRole ? route('um.admins.index') : route('um.users.index') }}" id="cancelBtn" class="btn btn-danger px-4 py-2 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
                         <button type="submit" class="btn px-5 py-2 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">Update</button>
                     </div>
                 </form>
@@ -146,6 +157,24 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        const adminsIndexUrl = "{{ route('um.admins.index') }}";
+        const usersIndexUrl = "{{ route('um.users.index') }}";
+
+        function syncRoleUI() {
+            const isAdmin = parseInt($('#role').val(), 10) === 2;
+            const targetUrl = isAdmin ? adminsIndexUrl : usersIndexUrl;
+
+            $('#editSectionIcon')
+                .removeClass('bi-people-fill bi-person-badge-fill')
+                .addClass(isAdmin ? 'bi-person-badge-fill' : 'bi-people-fill');
+            $('#editSectionTitle').text(isAdmin ? 'Edit Admin Account Information' : 'Edit User Account Information');
+            $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
+            $('#viewListBtn').attr('href', targetUrl);
+            $('#cancelBtn').attr('href', targetUrl);
+        }
+
+        $('#role').on('change', syncRoleUI);
+
         // Password Show/Hide Toggle
         $('#togglePasswordBtn').on('click', function() {
             const $pwd = $('#password');
@@ -262,16 +291,17 @@
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
                         }
+                        const redirectUrl = parseInt($('#role').val(), 10) === 2 ? adminsIndexUrl : usersIndexUrl;
                         setTimeout(() => {
-                            window.location.href = "{{ route('um.users.index') }}";
+                            window.location.href = redirectUrl;
                         }, 1000);
                     } else {
-                        btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>Update User');
+                        btn.prop('disabled', false).text('UPDATE');
                         formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>Update User');
+                    btn.prop('disabled', false).text('UPDATE');
                     $('#nms-loader-overlay').removeClass('active');
                     formValidation.requestError(form, xhr, 'Error updating user account.');
                 }
