@@ -139,7 +139,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <h1 class="view-page-title mb-0">
-                            <i class="bi bi-file-earmark-text-fill text-primary me-1"></i>User Documents
+                            <i class="bi bi-file-earmark-text text-primary me-1"></i>User Documents
                         </h1>
                     </div>
 
@@ -287,7 +287,7 @@
                 <div class="modal-header bg-light border-bottom py-3">
                     <div class="d-flex align-items-center gap-2">
                         <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
-                            <i class="bi bi-pencil-square fs-5" aria-hidden="true"></i>
+                            <i class="bi bi-cloud-arrow-up-fill fs-5" aria-hidden="true"></i>
                         </div>
                         <div>
                             <h5 class="modal-title fw-bold mb-0" id="editDocModalTitle">Edit Uploaded User Document</h5>

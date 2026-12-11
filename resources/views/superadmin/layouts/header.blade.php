@@ -1,4 +1,4 @@
-<header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: #334e68 !important; height: 60px; z-index: 997;">
+<header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: linear-gradient(90deg, #1d3557 0%, #2b4c7e 100%) !important; height: 60px; z-index: 997;">
     <!-- Left: Logo & Sidebar Toggle Button -->
     <div class="d-flex align-items-center gap-3">
         <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('user.dashboard') }}" class="logo d-flex align-items-center text-decoration-none">
@@ -13,8 +13,9 @@
     </div>
 
     <!-- Center: Page / Portal Title -->
-    <div class="header-page-title d-none d-lg-block text-white-50 small fw-semibold text-uppercase" style="letter-spacing: 0.5px;">
-        Super Admin
+    <div class="header-page-title d-none d-lg-flex align-items-center gap-2 text-white fw-semibold" style="font-size: 14px; letter-spacing: 0.4px;">
+        <i class="bi bi-person-fill-gear"></i>
+        <span>Super Admin</span>
     </div>
 
     <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->

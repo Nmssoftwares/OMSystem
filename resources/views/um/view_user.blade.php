@@ -178,7 +178,7 @@
 $isAdminList = (int) ($role ?? 3) === 2;
 $pageLabel = $isAdminList ? 'Admins' : 'Users';
 $addLabel = $isAdminList ? 'Add Admin' : 'Add User';
-$pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
+$pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @endphp
 
 <section class="section">

@@ -5,7 +5,7 @@ $initialRole = (int) old('role', $user->role ?? 3);
 $isAdminRole = $initialRole === 2;
 $pageLabel = $isAdminRole ? 'Admins' : 'Users';
 $editSectionTitle = $isAdminRole ? 'Edit Admin Account Information' : 'Edit User Account Information';
-$pageIcon = $isAdminRole ? 'bi-person-badge-fill' : 'bi-people-fill';
+$pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
 @endphp
 
 @section('styles')
@@ -111,7 +111,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge-fill' : 'bi-people-fill';
                     @if(isset($groupedModules) && $groupedModules->isNotEmpty())
                     <div class="section-title mt-4 mb-3 fw-bold text-dark d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 15px;">
                         <h2 class="mb-0 fw-bold" style="font-size: inherit;">
-                            <i class="bi bi-grid-3x3-gap-fill text-primary me-1" aria-hidden="true"></i> 2. Manage Assigned Modules (Optional)
+                            <i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i> 2. Manage Assigned Modules (Optional)
                         </h2>
                         <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
                     </div>
