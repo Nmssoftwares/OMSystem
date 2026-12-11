@@ -142,20 +142,6 @@ $totalAccounts = $active + $inactive;
 $activePercent = $totalAccounts > 0 ? round(($active / $totalAccounts) * 100) : 0;
 @endphp
 
-<!-- COMPACT HEADER BAR -->
-<div class="um-slim-bar shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-   <div class="d-flex align-items-center gap-2">
-      <h5 class="fw-bold text-dark mb-0" style="font-size: 1.05rem;">
-         <i class="bi bi-people-fill text-primary me-1"></i>User Management Overview
-      </h5>
-   </div>
-   <div class="d-flex align-items-center gap-2">
-      <span class="badge bg-success-subtle text-success border border-success-subtle rounded-pill px-3 py-2" style="font-size: 0.74rem; font-weight: 700;">
-         <i class="bi bi-activity me-1"></i>Active Rate: {{ $activePercent }}%
-      </span>
-   </div>
-</div>
-
 <!-- TOP METRIC CARDS (4-COLUMN BALANCED GRID) -->
 <div class="um-metrics-grid mb-3">
    <div class="um-metric-card" data-accent="green">

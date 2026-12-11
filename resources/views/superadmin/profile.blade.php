@@ -184,9 +184,11 @@
 @section('content')
 <section class="section profile">
    <div class="row g-4">
-      <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
-         <h1 class="view-page-title mb-0"><i class="bi bi-person-circle text-primary me-1" aria-hidden="true"></i>Profile</h1>
-      </header>
+      <div class="col-12">
+         <header class="view-page-header shadow-sm mb-0 d-flex flex-wrap justify-content-between align-items-center gap-2" style="padding: 17px 14px;">
+            <h1 class="view-page-title mb-0"><i class="bi bi-person-circle text-primary me-1" aria-hidden="true"></i>Profile</h1>
+         </header>
+      </div>
 
       <!-- LEFT HERO PROFILE CARD -->
       <div class="col-xl-4">
