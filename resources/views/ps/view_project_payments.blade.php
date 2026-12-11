@@ -131,99 +131,123 @@
 <!-- Add Payment Modal -->
 <div class="modal fade" id="addPaymentModal" tabindex="-1" aria-labelledby="addPaymentModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="addPaymentForm" novalidate>
             @csrf
-            <div class="modal-header">
-               <h6 class="modal-title" id="addPaymentModalTitle">
-                  <i class="bi bi-plus-circle-fill me-1 text-primary"></i>Receive Payment Against Project
-               </h6>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-currency-rupee fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="addPaymentModalTitle">Receive Payment Against Project</h5>
+                     <small class="text-muted">Record a client receipt and link it to a site or deposit account.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-md-6">
-                     <label for="project_id" class="ps-field-label">Project / Site <span class="text-danger">*</span></label>
-                     <select name="project_id" id="project_id" class="form-select" required>
-                        <option value="">Select Project / Site</option>
-                        @foreach($projects as $proj)
-                        @php
-                        $projTitle = $proj['project_name'] . (!empty($proj['project_label']) ? ' (' . $proj['project_label'] . ')' : '');
-                        $inactiveTag = (int) $proj['status'] === 0 ? ' [Inactive]' : '';
-                        @endphp
-                        <option value="{{ $proj['id'] }}" @selected((int) ($selectedProjectId ?? 0)===(int) $proj['id'])>
-                           {{ $projTitle . $inactiveTag }}
-                        </option>
-                        @endforeach
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="project_id" id="project_id" class="form-select" required>
+                           <option value="" {{ empty($selectedProjectId) ? 'selected' : '' }} disabled>Select Project / Site</option>
+                           @foreach($projects as $proj)
+                           @php
+                           $projTitle = $proj['project_name'] . (!empty($proj['project_label']) ? ' (' . $proj['project_label'] . ')' : '');
+                           $inactiveTag = (int) $proj['status'] === 0 ? ' [Inactive]' : '';
+                           @endphp
+                           <option value="{{ $proj['id'] }}" @selected((int) ($selectedProjectId ?? 0)===(int) $proj['id'])>
+                              {{ $projTitle . $inactiveTag }}
+                           </option>
+                           @endforeach
+                        </select>
+                        <label for="project_id" class="form-label-joint">Project / Site*</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="project_id_error"></small>
                   </div>
 
                   <div class="col-md-6">
-                     <label for="payment_date" class="ps-field-label">Payment Date <span class="text-danger">*</span></label>
-                     <input type="date" class="form-control no-type-date" id="payment_date" name="payment_date" value="{{ date('Y-m-d') }}" required>
+                     <div class="input-floating-wrap">
+                        <input type="date" class="form-control no-type-date" id="payment_date" name="payment_date" value="{{ date('Y-m-d') }}" placeholder=" " required>
+                        <label for="payment_date" class="form-label-joint">Payment Date*</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="payment_date_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="amount" class="ps-field-label">Amount Received (₹) <span class="text-danger">*</span></label>
-                     <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" placeholder="0.00" required>
+                     <div class="input-floating-wrap">
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="amount" name="amount" placeholder=" " required>
+                        <label for="amount" class="form-label-joint">Amount Received (₹)*</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="amount_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="payment_mode" class="ps-field-label">Payment Mode <span class="text-danger">*</span></label>
-                     <select name="payment_mode" id="payment_mode" class="form-select" required>
-                        <option value="Bank Transfer" selected>Bank Transfer (NEFT/RTGS/IMPS)</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Cheque">Cheque</option>
-                        <option value="Cash">Cash</option>
-                        <option value="Other">Other</option>
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="payment_mode" id="payment_mode" class="form-select" required>
+                           <option value="Bank Transfer" selected>Bank Transfer (NEFT/RTGS/IMPS)</option>
+                           <option value="UPI">UPI</option>
+                           <option value="Cheque">Cheque</option>
+                           <option value="Cash">Cash</option>
+                           <option value="Other">Other</option>
+                        </select>
+                        <label for="payment_mode" class="form-label-joint">Payment Mode*</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="payment_mode_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="company_account_id" class="ps-field-label">Deposit To Company Account</label>
-                     <select name="company_account_id" id="company_account_id" class="form-select">
-                        <option value="">Select Account (Optional)</option>
-                        @foreach($accounts as $acc)
-                        <option value="{{ $acc->id }}">
-                           {{ $acc->bank_name }} - {{ $acc->account_number }} (₹{{ number_format((float) $acc->current_balance, 2) }})
-                        </option>
-                        @endforeach
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="company_account_id" id="company_account_id" class="form-select">
+                           <option value="" selected>None (Optional)</option>
+                           @foreach($accounts as $acc)
+                           <option value="{{ $acc->id }}">
+                              {{ $acc->bank_name }} - {{ $acc->account_number }} (₹{{ number_format((float) $acc->current_balance, 2) }})
+                           </option>
+                           @endforeach
+                        </select>
+                        <label for="company_account_id" class="form-label-joint">Deposit To Company Account</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="company_account_id_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="payment_type" class="ps-field-label">Payment Stage / Type</label>
-                     <select name="payment_type" id="payment_type" class="form-select">
-                        <option value="">Select Stage (Optional)</option>
-                        <option value="Advance">Advance / Mobilization</option>
-                        <option value="Running Bill">Running Bill (RA)</option>
-                        <option value="Milestone">Milestone / Stage</option>
-                        <option value="Final">Final Settlement</option>
-                        <option value="Other">Other</option>
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="payment_type" id="payment_type" class="form-select">
+                           <option value="" selected>None (Optional)</option>
+                           <option value="Advance">Advance / Mobilization</option>
+                           <option value="Running Bill">Running Bill (RA)</option>
+                           <option value="Milestone">Milestone / Stage</option>
+                           <option value="Final">Final Settlement</option>
+                           <option value="Other">Other</option>
+                        </select>
+                        <label for="payment_type" class="form-label-joint">Payment Stage / Type</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="payment_type_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="reference_no" class="ps-field-label">UTR / Cheque / Ref No.</label>
-                     <input type="text" class="form-control" id="reference_no" name="reference_no" placeholder="e.g. UTR123456 or Chq #">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" id="reference_no" name="reference_no" placeholder=" ">
+                        <label for="reference_no" class="form-label-joint">UTR / Cheque / Ref No.</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="reference_no_error"></small>
                   </div>
 
                   <div class="col-md-4">
-                     <label for="receipt_no" class="ps-field-label">Receipt No. (Auto if blank)</label>
-                     <input type="text" class="form-control text-uppercase" id="receipt_no" name="receipt_no" placeholder="e.g. RCP-001">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control text-uppercase" id="receipt_no" name="receipt_no" placeholder=" ">
+                        <label for="receipt_no" class="form-label-joint">Receipt No. (Auto if blank)</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="receipt_no_error"></small>
                   </div>
 
                   <div class="col-md-12">
-                     <label for="remarks" class="ps-field-label">Remarks / Bill Details</label>
-                     <input type="text" class="form-control" id="remarks" name="remarks" placeholder="e.g. 1st slab completion or RA-1 bill payment">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" id="remarks" name="remarks" placeholder=" ">
+                        <label for="remarks" class="form-label-joint">Remarks / Bill Details</label>
+                     </div>
                      <small class="text-danger error d-block mt-1" id="remarks_error"></small>
                   </div>
                </div>
@@ -250,11 +274,9 @@
                   </div>
                </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">
-                  <i class="bi bi-check-circle me-1"></i>Save Receipt
-               </button>
+               <button type="submit" class="btn" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">Save Receipt</button>
             </div>
          </form>
       </div>
@@ -264,80 +286,104 @@
 <!-- Edit Payment Modal -->
 <div class="modal fade" id="editPaymentModal" tabindex="-1" aria-labelledby="editPaymentModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-lg">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="editPaymentForm" novalidate>
             @csrf
             @method('PUT')
             <input type="hidden" id="edit_payment_id">
-            <div class="modal-header">
-               <h6 class="modal-title" id="editPaymentModalTitle">
-                  <i class="bi bi-pencil-square me-1 text-primary"></i>Edit Project Payment
-               </h6>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-currency-rupee fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="editPaymentModalTitle">Edit Project Payment</h5>
+                     <small class="text-muted">Update receipt amount, mode, account, or stage details.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-md-6">
-                     <label for="edit_project_id" class="ps-field-label">Project / Site <span class="text-danger">*</span></label>
-                     <select name="project_id" id="edit_project_id" class="form-select" required>
-                        @foreach($projects as $proj)
-                        <option value="{{ $proj['id'] }}">{{ $proj['project_name'] }}</option>
-                        @endforeach
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="project_id" id="edit_project_id" class="form-select" required>
+                           @foreach($projects as $proj)
+                           <option value="{{ $proj['id'] }}">{{ $proj['project_name'] }}</option>
+                           @endforeach
+                        </select>
+                        <label for="edit_project_id" class="form-label-joint">Project / Site*</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label for="edit_payment_date" class="ps-field-label">Payment Date <span class="text-danger">*</span></label>
-                     <input type="date" class="form-control" id="edit_payment_date" name="payment_date" required>
+                     <div class="input-floating-wrap">
+                        <input type="date" class="form-control" id="edit_payment_date" name="payment_date" placeholder=" " required>
+                        <label for="edit_payment_date" class="form-label-joint">Payment Date*</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_amount" class="ps-field-label">Amount (₹) <span class="text-danger">*</span></label>
-                     <input type="number" step="0.01" min="0.01" class="form-control" id="edit_amount" name="amount" required>
+                     <div class="input-floating-wrap">
+                        <input type="number" step="0.01" min="0.01" class="form-control" id="edit_amount" name="amount" placeholder=" " required>
+                        <label for="edit_amount" class="form-label-joint">Amount (₹)*</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_payment_mode" class="ps-field-label">Payment Mode <span class="text-danger">*</span></label>
-                     <select name="payment_mode" id="edit_payment_mode" class="form-select" required>
-                        <option value="Bank Transfer">Bank Transfer (NEFT/RTGS/IMPS)</option>
-                        <option value="UPI">UPI</option>
-                        <option value="Cheque">Cheque</option>
-                        <option value="Cash">Cash</option>
-                        <option value="Other">Other</option>
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="payment_mode" id="edit_payment_mode" class="form-select" required>
+                           <option value="Bank Transfer">Bank Transfer (NEFT/RTGS/IMPS)</option>
+                           <option value="UPI">UPI</option>
+                           <option value="Cheque">Cheque</option>
+                           <option value="Cash">Cash</option>
+                           <option value="Other">Other</option>
+                        </select>
+                        <label for="edit_payment_mode" class="form-label-joint">Payment Mode*</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_company_account_id" class="ps-field-label">Deposit Account</label>
-                     <select name="company_account_id" id="edit_company_account_id" class="form-select">
-                        <option value="">No Account Linked</option>
-                        @foreach($accounts as $acc)
-                        <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }}</option>
-                        @endforeach
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="company_account_id" id="edit_company_account_id" class="form-select">
+                           <option value="">No Account Linked</option>
+                           @foreach($accounts as $acc)
+                           <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }}</option>
+                           @endforeach
+                        </select>
+                        <label for="edit_company_account_id" class="form-label-joint">Deposit Account</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_payment_type" class="ps-field-label">Payment Stage</label>
-                     <select name="payment_type" id="edit_payment_type" class="form-select">
-                        <option value="">None</option>
-                        <option value="Advance">Advance / Mobilization</option>
-                        <option value="Running Bill">Running Bill (RA)</option>
-                        <option value="Milestone">Milestone / Stage</option>
-                        <option value="Final">Final Settlement</option>
-                        <option value="Other">Other</option>
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="payment_type" id="edit_payment_type" class="form-select">
+                           <option value="">None</option>
+                           <option value="Advance">Advance / Mobilization</option>
+                           <option value="Running Bill">Running Bill (RA)</option>
+                           <option value="Milestone">Milestone / Stage</option>
+                           <option value="Final">Final Settlement</option>
+                           <option value="Other">Other</option>
+                        </select>
+                        <label for="edit_payment_type" class="form-label-joint">Payment Stage</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_reference_no" class="ps-field-label">Reference No.</label>
-                     <input type="text" class="form-control" id="edit_reference_no" name="reference_no">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" id="edit_reference_no" name="reference_no" placeholder=" ">
+                        <label for="edit_reference_no" class="form-label-joint">Reference No.</label>
+                     </div>
                   </div>
                   <div class="col-md-4">
-                     <label for="edit_receipt_no" class="ps-field-label">Receipt No.</label>
-                     <input type="text" class="form-control text-uppercase" id="edit_receipt_no" name="receipt_no">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control text-uppercase" id="edit_receipt_no" name="receipt_no" placeholder=" ">
+                        <label for="edit_receipt_no" class="form-label-joint">Receipt No.</label>
+                     </div>
                   </div>
                   <div class="col-md-12">
-                     <label for="edit_remarks" class="ps-field-label">Remarks</label>
-                     <input type="text" class="form-control" id="edit_remarks" name="remarks">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" id="edit_remarks" name="remarks" placeholder=" ">
+                        <label for="edit_remarks" class="form-label-joint">Remarks</label>
+                     </div>
                   </div>
                </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn" id="updatePaymentBtn" style="background-color: #1d3557; color: #fff;">Update Receipt</button>
             </div>
@@ -348,19 +394,25 @@
 
 <!-- Delete Payment Modal -->
 <div class="modal fade" id="deletePaymentModal" tabindex="-1" aria-labelledby="deletePaymentModalTitle" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content">
-         <div class="modal-header">
-            <h6 class="modal-title" id="deletePaymentModalTitle">
-               <i class="bi bi-exclamation-circle-fill text-danger me-1"></i>Delete Receipt?
-            </h6>
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="deletePaymentModalTitle">Delete Receipt?</h5>
+                  <small class="text-muted">This action cannot be undone.</small>
+               </div>
+            </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
-         <div class="modal-body">
-            <p class="text-muted small mb-0">This payment entry will be removed and account balance adjusted.</p>
+         <div class="modal-body p-3 p-md-4">
+            <p class="text-muted mb-0">This payment entry will be removed and account balance adjusted.</p>
             <input type="hidden" id="delete_payment_id">
          </div>
-         <div class="modal-footer">
+         <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-danger" id="confirmDeletePaymentBtn">Yes, Delete</button>
          </div>
