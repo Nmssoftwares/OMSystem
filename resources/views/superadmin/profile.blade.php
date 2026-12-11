@@ -374,28 +374,28 @@
                         <small class="text-danger error" id="phone_error"></small>
                      </div>
 
-                     <div class="col-md-4">
+                     <div class="col-md-6">
                         <label for="employee_code" class="form-label fw-semibold small">Employee Code</label>
                         <input name="employee_code" type="text" class="form-control text-uppercase" id="employee_code" value="{{ $userInfo->employee_code }}" placeholder="e.g. EMP-001">
                      </div>
 
-                     <div class="col-md-4">
+                     <div class="col-md-6">
                         <label for="designation" class="form-label fw-semibold small">Designation</label>
                         <input name="designation" type="text" class="form-control" id="designation" value="{{ $userInfo->designation }}" placeholder="e.g. System Administrator">
                      </div>
 
-                     <div class="col-md-4">
+                     <div class="col-md-6">
                         <label for="department" class="form-label fw-semibold small">Department</label>
                         <input name="department" type="text" class="form-control" id="department" value="{{ $userInfo->department }}" placeholder="e.g. Management">
                      </div>
 
-                     <div class="col-md-4">
+                     <div class="col-md-6">
                         <label for="dob" class="form-label fw-semibold small">Date of Birth</label>
                         <input name="dob" type="date" class="form-control no-type-date" id="dob" value="{{ $userInfo->dob }}" max="{{ now()->toDateString() }}" placeholder="Select date of birth" autocomplete="off">
                         <small class="text-danger error" id="dob_error"></small>
                      </div>
 
-                     <div class="col-md-4">
+                     <div class="col-md-12">
                         <label for="gender" class="form-label fw-semibold small">Gender</label>
                         <select class="form-select" id="gender" name="gender">
                            <option value="" selected disabled>Select gender</option>
@@ -406,8 +406,8 @@
                      </div>
 
                      <div class="col-12 text-end mt-4">
-                        <button type="submit" class="btn btn-primary px-4 shadow-sm" id="saveProfile" style="border-radius:10px; font-weight:600;">
-                           Save Changes
+                        <button type="submit" class="btn px-5 py-2" id="saveProfile" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+                           UPDATE
                         </button>
                      </div>
                   </form>
@@ -447,8 +447,8 @@
                      </div>
 
                      <div class="col-12 text-end mt-4">
-                        <button type="submit" class="btn btn-primary px-4 shadow-sm" id="savePassword" style="border-radius:10px; font-weight:600;">
-                           Update Password
+                        <button type="submit" class="btn px-5 py-2" id="savePassword" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+                           UPDATE
                         </button>
                      </div>
                   </form>

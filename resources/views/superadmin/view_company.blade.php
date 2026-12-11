@@ -78,15 +78,10 @@
                            <label for="password" class="form-label-joint">New Password* (min 6 chars)</label>
                         </div>
                      </div>
-                     <button type="button"
-                        class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
-                        data-target="#password"
-                        aria-label="Show or hide new password"
-                        style="height: 44px; width: 44px; border-radius: 8px; flex-shrink: 0;">
+                     <button type="button" class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center" data-target="#password" aria-label="Show or hide new password" style="height: 38px; width: 42px; border-radius: 8px; flex-shrink: 0;">
                         <i class="bi bi-eye fs-6" aria-hidden="true"></i>
                      </button>
                   </div>
-                  <small class="text-danger error d-block mt-1" id="password_error"></small>
                </div>
 
                <div class="mb-0">
@@ -97,19 +92,14 @@
                            <label for="confirm_password" class="form-label-joint">Confirm Password*</label>
                         </div>
                      </div>
-                     <button type="button"
-                        class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
-                        data-target="#confirm_password"
-                        aria-label="Show or hide password confirmation"
-                        style="height: 44px; width: 44px; border-radius: 8px; flex-shrink: 0;">
+                     <button type="button" class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center" data-target="#confirm_password" aria-label="Show or hide password confirmation" style="height: 38px; width: 42px; border-radius: 8px; flex-shrink: 0;">
                         <i class="bi bi-eye fs-6" aria-hidden="true"></i>
                      </button>
                   </div>
-                  <small class="text-danger error d-block mt-1" id="confirm_password_error"></small>
                </div>
             </div>
 
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn" id="updatePasswordBtn" style="background-color: #334e68; color: #fff;">Update Password</button>
             </div>
