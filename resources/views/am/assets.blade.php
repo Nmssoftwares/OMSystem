@@ -6,29 +6,55 @@
         <div class="col-lg-12">
             <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <h1 class="view-page-title mb-0"><i class="bi bi-tools text-primary me-1" aria-hidden="true"></i>Assets &amp; Machines</h1>
-                <div class="d-flex flex-wrap align-items-center gap-2">
-                    <div class="view-page-tools" data-am-table-toolbar>
-                        <x-am.table-filter id="am-assets-filter" label="Filter Assets">
-                            <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-condition-filter">Filter by Condition</label>
-                            <select class="form-select mb-2" id="am-assets-condition-filter" data-am-report-filter="condition_status">
-                                <option value="">All Conditions</option>
-                                @foreach($conditionLabels as $value => $label)
-                                <option value="{{ $value }}">{{ $label }}</option>
-                                @endforeach
-                            </select>
-                            <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Filter by Status</label>
-                            <select class="form-select" id="am-assets-status-filter" data-am-report-filter="status">
-                                <option value="">All Active &amp; Inactive</option>
-                                <option value="1">Active</option>
-                                <option value="0">Inactive</option>
-                                <option value="archived">Archived</option>
-                            </select>
-                        </x-am.table-filter>
+                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                        <div class="view-page-search">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="customTableSearch" placeholder="Search assets..." aria-label="Search assets">
+                        </div>
+
+                        <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+                            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+                                <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">Excel</span>
+                            </button>
+                            <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
+                                <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
+                                <span class="d-none d-sm-inline">PDF</span>
+                            </button>
+                        </div>
+
+                        <div class="card-edge-filter-wrap">
+                            <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Assets">
+                                <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                            </button>
+                            <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
+                                <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-condition-filter">Filter by Condition:</label>
+                                <select class="form-select mb-2" id="am-assets-condition-filter">
+                                    <option value="">All Conditions</option>
+                                    @foreach($conditionLabels as $value => $label)
+                                    <option value="{{ $value }}">{{ $label }}</option>
+                                    @endforeach
+                                </select>
+
+                                <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Filter by Status:</label>
+                                <select class="form-select" id="am-assets-status-filter">
+                                    <option value="">All Active &amp; Inactive</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">Inactive</option>
+                                    <option value="archived">Archived</option>
+                                </select>
+                            </div>
+                        </div>
                     </div>
-                    <button type="button" title="Add Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#am-add-asset-modal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Asset</button>
+
+                    <button type="button" title="Add Asset" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#am-add-asset-modal">
+                        <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Asset
+                    </button>
                 </div>
             </header>
-            <div class="card-soft datatable-card shadow-sm position-relative">
+
+            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="am-assets-table">
                         <thead>
@@ -521,13 +547,20 @@
                     requestData.status = $('#am-assets-status-filter').val();
                 }
             },
-            dom: '<"d-none"f>rtip',
-            initComplete: function() {
-                mountAmTableControls(this.api(), {
-                    excelColumns: [0, 1, 2, 3],
-                    pdfUrl: @js(route('am.assets.export.pdf'))
-                });
-            },
+            dom: 'Bfrtip',
+            buttons: [{
+                extend: 'excel',
+                text: 'Excel',
+                className: 'buttons-excel dt-button',
+                exportOptions: {
+                    columns: [0, 1, 2, 3],
+                    format: {
+                        body: function(data) {
+                            return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
+                        }
+                    }
+                }
+            }],
             columns: [{
                     data: 'asset_info',
                     name: 'asset_name'
@@ -563,9 +596,34 @@
             ]
         });
 
-        $('#am-assets-condition-filter, #am-assets-status-filter').on('change', function() {
-            assetsTable.ajax.reload();
-        });
+        if (window.OmsTableUI) {
+            OmsTableUI.bindSearch(assetsTable);
+            OmsTableUI.bindExcel(assetsTable);
+            OmsTableUI.bindPdf("{{ route('am.assets.export.pdf') }}", {
+                condition_status: '#am-assets-condition-filter',
+                status: '#am-assets-status-filter'
+            });
+            OmsTableUI.bindEdgeFilter({
+                changeSelectors: '#am-assets-condition-filter, #am-assets-status-filter',
+                onChange: () => assetsTable.ajax.reload()
+            });
+        } else {
+            let searchTimer;
+            $('#customTableSearch').on('keyup input', function() {
+                const val = $(this).val();
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => assetsTable.search(val).draw(), 250);
+            });
+            $('#customExcelBtn').on('click', function() {
+                assetsTable.button('.buttons-excel').trigger();
+            });
+            $('#customPdfBtn').on('click', function() {
+                window.location.href = "{{ route('am.assets.export.pdf') }}";
+            });
+            $('#am-assets-condition-filter, #am-assets-status-filter').on('change', function() {
+                assetsTable.ajax.reload();
+            });
+        }
 
         $('#am-add-asset-form').on('submit', function(event) {
             event.preventDefault();
