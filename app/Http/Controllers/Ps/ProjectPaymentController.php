@@ -58,7 +58,7 @@ class ProjectPaymentController extends Controller
         $totalReceived = (float) ProjectPayment::where('company_id', $companyId)->sum('amount');
         $totalPending = max(0.0, $totalContract - $totalReceived);
 
-        return view('ps.project_payments', [
+        return view('ps.view_project_payments', [
             'title'             => 'PS - Project Payments & Receipts',
             'projects'          => $projects,
             'projectsMeta'      => $projects->keyBy('id'),
