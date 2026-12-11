@@ -137,7 +137,7 @@
             <div class="modal-header bg-light border-bottom py-3">
                <div class="d-flex align-items-center gap-2">
                   <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
-                     <i class="bi bi-currency-rupee fs-5" aria-hidden="true"></i>
+                     <i class="bi bi-cash-coin fs-5" aria-hidden="true"></i>
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="addPaymentModalTitle">Receive Payment Against Project</h5>
@@ -294,7 +294,7 @@
             <div class="modal-header bg-light border-bottom py-3">
                <div class="d-flex align-items-center gap-2">
                   <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
-                     <i class="bi bi-currency-rupee fs-5" aria-hidden="true"></i>
+                     <i class="bi bi-cash-coin fs-5" aria-hidden="true"></i>
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="editPaymentModalTitle">Edit Project Payment</h5>

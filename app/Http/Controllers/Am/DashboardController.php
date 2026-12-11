@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Am;
 use App\Http\Controllers\Controller;
 use App\Models\AmAsset;
 use App\Models\AmAssetAssignment;
-use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
 
@@ -69,46 +68,25 @@ class DashboardController extends Controller
             ->get();
 
         $totalVendorDue = round($vendors->sum(function (AmVendor $vendor) {
-            $purchaseTotal = (float) $vendor->transactions
+            $purchaseTotal = (float)$vendor->transactions
                 ->where('type', AmAssetTransaction::TYPE_PURCHASE)
                 ->sum(fn($tx) => (float) $tx->quantity * (float) ($tx->unit_cost ?? 0));
 
-            $purchaseReturnTotal = (float) $vendor->transactions
+            $purchaseReturnTotal = (float)$vendor->transactions
                 ->where('type', AmAssetTransaction::TYPE_PURCHASE_RETURN)
                 ->sum(fn($tx) => (float) $tx->quantity * (float) ($tx->unit_cost ?? 0));
 
-            $repairTotal = (float) $vendor->transactions
+            $repairTotal = (float)$vendor->transactions
                 ->where('type', AmAssetTransaction::TYPE_REPAIR)
                 ->whereNotNull('closed_on')
                 ->sum(fn($tx) => (float) ($tx->repair_cost ?? 0));
 
-            $paidTotal = (float) $vendor->payments->sum(fn($p) => (float) $p->amount);
+            $paidTotal = (float)$vendor->payments->sum(fn($p) => (float)$p->amount);
 
             $billed = max(0, ($purchaseTotal - $purchaseReturnTotal) + $repairTotal);
 
             return max(0, $billed - $paidTotal);
         }), 2);
-
-        $recentAssignments = AmAssetAssignment::with([
-            'asset:id,asset_name,asset_code,category,serial_number',
-            'user:id,first_name,last_name,employee_code,designation,role',
-            'project:id,project_name',
-        ])
-            ->where('company_id', $companyId)
-            ->orderByDesc('issue_date')
-            ->orderByDesc('id')
-            ->limit(10)
-            ->get();
-
-        $recentLogs = AmAssetLog::with([
-            'asset:id,asset_name,asset_code',
-            'user:id,first_name,last_name',
-            'project:id,project_name',
-        ])
-            ->where('company_id', $companyId)
-            ->latest()
-            ->limit(8)
-            ->get();
 
         return view('am.dashboard', [
             'title' => 'AM - Asset Management Dashboard',
@@ -123,9 +101,6 @@ class DashboardController extends Controller
             'totalPurchaseSpend' => $totalPurchaseSpend,
             'totalRepairSpend' => $totalRepairSpend,
             'totalVendorDue' => $totalVendorDue,
-            'recentAssignments' => $recentAssignments,
-            'recentLogs' => $recentLogs,
-            'statusMeta' => AmAssetAssignment::STATUS_META,
         ]);
     }
 }

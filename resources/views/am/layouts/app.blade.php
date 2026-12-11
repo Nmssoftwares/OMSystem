@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+<html lang="en">
 
 <head>
    <meta charset="UTF-8">
@@ -8,8 +8,10 @@
       (function() {
          try {
             var t = localStorage.getItem('omsystem-theme') || 'light';
+            if (t !== 'dark' && t !== 'light') t = 'light';
             document.documentElement.setAttribute('data-theme', t);
             document.documentElement.setAttribute('data-bs-theme', t);
+            document.documentElement.style.colorScheme = t;
          } catch (e) {}
       })();
    </script>
@@ -17,7 +19,7 @@
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
    <meta http-equiv="Pragma" content="no-cache">
    <meta http-equiv="Expires" content="0">
-   <title>{{ $title ?? 'Asset Management' }} - OMSystem</title>
+   <title>{{ $title ?? 'Dashboard' }} - OmSystem</title>
 
    <!-- Bootstrap 5 CSS CDN -->
    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -50,7 +52,6 @@
    <main id="main" class="main">
       @yield('content')
    </main>
-
    <!-- Vendor Scripts -->
    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -67,8 +68,6 @@
    <!-- Sidebar Toggle Script -->
    <script src="{{ asset('assets/js/custom.js') }}?v=4"></script>
    <script src="{{ asset('assets/js/form-validation.js') }}"></script>
-   <script src="{{ asset('assets/js/am-data-tables.js') }}"></script>
-   @stack('scripts')
    @yield('scripts')
 </body>
 

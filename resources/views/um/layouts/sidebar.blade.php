@@ -1,7 +1,5 @@
 @php
-$isAdminContext = request()->routeIs('um.admins*')
-|| (request()->routeIs('um.users.*') && (int) request()->input('role', $role ?? 3) === 2);
-
+$isAdminContext = request()->routeIs('um.admins*') || (request()->routeIs('um.users.*') && (int) request()->input('role', $role ?? 3) === 2);
 $isUserContext = request()->routeIs('um.users.*') && ! $isAdminContext;
 @endphp
 
