@@ -181,8 +181,7 @@ $totalVendorDue = (float) ($totalVendorDue ?? 0);
       <div class="am-metric-card" data-accent="blue">
          <div>
             <div class="am-metric-lbl">Total Assets &amp; Units</div>
-            <div class="am-metric-val">{{ number_format($totalUnits) }} <span class="fs-6 fw-semibold text-secondary">units</span></div>
-            <small class="text-secondary">{{ number_format($totalAssetTypes) }} records &middot; {{ number_format($scrappedCount) }} scrapped</small>
+            <div class="am-metric-val">{{ number_format($totalUnits) }}</span></div>
          </div>
          <div class="am-metric-icon" style="background: #e0f2fe; color: #0284c7;">
             <i class="bi bi-tools" aria-hidden="true"></i>
@@ -193,7 +192,6 @@ $totalVendorDue = (float) ($totalVendorDue ?? 0);
          <div>
             <div class="am-metric-lbl">Available in Store</div>
             <div class="am-metric-val text-success">{{ number_format($availableUnits) }}</div>
-            <small class="text-success fw-semibold">Ready to issue</small>
          </div>
          <div class="am-metric-icon" style="background: #dcfce7; color: #16a34a;">
             <i class="bi bi-box-seam-fill" aria-hidden="true"></i>
@@ -204,7 +202,6 @@ $totalVendorDue = (float) ($totalVendorDue ?? 0);
          <div>
             <div class="am-metric-lbl">Issued / In Hand</div>
             <div class="am-metric-val">{{ number_format($issuedInHandUnits) }}</div>
-            <small class="text-secondary">With {{ number_format($activeHoldersCount) }} worker(s)</small>
          </div>
          <div class="am-metric-icon" style="background: #e0e7ff; color: #1d3557;">
             <i class="bi bi-person-badge-fill" aria-hidden="true"></i>
@@ -215,7 +212,6 @@ $totalVendorDue = (float) ($totalVendorDue ?? 0);
          <div>
             <div class="am-metric-lbl">Under Repair</div>
             <div class="am-metric-val">{{ number_format($repairCount) }}</div>
-            <small class="text-secondary">At vendor &middot; {{ number_format($attentionCount) }} need attention</small>
          </div>
          <div class="am-metric-icon" style="background: #fef3c7; color: #d97706;">
             <i class="bi bi-wrench-adjustable-circle-fill" aria-hidden="true"></i>
@@ -249,7 +245,6 @@ $totalVendorDue = (float) ($totalVendorDue ?? 0);
          <div>
             <div class="am-metric-lbl">Total Vendor Due</div>
             <div class="am-metric-val text-danger">&#8377;{{ number_format($totalVendorDue, 2) }}</div>
-            <a href="{{ route('am.vendors.index') }}" class="small fw-semibold text-danger text-decoration-none">View Vendors ›</a>
          </div>
          <div class="am-metric-icon" style="background: #fee2e2; color: #dc2626;">
             <i class="bi bi-exclamation-diamond-fill" aria-hidden="true"></i>
