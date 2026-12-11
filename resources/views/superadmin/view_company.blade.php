@@ -52,38 +52,60 @@
 <!-- Password Reset Modal -->
 <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
-         <div class="modal-header">
-            <h5 class="modal-title" id="changePasswordModalTitle"><i class="bi bi-key text-primary me-2"></i>Reset Admin Password</h5>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-         </div>
-         <form id="passwordModalForm">
-            <div class="modal-body">
+      <div class="modal-content border-0 shadow">
+         <form id="passwordModalForm" novalidate>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-key fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="changePasswordModalTitle">Reset Admin Password</h5>
+                     <small class="text-muted">Set a new login password for this company admin account.</small>
+                  </div>
+               </div>
+               <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-3 p-md-4">
                <input type="hidden" id="userId">
 
                <div class="mb-3">
-                  <label for="password" class="form-label fw-semibold small">New Password <span class="text-danger">*</span></label>
-                  <div class="input-group">
-                     <input type="password" class="form-control" id="password" name="password" placeholder="Minimum 6 characters">
-                     <button type="button" class="btn btn-outline-secondary toggle-modal-password" data-target="#password" aria-label="Show or hide new password">
-                        <i class="bi bi-eye" aria-hidden="true"></i>
+                  <div class="d-flex align-items-center gap-2">
+                     <div class="input-floating-wrap flex-grow-1">
+                        <input type="password" class="form-control" id="password" name="password" placeholder=" " required>
+                        <label for="password" class="form-label-joint">New Password* (min 6 chars)</label>
+                     </div>
+                     <button type="button"
+                        class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
+                        data-target="#password"
+                        aria-label="Show or hide new password"
+                        style="height: 44px; width: 44px; border-radius: 8px; flex-shrink: 0;">
+                        <i class="bi bi-eye fs-6" aria-hidden="true"></i>
                      </button>
                   </div>
-                  <small class="text-danger error" id="password_error"></small>
+                  <small class="text-danger error d-block mt-1" id="password_error"></small>
                </div>
 
-               <div class="mb-3">
-                  <label for="confirm_password" class="form-label fw-semibold small">Confirm Password <span class="text-danger">*</span></label>
-                  <div class="input-group">
-                     <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder="Re-enter new password">
-                     <button type="button" class="btn btn-outline-secondary toggle-modal-password" data-target="#confirm_password" aria-label="Show or hide password confirmation">
-                        <i class="bi bi-eye" aria-hidden="true"></i>
+               <div class="mb-0">
+                  <div class="d-flex align-items-center gap-2">
+                     <div class="input-floating-wrap flex-grow-1">
+                        <input type="password" class="form-control" id="confirm_password" name="confirm_password" placeholder=" " required>
+                        <label for="confirm_password" class="form-label-joint">Confirm Password*</label>
+                     </div>
+                     <button type="button"
+                        class="btn btn-outline-secondary toggle-modal-password d-flex align-items-center justify-content-center"
+                        data-target="#confirm_password"
+                        aria-label="Show or hide password confirmation"
+                        style="height: 44px; width: 44px; border-radius: 8px; flex-shrink: 0;">
+                        <i class="bi bi-eye fs-6" aria-hidden="true"></i>
                      </button>
                   </div>
-                  <small class="text-danger error" id="confirm_password_error"></small>
+                  <small class="text-danger error d-block mt-1" id="confirm_password_error"></small>
                </div>
             </div>
-            <div class="modal-footer">
+
+            <div class="modal-footer bg-light py-2">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn" id="updatePasswordBtn" style="background-color: #334e68; color: #fff;">Update Password</button>
             </div>
