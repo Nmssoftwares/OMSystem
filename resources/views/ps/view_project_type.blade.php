@@ -79,7 +79,7 @@
                 @csrf
                 <div class="modal-header">
                     <h6 class="modal-title" id="addTypeModalTitle">
-                        <i class="bi bi-plus-circle-fill me-1 text-primary"></i>Add Project Type
+                        <i class="bi bi-tags-fill text-primary me-1"></i>Add Project Type
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>

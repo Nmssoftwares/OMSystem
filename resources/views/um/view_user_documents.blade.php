@@ -199,7 +199,7 @@
                 @csrf
                 <div class="modal-header">
                     <h6 class="modal-title" id="addDocModalTitle">
-                        <i class="bi bi-cloud-arrow-up-fill me-1 text-primary"></i>Upload User Document
+                        <i class="bi bi-cloud-arrow-up-fill me-1 text-primary"></i>Upload user document
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -280,7 +280,7 @@
                 <input type="hidden" id="edit_doc_id">
                 <div class="modal-header">
                     <h6 class="modal-title" id="editDocModalTitle">
-                        <i class="bi bi-pencil-square me-1 text-primary"></i>Edit User Document
+                        <i class="bi bi-cloud-arrow-up-fill me-1 text-primary"></i>Edit uploaded user document
                     </h6>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>

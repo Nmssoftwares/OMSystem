@@ -3,7 +3,7 @@
     <div class="d-flex align-items-center gap-3">
         <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('user.dashboard') }}" class="logo d-flex align-items-center text-decoration-none">
             <i class="bi bi-shield-lock-fill fs-3 text-white me-2"></i>
-            <span class="fs-4 fw-bold text-white tracking-wide">OMSystem</span>
+            <span class="fs-4 fw-bold text-white tracking-wide">OmSystem</span>
         </a>
 
         <!-- Back Arrow / Toggle Sidebar Button -->

@@ -7,13 +7,13 @@
          <div class="card-soft p-4 shadow-sm">
             <form id="addForm" enctype="multipart/form-data" novalidate>
                @csrf
+               <!-- 1. Company Information -->
                <div class="section-title mt-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <span>1. Company Information</span>
+                  <span><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Company Information</span>
                   <a href="{{ route('superadmin.companies.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Companies
                   </a>
                </div>
-
                <div class="row g-4">
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
@@ -65,7 +65,7 @@
                </div>
 
                <!-- 2. Administrator Profile -->
-               <div class="section-title">2. Company Admin Profile</div>
+               <div class="section-title"><i class="bi bi-person text-primary me-1" aria-hidden="true"></i>Company Admin</div>
                <div class="row g-4">
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
@@ -118,7 +118,7 @@
 
                <!-- Assign Modules Section -->
                @if(isset($groupedModules) && $groupedModules->isNotEmpty())
-               <div class="section-title mt-4">3. Assign Modules</div>
+               <div class="section-title"><i class="bi bi-check2-square text-primary me-1" aria-hidden="true"></i>Assign Modules</div>
 
                <div class="row g-4">
                   @foreach($groupedModules as $groupName => $modulesList)

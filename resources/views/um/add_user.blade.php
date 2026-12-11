@@ -9,7 +9,7 @@
                     @csrf
                     <!-- 1. Account Information Section -->
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 15px;">
-                        <span><i class="bi bi-person-fill text-primary me-1" aria-hidden="true"></i> Account Information</span>
+                        <span><i class="bi bi-people-fill text-primary me-1" aria-hidden="true"></i> Account Information</span>
                         <a href="{{ route('um.users.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Users
                         </a>
