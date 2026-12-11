@@ -23,7 +23,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <h1 class="view-page-title mb-0">
-                            <i class="bi bi-tags-fill text-primary me-1" aria-hidden="true"></i>Project Types
+                            <i class="bi bi-tags text-primary me-1" aria-hidden="true"></i>Project Types
                         </h1>
                     </div>
 

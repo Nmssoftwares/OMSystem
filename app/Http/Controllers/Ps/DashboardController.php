@@ -59,14 +59,6 @@ class DashboardController extends Controller
             ->take(6)
             ->get();
 
-        // Recent project receipts
-        $data['recentPayments'] = ProjectPayment::with(['project', 'companyAccount'])
-            ->where('company_id', $companyId)
-            ->orderByDesc('payment_date')
-            ->orderByDesc('id')
-            ->take(5)
-            ->get();
-
         return view('ps.dashboard', $data);
     }
 }

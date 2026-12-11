@@ -3,7 +3,7 @@
 $initialRole = (int) old('role', $role ?? 3);
 $isAdminList = $initialRole === 2;
 $pageLabel = $isAdminList ? 'Admins' : 'Users';
-$accountTitle = $isAdminList ? 'Admin Account Information' : 'User Account Information';
+$accountTitle = $isAdminList ? 'Add Admin Account Information' : 'Add User Account Information';
 $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @endphp
 

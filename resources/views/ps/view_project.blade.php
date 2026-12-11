@@ -9,7 +9,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <h1 class="view-page-title mb-0">
-                            <i class="bi bi-building-fill text-primary me-1" aria-hidden="true"></i>Projects / Sites
+                            <i class="bi bi-building text-primary me-1" aria-hidden="true"></i>Projects / Sites
                         </h1>
                     </div>
 
@@ -64,19 +64,25 @@
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h6 class="modal-title" id="deleteProjectModalTitle">
-                    <i class="bi bi-exclamation-circle-fill text-danger me-1"></i>Delete Project?
-                </h6>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="deleteProjectModalTitle">Delete Project?</h5>
+                        <small class="text-muted">This action cannot be undone.</small>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <p class="text-muted small mb-0">This project will be deleted permanently.</p>
+            <div class="modal-body p-3 p-md-4">
+                <p class="text-muted mb-0">This project will be deleted permanently.</p>
                 <input type="hidden" id="delete_project_id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteBtn">Yes, Delete</button>
             </div>

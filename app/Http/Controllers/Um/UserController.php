@@ -174,18 +174,7 @@ class UserController extends Controller
    {
       $companyId = auth()->user()->company_id;
       $data['title'] = 'UM - Edit User / Admin';
-
       $data['user'] = User::where('company_id', $companyId)->findOrFail($id);
-
-      $assignedModuleIds = AssignModule::where('company_id', $companyId)->pluck('module_id');
-
-      $data['groupedModules'] = Module::whereIn('id', $assignedModuleIds)
-         ->where('status', 1)
-         ->orderBy('group_order')
-         ->get()
-         ->groupBy('group_name');
-
-      $data['userModules'] = UserModule::where('user_id', $id)->pluck('module_id')->toArray();
 
       return view('um.edit_user', $data);
    }
@@ -208,8 +197,6 @@ class UserController extends Controller
          'email'      => 'required|email|unique:users,email,' . $id,
          'phone'      => 'required|string|max:20|unique:users,phone,' . $id,
          'role'       => 'required|in:2,3',
-         'modules'    => 'nullable|array',
-         'modules.*'  => 'exists:modules,id',
       ]);
 
       try {
@@ -224,20 +211,9 @@ class UserController extends Controller
          $user->gender = $request->gender;
          $user->save();
 
-         UserModule::where('user_id', $user->id)->delete();
-         if ($request->has('modules') && is_array($request->modules)) {
-            foreach ($request->modules as $moduleId) {
-               UserModule::create([
-                  'company_id' => $companyId,
-                  'user_id'    => $user->id,
-                  'module_id'  => $moduleId,
-               ]);
-            }
-         }
-
          return response()->json([
             'status'  => 'success',
-            'message' => 'User details and module permissions updated successfully.',
+            'message' => 'User details updated successfully.',
          ]);
       } catch (\Throwable $e) {
          return response()->json([

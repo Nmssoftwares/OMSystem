@@ -18,10 +18,6 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
         padding-right: 4rem;
         background-position: right 2.75rem center;
     }
-
-    #editUserForm .um-mod-item.checked {
-        border-color: var(--bs-primary-border-subtle) !important;
-    }
 </style>
 @endsection
 
@@ -108,41 +104,6 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                         </div>
                     </div>
 
-                    @if(isset($groupedModules) && $groupedModules->isNotEmpty())
-                    <div class="section-title mt-4 mb-3 fw-bold text-dark d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 15px;">
-                        <h2 class="mb-0 fw-bold" style="font-size: inherit;">
-                            <i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i> 2. Manage Assigned Modules (Optional)
-                        </h2>
-                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
-                    </div>
-
-                    <div class="row g-4 mb-3">
-                        @foreach($groupedModules as $groupName => $modulesList)
-                        <div class="col-md-4">
-                            <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
-                                <div class="card-header bg-light py-2 px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
-                                    {{ $loop->iteration }}. {{ $groupName }}
-                                    <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
-                                </div>
-                                <div class="card-body p-3 d-flex flex-column gap-2">
-                                    @foreach($modulesList as $module)
-                                    @php
-                                    $isChecked = in_array($module->id, $userModules ?? []);
-                                    @endphp
-                                    <label class="um-mod-item p-2 border rounded d-flex align-items-center justify-content-between gap-2 bg-white mb-1 {{ $isChecked ? 'checked' : '' }}" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
-                                        <span class="form-check-label small fw-medium text-dark text-break">
-                                            <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1" aria-hidden="true"></i> {{ $module->name }}
-                                        </span>
-                                        <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]" @checked($isChecked)>
-                                    </label>
-                                    @endforeach
-                                </div>
-                            </div>
-                        </div>
-                        @endforeach
-                    </div>
-                    @endif
-
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
                         <a href="{{ $isAdminRole ? route('um.admins.index') : route('um.users.index') }}" id="cancelBtn" class="btn btn-danger px-4 py-2 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
                         <button type="submit" class="btn px-5 py-2 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">Update</button>
@@ -164,9 +125,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
             const isAdmin = parseInt($('#role').val(), 10) === 2;
             const targetUrl = isAdmin ? adminsIndexUrl : usersIndexUrl;
 
-            $('#editSectionIcon')
-                .removeClass('bi-people-fill bi-person-badge-fill')
-                .addClass(isAdmin ? 'bi-person-badge-fill' : 'bi-people-fill');
+            $('#editSectionIcon').removeClass('bi-people bi-person-badge').addClass(isAdmin ? 'bi-person-badge' : 'bi-people');
             $('#editSectionTitle').text(isAdmin ? 'Edit Admin Account Information' : 'Edit User Account Information');
             $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
             $('#viewListBtn').attr('href', targetUrl);
@@ -181,39 +140,6 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
             const isPwd = $pwd.attr('type') === 'password';
             $pwd.attr('type', isPwd ? 'text' : 'password');
             $(this).find('i').toggleClass('bi-eye bi-eye-slash');
-        });
-
-        // Module Checkbox Visual Highlight + Group Sync
-        function syncModuleUI() {
-            $('.module-checkbox').each(function() {
-                $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
-            });
-            $('.um-mod-group').each(function() {
-                const $all = $(this).find('.module-checkbox');
-                const $checked = $all.filter(':checked');
-                $(this).find('.group-select-all').prop('checked', $all.length > 0 && $all.length === $checked.length);
-            });
-            const totalMods = $('.module-checkbox').length;
-            const totalChecked = $('.module-checkbox:checked').length;
-            $('#toggleAllModulesBtn').text(totalMods > 0 && totalMods === totalChecked ? 'Unselect All' : 'Select All');
-        }
-
-        // Initial sync for pre-assigned modules
-        syncModuleUI();
-
-        $(document).on('change', '.module-checkbox', syncModuleUI);
-
-        $(document).on('change', '.group-select-all', function() {
-            const isChecked = $(this).is(':checked');
-            $(this).closest('.um-mod-group').find('.module-checkbox').prop('checked', isChecked);
-            syncModuleUI();
-        });
-
-        $('#toggleAllModulesBtn').on('click', function() {
-            const totalMods = $('.module-checkbox').length;
-            const totalChecked = $('.module-checkbox:checked').length;
-            $('.module-checkbox').prop('checked', totalChecked < totalMods);
-            syncModuleUI();
         });
 
         // Phone formatter
