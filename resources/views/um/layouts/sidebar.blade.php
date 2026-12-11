@@ -1,3 +1,10 @@
+@php
+$isAdminContext = request()->routeIs('um.admins*')
+|| (request()->routeIs('um.users.*') && (int) request()->input('role', $role ?? 3) === 2);
+
+$isUserContext = request()->routeIs('um.users.*') && ! $isAdminContext;
+@endphp
+
 <aside id="sidebar" class="sidebar">
     <ul class="sidebar-nav flex-grow-1" id="sidebar-nav">
         <li class="nav-item">
@@ -15,14 +22,14 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('um.admins*') ? '' : 'collapsed' }}" href="{{ route('um.admins.index') }}">
+            <a class="nav-link {{ $isAdminContext ? '' : 'collapsed' }}" href="{{ route('um.admins.index') }}">
                 <i class="bi bi-person-badge-fill"></i>
                 <span>Admins</span>
             </a>
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('um.users.*') ? '' : 'collapsed' }}" href="{{ route('um.users.index') }}">
+            <a class="nav-link {{ $isUserContext ? '' : 'collapsed' }}" href="{{ route('um.users.index') }}">
                 <i class="bi bi-people-fill"></i>
                 <span>Users</span>
             </a>

@@ -348,61 +348,79 @@
 
                <!-- 2. EDIT PROFILE TAB -->
                <div class="tab-pane fade" id="tab-edit">
-                  <form id="profileForm" class="row g-3" novalidate>
+                  <form id="profileForm" class="row g-4" novalidate>
                      @csrf
                      <div class="col-md-6">
-                        <label for="first_name" class="form-label fw-semibold small">First Name <span class="text-danger">*</span></label>
-                        <input name="first_name" type="text" class="form-control" id="first_name" value="{{ $userInfo->first_name }}" placeholder="Enter first name" required>
-                        <small class="text-danger error" id="first_name_error"></small>
+                        <div class="input-floating-wrap">
+                           <input name="first_name" type="text" class="form-control" id="first_name" value="{{ $userInfo->first_name }}" placeholder=" " required>
+                           <label for="first_name" class="form-label-joint">First Name*</label>
+                        </div>
+                        <small class="text-danger error d-block mt-1" id="first_name_error"></small>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="last_name" class="form-label fw-semibold small">Last Name <span class="text-danger">*</span></label>
-                        <input name="last_name" type="text" class="form-control" id="last_name" value="{{ $userInfo->last_name }}" placeholder="Enter last name" required>
-                        <small class="text-danger error" id="last_name_error"></small>
+                        <div class="input-floating-wrap">
+                           <input name="last_name" type="text" class="form-control" id="last_name" value="{{ $userInfo->last_name }}" placeholder=" " required>
+                           <label for="last_name" class="form-label-joint">Last Name*</label>
+                        </div>
+                        <small class="text-danger error d-block mt-1" id="last_name_error"></small>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="email" class="form-label fw-semibold small">Email Address <span class="text-danger">*</span></label>
-                        <input name="email" type="email" class="form-control" id="email" value="{{ $userInfo->email }}" placeholder="name@example.com" required>
-                        <small class="text-danger error" id="email_error"></small>
+                        <div class="input-floating-wrap">
+                           <input name="email" type="email" class="form-control" id="email" value="{{ $userInfo->email }}" placeholder=" " required>
+                           <label for="email" class="form-label-joint">Email Address*</label>
+                        </div>
+                        <small class="text-danger error d-block mt-1" id="email_error"></small>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="phone" class="form-label fw-semibold small">Phone Number <span class="text-danger">*</span></label>
-                        <input name="phone" type="text" class="form-control" id="phone" value="{{ $userInfo->phone }}" placeholder="000-000-0000" maxlength="12" required>
-                        <small class="text-danger error" id="phone_error"></small>
+                        <div class="input-floating-wrap">
+                           <input name="phone" type="text" class="form-control" id="phone" value="{{ $userInfo->phone }}" placeholder=" " maxlength="12" required>
+                           <label for="phone" class="form-label-joint">Phone Number*</label>
+                        </div>
+                        <small class="text-danger error d-block mt-1" id="phone_error"></small>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="employee_code" class="form-label fw-semibold small">Employee Code</label>
-                        <input name="employee_code" type="text" class="form-control text-uppercase" id="employee_code" value="{{ $userInfo->employee_code }}" placeholder="e.g. EMP-001">
+                        <div class="input-floating-wrap">
+                           <input name="employee_code" type="text" class="form-control text-uppercase" id="employee_code" value="{{ $userInfo->employee_code }}" placeholder=" ">
+                           <label for="employee_code" class="form-label-joint">Employee Code</label>
+                        </div>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="designation" class="form-label fw-semibold small">Designation</label>
-                        <input name="designation" type="text" class="form-control" id="designation" value="{{ $userInfo->designation }}" placeholder="e.g. System Administrator">
+                        <div class="input-floating-wrap">
+                           <input name="designation" type="text" class="form-control" id="designation" value="{{ $userInfo->designation }}" placeholder=" ">
+                           <label for="designation" class="form-label-joint">Designation</label>
+                        </div>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="department" class="form-label fw-semibold small">Department</label>
-                        <input name="department" type="text" class="form-control" id="department" value="{{ $userInfo->department }}" placeholder="e.g. Management">
+                        <div class="input-floating-wrap">
+                           <input name="department" type="text" class="form-control" id="department" value="{{ $userInfo->department }}" placeholder=" ">
+                           <label for="department" class="form-label-joint">Department</label>
+                        </div>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="dob" class="form-label fw-semibold small">Date of Birth</label>
-                        <input name="dob" type="date" class="form-control no-type-date" id="dob" value="{{ $userInfo->dob }}" max="{{ now()->toDateString() }}" placeholder="Select date of birth" autocomplete="off">
-                        <small class="text-danger error" id="dob_error"></small>
+                        <div class="input-floating-wrap">
+                           <input name="dob" type="date" class="form-control no-type-date" id="dob" value="{{ $userInfo->dob }}" max="{{ now()->toDateString() }}" placeholder=" " autocomplete="off">
+                           <label for="dob" class="form-label-joint">Date of Birth</label>
+                        </div>
+                        <small class="text-danger error d-block mt-1" id="dob_error"></small>
                      </div>
 
                      <div class="col-md-12">
-                        <label for="gender" class="form-label fw-semibold small">Gender</label>
-                        <select class="form-select" id="gender" name="gender">
-                           <option value="" selected disabled>Select gender</option>
-                           <option value="1" {{ $userInfo->gender == 1 ? 'selected' : '' }}>Male</option>
-                           <option value="2" {{ $userInfo->gender == 2 ? 'selected' : '' }}>Female</option>
-                           <option value="3" {{ $userInfo->gender == 3 ? 'selected' : '' }}>Other</option>
-                        </select>
+                        <div class="input-floating-wrap">
+                           <select class="form-select" id="gender" name="gender">
+                              <option value="" selected disabled></option>
+                              <option value="1" {{ $userInfo->gender == 1 ? 'selected' : '' }}>Male</option>
+                              <option value="2" {{ $userInfo->gender == 2 ? 'selected' : '' }}>Female</option>
+                              <option value="3" {{ $userInfo->gender == 3 ? 'selected' : '' }}>Other</option>
+                           </select>
+                           <label for="gender" class="form-label-joint">Gender</label>
+                        </div>
                      </div>
 
                      <div class="col-12 text-end mt-4">
@@ -422,28 +440,37 @@
                   <form id="passwordForm" class="row g-3" novalidate>
                      @csrf
                      <div class="col-md-6">
-                        <label for="password" class="form-label fw-semibold small">New Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                           <input name="password" type="password" class="form-control password-input" id="password" placeholder="Minimum 6 characters" required>
-                           <span class="input-group-text bg-light toggle-password" data-target="#password" style="cursor:pointer;">
-                              <i class="bi bi-eye"></i>
-                           </span>
+                        <div class="d-flex align-items-center gap-2">
+                           <div class="w-100">
+                              <div class="input-floating-wrap">
+                                 <input name="password" type="password" class="form-control password-input" id="password" placeholder=" " required>
+                                 <label for="password" class="form-label-joint">New Password* (min 6 chars)</label>
+                              </div>
+                           </div>
+                           <button type="button"
+                              class="btn btn-outline-secondary toggle-password d-flex align-items-center justify-content-center" data-target="#password" aria-label="Show or hide new password" style="height: 38px; width: 42px; border-radius: 8px; flex-shrink: 0;">
+                              <i class="bi bi-eye fs-6" aria-hidden="true"></i>
+                           </button>
                         </div>
                         <div class="strength-meter mt-2" style="height: 4px; border-radius: 4px; background: #e2e8f0; overflow: hidden;">
                            <div class="strength-meter-fill" id="strengthBar" style="height: 100%; width: 0%; transition: width 0.3s ease, background-color 0.3s ease;"></div>
                         </div>
-                        <small class="text-danger error" id="password_error"></small>
+                        <small class="text-danger error d-block mt-1" id="password_error"></small>
                      </div>
 
                      <div class="col-md-6">
-                        <label for="confirm_password" class="form-label fw-semibold small">Confirm New Password <span class="text-danger">*</span></label>
-                        <div class="input-group">
-                           <input name="confirm_password" type="password" class="form-control password-input" id="confirm_password" placeholder="Re-type new password" required>
-                           <span class="input-group-text bg-light toggle-password" data-target="#confirm_password" style="cursor:pointer;">
-                              <i class="bi bi-eye"></i>
-                           </span>
+                        <div class="d-flex align-items-center gap-2">
+                           <div class="w-100">
+                              <div class="input-floating-wrap">
+                                 <input name="confirm_password" type="password" class="form-control password-input" id="confirm_password" placeholder=" " required>
+                                 <label for="confirm_password" class="form-label-joint">Confirm New Password*</label>
+                              </div>
+                           </div>
+                           <button type="button" class="btn btn-outline-secondary toggle-password d-flex align-items-center justify-content-center" data-target="#confirm_password" aria-label="Show or hide confirm new password" style="height: 38px; width: 42px; border-radius: 8px; flex-shrink: 0;">
+                              <i class="bi bi-eye fs-6" aria-hidden="true"></i>
+                           </button>
                         </div>
-                        <small class="text-danger error" id="confirm_password_error"></small>
+                        <small class="text-danger error d-block mt-1" id="confirm_password_error"></small>
                      </div>
 
                      <div class="col-12 text-end mt-4">

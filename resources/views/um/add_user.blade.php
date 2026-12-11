@@ -1,5 +1,11 @@
 @extends('um.layouts.app')
-
+@php
+$initialRole = (int) old('role', $role ?? 3);
+$isAdminList = $initialRole === 2;
+$pageLabel = $isAdminList ? 'Admins' : 'Users';
+$accountTitle = $isAdminList ? 'Admin Account Information' : 'User Account Information';
+$pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
+@endphp
 @section('content')
 <section class="section">
     <div class="row">
@@ -9,9 +15,12 @@
                     @csrf
                     <!-- 1. Account Information Section -->
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex flex-wrap justify-content-between align-items-center gap-2" style="font-size: 15px;">
-                        <span><i class="bi bi-people-fill text-primary me-1" aria-hidden="true"></i> Account Information</span>
+                        <span>
+                            <i id="accountSectionIcon" class="{{ $pageIcon }} text-primary me-1" aria-hidden="true"></i>
+                            <span id="accountSectionTitle">{{ $accountTitle }}</span>
+                        </span>
                         <a href="{{ route('um.users.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Users
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i><span id="viewListBtnLabel">View {{ $pageLabel }}</span>
                         </a>
                     </div>
 
@@ -67,8 +76,8 @@
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <select name="role" id="role" class="form-select" required>
-                                    <option value="3" {{ old('role', $role ?? 3) == 3 ? 'selected' : '' }}>User</option>
-                                    <option value="2" {{ old('role', $role ?? 3) == 2 ? 'selected' : '' }}>Admin</option>
+                                    <option value="3" {{ $initialRole === 3 ? 'selected' : '' }}>User</option>
+                                    <option value="2" {{ $initialRole === 2 ? 'selected' : '' }}>Admin</option>
                                 </select>
                                 <label class="form-label-joint">User Role*</label>
                             </div>
@@ -128,6 +137,17 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        function syncRoleHeading() {
+            const isAdmin = parseInt($('#role').val(), 10) === 2;
+            $('#accountSectionIcon')
+                .removeClass('bi-people-fill bi-person-badge-fill')
+                .addClass(isAdmin ? 'bi-person-badge-fill' : 'bi-people-fill');
+            $('#accountSectionTitle').text(isAdmin ? 'Admin Account Information' : 'User Account Information');
+            $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
+        }
+
+        $('#role').on('change', syncRoleHeading);
+
         // Phone formatter
         $('#phone').on('input', function() {
             let val = $(this).val().replace(/\D/g, '').substring(0, 10);
@@ -231,7 +251,10 @@
         });
 
         // Clear Form Button
-        $('#clearBtn').on('click', () => $('#addUserForm')[0].reset());
+        $('#clearBtn').on('click', function() {
+            $('#addUserForm')[0].reset();
+            syncRoleHeading();
+        });
     });
 </script>
 @endsection
