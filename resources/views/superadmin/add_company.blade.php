@@ -1,5 +1,19 @@
 @extends('superadmin.layouts.app')
 
+@section('styles')
+<style>
+   #addForm .um-mod-item.checked {
+      border-color: var(--bs-primary-border-subtle) !important;
+      background-color: #eff6ff !important;
+   }
+
+   [data-theme="dark"] #addForm .um-mod-item.checked {
+      background-color: rgba(59, 130, 246, 0.18) !important;
+      border-color: #3b82f6 !important;
+   }
+</style>
+@endsection
+
 @section('content')
 <section class="section">
    <div class="row">
@@ -9,7 +23,7 @@
                @csrf
                <!-- 1. Company Information -->
                <div class="section-title mt-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
-                  <span><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Company Information</span>
+                  <span><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Add Company Information</span>
                   <a href="{{ route('superadmin.companies.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                      <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Companies
                   </a>
@@ -65,7 +79,7 @@
                </div>
 
                <!-- 2. Administrator Profile -->
-               <div class="section-title"><i class="bi bi-person text-primary me-1" aria-hidden="true"></i>Company Admin</div>
+               <div class="section-title"><i class="bi bi-person text-primary me-1" aria-hidden="true"></i>Add Company Admin</div>
                <div class="row g-4">
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
@@ -116,25 +130,29 @@
                   </div>
                </div>
 
-               <!-- Assign Modules Section -->
+               <!-- 3. Assign Modules Section -->
                @if(isset($groupedModules) && $groupedModules->isNotEmpty())
-               <div class="section-title"><i class="bi bi-check2-square text-primary me-1" aria-hidden="true"></i>Assign Modules</div>
+               <div class="section-title d-flex flex-wrap align-items-center justify-content-between gap-2">
+                  <span><i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i>Assign Modules</span>
+                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
+               </div>
 
-               <div class="row g-4">
+               <div class="row g-4 mb-3">
                   @foreach($groupedModules as $groupName => $modulesList)
                   <div class="col-md-4">
-                     <div class="module-group-box">
-                        <div class="module-group-header fw-semibold mb-2 text-dark">
+                     <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
+                        <div class="card-header bg-light py-2 px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
                            <span>{{ $loop->iteration }}. {{ $groupName }}</span>
+                           <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
                         </div>
-                        <div class="module-item-list d-flex flex-column gap-2">
+                        <div class="card-body p-3 d-flex flex-column gap-2">
                            @foreach($modulesList as $module)
-                           <div class="form-check">
-                              <input class="form-check-input module-checkbox" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]" checked>
-                              <label class="form-check-label" for="gridCheck{{ $module->id }}">
-                                 {{ $module->name }}
-                              </label>
-                           </div>
+                           <label class="um-mod-item p-2 border rounded d-flex align-items-center justify-content-between gap-2 bg-white mb-1" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
+                              <span class="form-check-label small fw-medium text-dark text-break">
+                                 <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1" aria-hidden="true"></i> {{ $module->name }}
+                              </span>
+                              <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]">
+                           </label>
                            @endforeach
                         </div>
                      </div>
@@ -159,6 +177,42 @@
 @section('scripts')
 <script>
    $(document).ready(function() {
+      function syncModuleUI() {
+         $('.module-checkbox').each(function() {
+            $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
+         });
+         $('.um-mod-group').each(function() {
+            const $all = $(this).find('.module-checkbox');
+            const $checked = $all.filter(':checked');
+            $(this).find('.group-select-all').prop('checked', $all.length > 0 && $all.length === $checked.length);
+         });
+         const totalMods = $('.module-checkbox').length;
+         const totalChecked = $('.module-checkbox:checked').length;
+         $('#toggleAllModulesBtn').text(totalMods > 0 && totalMods === totalChecked ? 'Unselect All' : 'Select All');
+      }
+
+      syncModuleUI();
+
+      $(document).on('change', '.module-checkbox', function() {
+         $('#modules_error').html('');
+         syncModuleUI();
+      });
+
+      $(document).on('change', '.group-select-all', function() {
+         const isChecked = $(this).is(':checked');
+         $(this).closest('.um-mod-group').find('.module-checkbox').prop('checked', isChecked);
+         $('#modules_error').html('');
+         syncModuleUI();
+      });
+
+      $('#toggleAllModulesBtn').on('click', function() {
+         const totalMods = $('.module-checkbox').length;
+         const totalChecked = $('.module-checkbox:checked').length;
+         $('.module-checkbox').prop('checked', totalChecked < totalMods);
+         $('#modules_error').html('');
+         syncModuleUI();
+      });
+
       $('#phone').on('input', function() {
          let val = $(this).val().replace(/\D/g, '').substring(0, 10);
          let formatted = '';
@@ -253,7 +307,12 @@
          });
       });
 
-      $('#closeBtn').on('click', () => $('#addForm')[0].reset());
+      $('#closeBtn').on('click', function() {
+         $('#addForm')[0].reset();
+         $('.error').html('');
+         $('.form-control').removeClass('is-invalid');
+         syncModuleUI();
+      });
    });
 </script>
 @endsection

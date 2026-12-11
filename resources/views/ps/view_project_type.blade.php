@@ -73,22 +73,31 @@
 
 <!-- 1. ADD MODAL -->
 <div class="modal fade" id="addTypeModal" tabindex="-1" aria-labelledby="addTypeModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
             <form id="addTypeForm" novalidate>
                 @csrf
-                <div class="modal-header">
-                    <h6 class="modal-title" id="addTypeModalTitle">
-                        <i class="bi bi-tags-fill text-primary me-1"></i>Add Project Type
-                    </h6>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-tags-fill fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="addTypeModalTitle">Add Project Type</h5>
+                            <small class="text-muted">Create a new category for classifying projects.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <label for="add_type_name" class="ps-field-label">Project Type Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="type_name" id="add_type_name" placeholder="e.g. Residential, Commercial" required>
+                <div class="modal-body p-3 p-md-4">
+                    <div class="input-floating-wrap">
+                        <input type="text" class="form-control" name="type_name" id="add_type_name" placeholder=" " required>
+                        <label for="add_type_name" class="form-label-joint">Project Type Name*</label>
+                    </div>
+                    <small class="form-text text-muted d-block mt-1">Example: Residential, Commercial, Infrastructure</small>
                     <small class="text-danger error mt-1 d-block" id="add_type_name_error"></small>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn" id="saveTypeBtn" style="background-color: #1d3557; color: #fff;">Save Type</button>
                 </div>
@@ -99,24 +108,32 @@
 
 <!-- 2. EDIT MODAL -->
 <div class="modal fade" id="editTypeModal" tabindex="-1" aria-labelledby="editTypeModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
             <form id="editTypeForm" novalidate>
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_type_id">
-                <div class="modal-header">
-                    <h6 class="modal-title" id="editTypeModalTitle">
-                        <i class="bi bi-pencil-square me-1 text-primary"></i>Edit Project Type
-                    </h6>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-tags-fill fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="editTypeModalTitle">Edit Project Type</h5>
+                            <small class="text-muted">Update the selected project type name.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
-                    <label for="edit_type_name" class="ps-field-label">Project Type Name <span class="text-danger">*</span></label>
-                    <input type="text" class="form-control" name="type_name" id="edit_type_name" placeholder="Enter project type name" required>
+                <div class="modal-body p-3 p-md-4">
+                    <div class="input-floating-wrap">
+                        <input type="text" class="form-control" name="type_name" id="edit_type_name" placeholder=" " required>
+                        <label for="edit_type_name" class="form-label-joint">Project Type Name*</label>
+                    </div>
                     <small class="text-danger error mt-1 d-block" id="edit_type_name_error"></small>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn" id="updateTypeBtn" style="background-color: #1d3557; color: #fff;">Update Type</button>
                 </div>
@@ -127,19 +144,25 @@
 
 <!-- 3. DELETE MODAL -->
 <div class="modal fade" id="deleteTypeModal" tabindex="-1" aria-labelledby="deleteTypeModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h6 class="modal-title" id="deleteTypeModalTitle">
-                    <i class="bi bi-exclamation-circle-fill text-danger me-1"></i>Delete Type?
-                </h6>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="deleteTypeModalTitle">Delete Type?</h5>
+                        <small class="text-muted">This action cannot be undone.</small>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
-                <p class="text-muted small mb-0">This project type will be deleted permanently.</p>
+            <div class="modal-body p-3 p-md-4">
+                <p class="text-muted mb-0">This project type will be deleted permanently.</p>
                 <input type="hidden" id="delete_type_id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteTypeBtn">Yes, Delete</button>
             </div>

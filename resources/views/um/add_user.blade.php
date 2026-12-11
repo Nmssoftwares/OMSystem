@@ -4,8 +4,23 @@ $initialRole = (int) old('role', $role ?? 3);
 $isAdminList = $initialRole === 2;
 $pageLabel = $isAdminList ? 'Admins' : 'Users';
 $accountTitle = $isAdminList ? 'Admin Account Information' : 'User Account Information';
-$pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
+$pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @endphp
+
+@section('styles')
+<style>
+    #addUserForm .um-mod-item.checked {
+        border-color: var(--bs-primary-border-subtle) !important;
+        background-color: #eff6ff !important;
+    }
+
+    [data-theme="dark"] #addUserForm .um-mod-item.checked {
+        background-color: rgba(59, 130, 246, 0.18) !important;
+        border-color: #3b82f6 !important;
+    }
+</style>
+@endsection
+
 @section('content')
 <section class="section">
     <div class="row">
@@ -94,33 +109,34 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
 
                     <!-- 2. Assign Modules Section (Company-wise) - Optional -->
                     @if(isset($groupedModules) && $groupedModules->isNotEmpty())
-                    <div class="section-title mt-4 mb-3 fw-bold text-dark" style="font-size: 15px;">
-                        <i class="bi bi-grid-3x3-gap-fill text-primary me-1"></i> 2. Assign Modules (Optional)
+                    <div class="section-title mt-4 mb-3 fw-bold text-dark d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 15px;">
+                        <span><i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i> 2. Assign Modules (Optional)</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
                     </div>
 
                     <div class="row g-4 mb-3">
                         @foreach($groupedModules as $groupName => $modulesList)
                         <div class="col-md-4">
-                            <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
-                                <div class="card-header bg-light py-2 px-3 fw-bold small text-dark border-bottom">
-                                    {{ $loop->iteration }}. {{ $groupName }}
+                            <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
+                                <div class="card-header bg-light py-2 px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
+                                    <span>{{ $loop->iteration }}. {{ $groupName }}</span>
+                                    <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
                                 </div>
                                 <div class="card-body p-3 d-flex flex-column gap-2">
                                     @foreach($modulesList as $module)
-                                    <div class="p-2 border rounded d-flex align-items-center justify-content-between bg-white mb-1">
-                                        <label class="form-check-label small fw-medium text-dark mb-0" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
-                                            <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1"></i> {{ $module->name }}
-                                        </label>
-                                        <div class="form-check mb-0">
-                                            <input class="form-check-input module-checkbox" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]">
-                                        </div>
-                                    </div>
+                                    <label class="um-mod-item p-2 border rounded d-flex align-items-center justify-content-between gap-2 bg-white mb-1" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
+                                        <span class="form-check-label small fw-medium text-dark text-break">
+                                            <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1" aria-hidden="true"></i> {{ $module->name }}
+                                        </span>
+                                        <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]">
+                                    </label>
                                     @endforeach
                                 </div>
                             </div>
                         </div>
                         @endforeach
                     </div>
+                    <div class="col-12 mt-2"><small class="text-danger error" id="modules_error"></small></div>
                     @endif
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
@@ -149,6 +165,42 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
             $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
             $('#viewListBtn').attr('href', isAdmin ? adminsIndexUrl : usersIndexUrl);
         }
+
+        function syncModuleUI() {
+            $('.module-checkbox').each(function() {
+                $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
+            });
+            $('.um-mod-group').each(function() {
+                const $all = $(this).find('.module-checkbox');
+                const $checked = $all.filter(':checked');
+                $(this).find('.group-select-all').prop('checked', $all.length > 0 && $all.length === $checked.length);
+            });
+            const totalMods = $('.module-checkbox').length;
+            const totalChecked = $('.module-checkbox:checked').length;
+            $('#toggleAllModulesBtn').text(totalMods > 0 && totalMods === totalChecked ? 'Unselect All' : 'Select All');
+        }
+
+        syncModuleUI();
+
+        $(document).on('change', '.module-checkbox', function() {
+            $('#modules_error').html('');
+            syncModuleUI();
+        });
+
+        $(document).on('change', '.group-select-all', function() {
+            const isChecked = $(this).is(':checked');
+            $(this).closest('.um-mod-group').find('.module-checkbox').prop('checked', isChecked);
+            $('#modules_error').html('');
+            syncModuleUI();
+        });
+
+        $('#toggleAllModulesBtn').on('click', function() {
+            const totalMods = $('.module-checkbox').length;
+            const totalChecked = $('.module-checkbox:checked').length;
+            $('.module-checkbox').prop('checked', totalChecked < totalMods);
+            $('#modules_error').html('');
+            syncModuleUI();
+        });
 
         $('#role').on('change', syncRoleHeading);
 
@@ -258,7 +310,10 @@ $pageIcon = $isAdminList ? 'bi-person-badge-fill' : 'bi-people-fill';
         // Clear Form Button
         $('#clearBtn').on('click', function() {
             $('#addUserForm')[0].reset();
+            $('.error').html('');
+            $('.form-control, .form-select').removeClass('is-invalid');
             syncRoleHeading();
+            syncModuleUI();
         });
     });
 </script>

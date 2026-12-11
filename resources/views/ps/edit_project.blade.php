@@ -57,8 +57,8 @@
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center ps-project-form-heading" style="font-size: 15px;">
                         <span><i class="bi bi-kanban-fill text-primary me-1"></i>Edit Project / Site</span>
-                        <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 30px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1"></i>Back to Projects
+                        <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-arrow-left me-1"></i>View Projects
                         </a>
                     </div>
 
