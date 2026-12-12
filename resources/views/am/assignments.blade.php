@@ -64,78 +64,99 @@
 <!-- 1. Issue Asset Modal -->
 <div class="modal fade" id="am-issue-asset-modal" tabindex="-1" aria-labelledby="am-issue-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="am-issue-asset-form" novalidate>
                 @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title" id="am-issue-asset-modal-title">
-                        <i class="bi bi-box-arrow-right me-1 text-primary"></i> Issue Asset to Worker / Site
-                    </h5>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-box-arrow-right fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="am-issue-asset-modal-title">Issue Asset to Worker / Site</h5>
+                            <small class="text-muted">Assign available stock units to a worker or project site.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-issue-asset-id">Asset / Machine*</label>
-                            <select class="form-select" name="asset_id" id="am-issue-asset-id" required>
-                                <option value="">Choose asset...</option>
-                                @foreach($assets ?? [] as $asset)
-                                @if((int) $asset->status === 1 && (int) $asset->available_qty > 0)
-                                <option value="{{ $asset->id }}" data-available="{{ (int) $asset->available_qty }}">
-                                    {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }}{{ $asset->serial_number ? ' [SN: ' . $asset->serial_number . ']' : '' }} — Available: {{ (int) $asset->available_qty }}
-                                </option>
-                                @endif
-                                @endforeach
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="asset_id" id="am-issue-asset-id" required>
+                                    <option value="">Choose asset...</option>
+                                    @foreach($assets ?? [] as $asset)
+                                    @if((int) $asset->status === 1 && (int) $asset->available_qty > 0)
+                                    <option value="{{ $asset->id }}" data-available="{{ (int) $asset->available_qty }}">
+                                        {{ $asset->asset_name }} {{ $asset->asset_code ? '(' . $asset->asset_code . ')' : '' }}{{ $asset->serial_number ? ' [SN: ' . $asset->serial_number . ']' : '' }} — Available: {{ (int) $asset->available_qty }}
+                                    </option>
+                                    @endif
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="am-issue-asset-id">Asset / Machine*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Worker / Mason*</label>
-                            <select class="form-select" name="user_id" required>
-                                <option value="">Choose worker / mason...</option>
-                                @foreach($workers ?? [] as $worker)
-                                @php
-                                $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
-                                $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
-                                @endphp
-                                <option value="{{ $worker->id }}">
-                                    {{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}
-                                </option>
-                                @endforeach
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="user_id" id="am-issue-user-id" required>
+                                    @foreach($workers ?? [] as $worker)
+                                    @php
+                                    $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
+                                    $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
+                                    @endphp
+                                    <option value="{{ $worker->id }}">
+                                        {{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="am-issue-user-id">Worker / Mason*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Project / Site (Optional)</label>
-                            <select class="form-select" name="project_id">
-                                <option value="">General / Unassigned</option>
-                                @foreach($projects ?? [] as $project)
-                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                                @endforeach
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="project_id" id="am-issue-project-id">
+                                    <option value="" selected>General / Unassigned</option>
+                                    @foreach($projects ?? [] as $project)
+                                    <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="am-issue-project-id">Project / Site (Optional)</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-issue-qty">Quantity to Issue*</label>
-                            <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" id="am-issue-qty" value="1" required>
+                            <div class="input-floating-wrap">
+                                <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" id="am-issue-qty" value="1" placeholder=" " required>
+                                <label class="form-label-joint" for="am-issue-qty">Quantity to Issue*</label>
+                            </div>
                             <small class="text-muted d-block mt-1" id="am-issue-qty-hint">Select an asset to see max available quantity.</small>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Issue Date*</label>
-                            <input type="date" class="form-control" name="issue_date" value="{{ now()->toDateString() }}" required>
+                            <div class="input-floating-wrap">
+                                <input type="date" class="form-control no-type-date" name="issue_date" id="am-issue-date" value="{{ now()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}" required>
+                                <label class="form-label-joint" for="am-issue-date">Issue Date*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold">Expected Return Date</label>
-                            <input type="date" class="form-control" name="expected_return_date">
+                            <div class="input-floating-wrap">
+                                <input type="date" class="form-control no-type-date" name="expected_return_date" id="am-issue-expected-return-date" placeholder=" " onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}">
+                                <label class="form-label-joint" for="am-issue-expected-return-date">Expected Return Date</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-handover-condition">Handover Condition</label>
-                            <input id="am-handover-condition" class="form-control" name="handover_condition" maxlength="100" value="Good">
+                            <div class="input-floating-wrap">
+                                <input id="am-handover-condition" class="form-control" name="handover_condition" maxlength="100" value="Good" placeholder=" ">
+                                <label class="form-label-joint" for="am-handover-condition">Handover Condition</label>
+                            </div>
                         </div>
-                        <div class="col-12">
-                            <label class="form-label small fw-semibold">Remarks</label>
-                            <input type="text" class="form-control" name="remarks" maxlength="1000" placeholder="Optional note">
+                        <div class="col-md-6">
+                            <div class="input-floating-wrap">
+                                <input type="text" class="form-control" name="remarks" id="am-issue-remarks" maxlength="1000" placeholder=" ">
+                                <label class="form-label-joint" for="am-issue-remarks">Remarks</label>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="am-save-issue-btn">Issue Asset</button>
                 </div>
@@ -147,7 +168,7 @@
 <!-- 2. Simple Return / Settlement Modal -->
 <div class="modal fade" id="am-return-asset-modal" tabindex="-1" aria-labelledby="am-return-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="am-return-asset-form" novalidate>
                 @csrf
                 <input type="hidden" id="am-return-assignment-id">
@@ -156,15 +177,20 @@
                 <input type="hidden" name="damaged_qty" id="am-damaged-quantity" value="0">
                 <input type="hidden" name="lost_qty" id="am-lost-qty" value="0">
 
-                <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title" id="am-return-asset-modal-title">Return / Settle Asset</h5>
-                        <small class="text-muted" id="am-return-asset-subtitle"></small>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-arrow-return-left fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="am-return-asset-modal-title">Return / Settle Asset</h5>
+                            <small class="text-muted" id="am-return-asset-subtitle"></small>
+                        </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
 
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="p-2 px-3 rounded border bg-light small mb-3 d-flex justify-content-between align-items-center">
                         <span>In Hand / Pending: <strong id="am-return-pending-quantity">0</strong> unit(s)</span>
                         <span class="text-muted" id="am-return-remaining-label">Remaining: 0</span>
@@ -172,30 +198,38 @@
 
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-settlement-type">Condition / Action*</label>
-                            <select class="form-select" id="am-settlement-type" required>
-                                <option value="return_qty" selected>Returned Good</option>
-                                <option value="needs_repair_qty">Needs Repair</option>
-                                <option value="damaged_qty">Damaged</option>
-                                <option value="lost_qty">Lost / Missing</option>
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" id="am-settlement-type" required>
+                                    <option value="return_qty" selected>Returned Good</option>
+                                    <option value="needs_repair_qty">Needs Repair</option>
+                                    <option value="damaged_qty">Damaged</option>
+                                    <option value="lost_qty">Lost / Missing</option>
+                                </select>
+                                <label class="form-label-joint" for="am-settlement-type">Condition / Action*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-settlement-qty">Quantity*</label>
-                            <input type="number" min="1" step="1" class="form-control" id="am-settlement-qty" value="1" required>
+                            <div class="input-floating-wrap">
+                                <input type="number" min="1" step="1" class="form-control" id="am-settlement-qty" value="1" placeholder=" " required>
+                                <label class="form-label-joint" for="am-settlement-qty">Quantity*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-settlement-date">Settlement Date*</label>
-                            <input type="date" class="form-control" name="action_date" id="am-settlement-date" value="{{ now()->toDateString() }}" required>
+                            <div class="input-floating-wrap">
+                                <input type="date" class="form-control no-type-date" name="action_date" id="am-settlement-date" value="{{ now()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}" required>
+                                <label class="form-label-joint" for="am-settlement-date">Settlement Date*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-settlement-remarks">Remarks</label>
-                            <input type="text" class="form-control" name="remarks" id="am-settlement-remarks" maxlength="1000" placeholder="Optional note">
+                            <div class="input-floating-wrap">
+                                <input type="text" class="form-control" name="remarks" id="am-settlement-remarks" maxlength="1000" placeholder=" ">
+                                <label class="form-label-joint" for="am-settlement-remarks">Remarks</label>
+                            </div>
                         </div>
                     </div>
                 </div>
 
-                <div class="modal-footer">
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success" id="am-confirm-return-btn">Save Return</button>
                 </div>
@@ -207,56 +241,69 @@
 <!-- 3. Transfer Modal -->
 <div class="modal fade" id="am-transfer-asset-modal" tabindex="-1" aria-labelledby="am-transfer-asset-modal-title" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="am-transfer-asset-form" novalidate>
                 @csrf
                 <input type="hidden" id="am-transfer-assignment-id">
-                <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title" id="am-transfer-asset-modal-title">Transfer Asset to Worker / Site</h5>
-                        <small class="text-muted" id="am-transfer-asset-subtitle"></small>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-info-subtle text-info p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-arrow-left-right fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="am-transfer-asset-modal-title">Transfer Asset to Worker / Site</h5>
+                            <small class="text-muted" id="am-transfer-asset-subtitle"></small>
+                        </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-transfer-to-user-id">New Worker / Mason*</label>
-                            <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
-                                <option value="">Choose worker...</option>
-                                @foreach($workers ?? [] as $worker)
-                                @php
-                                $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
-                                $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
-                                @endphp
-                                <option value="{{ $worker->id }}">{{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}</option>
-                                @endforeach
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="to_user_id" id="am-transfer-to-user-id" required>
+                                    @foreach($workers ?? [] as $worker)
+                                    @php
+                                    $workerName = trim(($worker->first_name ?? '') . ' ' . ($worker->last_name ?? ''));
+                                    $workerRole = collect([$worker->employee_code, $worker->designation])->filter()->implode(' / ');
+                                    @endphp
+                                    <option value="{{ $worker->id }}">{{ $workerName }}{{ $workerRole ? ' (' . $workerRole . ')' : '' }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="am-transfer-to-user-id">New Worker / Mason*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-transfer-to-project-id">New Project / Site</label>
-                            <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
-                                <option value="">General / Unassigned</option>
-                                @foreach($projects ?? [] as $project)
-                                <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                                @endforeach
-                            </select>
+                            <div class="input-floating-wrap">
+                                <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
+                                    @foreach($projects ?? [] as $project)
+                                    <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="am-transfer-to-project-id">New Project / Site</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-transfer-quantity">Transfer Quantity*</label>
-                            <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="am-transfer-quantity" data-max-unit="pending units" value="1" required>
+                            <div class="input-floating-wrap">
+                                <input type="number" min="1" step="1" class="form-control" name="transfer_qty" id="am-transfer-quantity" data-max-unit="pending units" value="1" placeholder=" " required>
+                                <label class="form-label-joint" for="am-transfer-quantity">Transfer Quantity*</label>
+                            </div>
                         </div>
                         <div class="col-md-6">
-                            <label class="form-label small fw-semibold" for="am-transfer-date">Transfer Date*</label>
-                            <input type="date" class="form-control" name="transfer_date" id="am-transfer-date" value="{{ now()->toDateString() }}" required>
+                            <div class="input-floating-wrap">
+                                <input type="date" class="form-control no-type-date" name="transfer_date" id="am-transfer-date" value="{{ now()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}" required>
+                                <label class="form-label-joint" for="am-transfer-date">Transfer Date*</label>
+                            </div>
                         </div>
                         <div class="col-12">
-                            <label class="form-label small fw-semibold" for="am-transfer-remarks">Remarks</label>
-                            <input type="text" class="form-control" name="remarks" id="am-transfer-remarks" maxlength="1000" placeholder="Optional transfer note">
+                            <div class="input-floating-wrap">
+                                <input type="text" class="form-control" name="remarks" id="am-transfer-remarks" maxlength="1000" placeholder=" ">
+                                <label class="form-label-joint" for="am-transfer-remarks">Remarks</label>
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-info text-white" id="am-confirm-transfer-btn">Transfer</button>
                 </div>
@@ -267,20 +314,26 @@
 
 <!-- 4. Void Assignment Modal -->
 <div class="modal fade" id="am-void-assignment-modal" tabindex="-1" aria-labelledby="am-void-assignment-modal-title" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="am-void-assignment-modal-title">
-                    <i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?
-                </h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="am-void-assignment-modal-title">Void Assignment?</h5>
+                        <small class="text-muted">Pending units will return to available stock.</small>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <p class="text-muted mb-2" id="am-void-assignment-subtitle"></p>
                 <p class="text-muted mb-0">Void this assignment and restore its pending units to available stock?</p>
                 <input type="hidden" id="am-void-assignment-id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="am-confirm-void-assignment-btn">Void Assignment</button>
             </div>

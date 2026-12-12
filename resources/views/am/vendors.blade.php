@@ -171,29 +171,28 @@
                   <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
                </div>
                <div>
-                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Remove Vendor?</h5>
+                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Delete Vendor?</h5>
                   <small class="text-muted">Past bills and ledger records remain intact.</small>
                </div>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
          <div class="modal-body p-3 p-md-4">
-            <p class="mb-2">Are you sure you want to remove <strong id="am-delete-vendor-name">this vendor</strong>?</p>
+            <p class="mb-2">Are you sure you want to delete <strong id="am-delete-vendor-name">this vendor</strong>?</p>
             <div class="small text-muted bg-light p-2 rounded border">
                If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
             </div>
             <input type="hidden" id="am-delete-vendor-id">
          </div>
-         <div class="modal-footer bg-light py-2">
+         <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">
-               <i class="bi bi-trash3 me-1" aria-hidden="true"></i>Confirm Remove
-            </button>
+            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Yes, Delete</button>
          </div>
       </div>
    </div>
 </div>
 
+<!-- Vendor Ledger Modal -->
 <div class="modal fade" id="am-vendor-ledger-modal" tabindex="-1" aria-labelledby="am-vendor-ledger-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
       <div class="modal-content border-0 shadow">
@@ -358,7 +357,7 @@
                      </div>
 
                      <div class="col-sm-6">
-                        <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                        <div class="d-flex justify-content-end mb-1"></div>
                         <div class="input-floating-wrap">
                            <input type="date" name="payment_date" id="am-payment-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " required>
                            <label for="am-payment-date" class="form-label-joint">Payment Date*</label>
@@ -391,16 +390,14 @@
                      </div>
 
                      <div class="col-12 d-flex justify-content-end">
-                        <button type="submit" class="btn btn-primary fw-semibold" id="am-save-payment-btn">
-                           <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>Save Payment
-                        </button>
+                        <button type="submit" class="btn btn-success" id="am-save-payment-btn">Save Payment</button>
                      </div>
                   </form>
                </div>
             </div>
          </div>
 
-         <div class="modal-footer bg-light py-2">
+         <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
          </div>
       </div>
