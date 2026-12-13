@@ -1,231 +1,412 @@
 @extends('at.layouts.app')
 
-@section('content')
+@section('styles')
 <style>
-   .at-hero-card {
-      border-radius: 16px;
-      background: linear-gradient(135deg, #2b4c7e 0%, #1d3557 100%);
-      color: #ffffff;
-      border: 0;
+   .at-metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
    }
-   .at-stat-card {
+
+   .at-metric-card {
+      background: #ffffff;
+      padding: 16px 18px;
       border-radius: 14px;
-      border: 1px solid rgba(15, 23, 42, 0.06);
-      transition: transform 0.18s ease, box-shadow 0.18s ease;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-left: 4px solid #1d3557;
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
    }
-   .at-stat-card:hover {
+
+   .at-metric-card:hover {
       transform: translateY(-2px);
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.08) !important;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
    }
-   .at-stat-icon {
-      width: 52px;
-      height: 52px;
-      font-size: 22px;
-      border-radius: 14px;
+
+   .at-metric-card[data-accent="blue"] {
+      border-left-color: #0284c7;
+   }
+
+   .at-metric-card[data-accent="green"] {
+      border-left-color: #16a34a;
+   }
+
+   .at-metric-card[data-accent="red"] {
+      border-left-color: #dc2626;
+   }
+
+   .at-metric-card[data-accent="amber"] {
+      border-left-color: #d97706;
+   }
+
+   .at-metric-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
       flex-shrink: 0;
    }
-   .at-table-card {
-      border-radius: 16px;
-      border: 1px solid rgba(15, 23, 42, 0.06);
+
+   .at-metric-val {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: #0f172a;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
    }
-   .at-status-pill {
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 0.78rem;
+
+   .at-metric-lbl {
+      font-size: 0.76rem;
       font-weight: 600;
-      letter-spacing: 0.2px;
+      color: #64748b;
+      text-transform: uppercase;
+      letter-spacing: 0.3px;
+      margin-bottom: 2px;
    }
-   .at-empty-box {
-      padding: 42px 20px;
+
+   .at-chart-card {
+      background: #ffffff;
+      border-radius: 14px;
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+      overflow: hidden;
+      height: 100%;
+   }
+
+   .at-panel-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      padding: 14px 20px;
+      border-bottom: 1px solid #f1f5f9;
+   }
+
+   .at-panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: #0f172a;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+   }
+
+   .at-chart-body {
+      padding: 18px 20px;
+   }
+
+   .at-chart-wrap {
+      position: relative;
+      height: 225px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+   }
+
+   .at-summary-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid #f1f5f9;
+   }
+
+   .at-mini-stat {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #f1f5f9;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+   }
+
+   /* Dark Mode Support */
+   [data-theme="dark"] .at-metric-card,
+   [data-theme="dark"] .at-chart-card {
+      background: var(--bs-body-bg) !important;
+      border-color: rgba(255, 255, 255, 0.14);
+   }
+
+   [data-theme="dark"] .at-metric-val,
+   [data-theme="dark"] .at-panel-title {
+      color: #f8fafc;
+   }
+
+   [data-theme="dark"] .at-panel-header,
+   [data-theme="dark"] .at-summary-strip {
+      border-color: rgba(255, 255, 255, 0.1);
+   }
+
+   [data-theme="dark"] .at-mini-stat {
+      background: rgba(255, 255, 255, 0.04);
+      border-color: rgba(255, 255, 255, 0.1);
    }
 </style>
+@endsection
+
+@section('content')
+@php
+$totalEmployees = (int) ($totalEmployees ?? 0);
+$todayPresentCount = (int) ($todayPresentCount ?? 0);
+$todayAbsentCount = (int) ($todayAbsentCount ?? 0);
+$todayUnmarkedCount = (int) ($todayUnmarkedCount ?? 0);
+$todayDayUnits = (float) ($todayDayUnits ?? 0);
+$todayMarkedCount = $todayPresentCount + $todayAbsentCount;
+@endphp
 
 <section class="section">
-   <!-- Top Quick Action Banner -->
-   <div class="card at-hero-card shadow-sm mb-4">
-      <div class="card-body p-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+   <!-- Top Statistics Cards (4-Column Grid) -->
+   <div class="at-metrics-grid mb-3">
+      <div class="at-metric-card" data-accent="blue">
          <div>
-            <div class="d-flex align-items-center gap-2 mb-1">
-               <span class="badge bg-white bg-opacity-25 text-white fw-semibold px-3 py-2 rounded-pill">
-                  <i class="bi bi-calendar-event me-1"></i>
-                  {{ \Carbon\Carbon::parse($today ?? now())->format('d M Y') }}
+            <div class="at-metric-lbl">Total Workers</div>
+            <div class="at-metric-val">{{ number_format($totalEmployees) }}</div>
+         </div>
+         <div class="at-metric-icon" style="background: #e0f2fe; color: #0284c7;">
+            <i class="bi bi-people-fill" aria-hidden="true"></i>
+         </div>
+      </div>
+
+      <div class="at-metric-card" data-accent="green">
+         <div>
+            <div class="at-metric-lbl">Present Today</div>
+            <div class="at-metric-val text-success">{{ number_format($todayPresentCount) }}</div>
+         </div>
+         <div class="at-metric-icon" style="background: #dcfce7; color: #16a34a;">
+            <i class="bi bi-person-check-fill" aria-hidden="true"></i>
+         </div>
+      </div>
+
+      <div class="at-metric-card" data-accent="red">
+         <div>
+            <div class="at-metric-lbl">Absent &amp; Pending</div>
+            <div class="at-metric-val">
+               <span class="text-danger">{{ number_format($todayAbsentCount) }}</span>
+               <span class="fs-6 fw-semibold text-secondary">/ {{ number_format($todayUnmarkedCount) }} pending</span>
+            </div>
+         </div>
+         <div class="at-metric-icon" style="background: #fee2e2; color: #dc2626;">
+            <i class="bi bi-person-x-fill" aria-hidden="true"></i>
+         </div>
+      </div>
+
+      <div class="at-metric-card" data-accent="amber">
+         <div>
+            <div class="at-metric-lbl">Total Work Days</div>
+            <div class="at-metric-val">{{ number_format($todayDayUnits, 1) }}</div>
+         </div>
+         <div class="at-metric-icon" style="background: #fef3c7; color: #d97706;">
+            <i class="bi bi-calendar2-check-fill" aria-hidden="true"></i>
+         </div>
+      </div>
+   </div>
+
+   <!-- Analytics Charts Row -->
+   <div class="row g-3 mb-4">
+      <div class="col-lg-5">
+         <div class="at-chart-card">
+            <div class="at-panel-header">
+               <h2 class="at-panel-title">
+                  <i class="bi bi-pie-chart-fill text-primary" aria-hidden="true"></i>Today's Breakdown
+               </h2>
+               <span class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.72rem;">
+                  Total: {{ number_format($totalEmployees) }}
                </span>
-               @if(($todayUnmarkedCount ?? 0) > 0)
-                  <span class="badge bg-warning text-dark fw-semibold px-3 py-2 rounded-pill">
-                     {{ number_format($todayUnmarkedCount) }} Pending Today
-                  </span>
-               @else
-                  <span class="badge bg-success text-white fw-semibold px-3 py-2 rounded-pill">
-                     <i class="bi bi-check-circle me-1"></i> All Marked
-                  </span>
-               @endif
             </div>
-            <h4 class="fw-bold mb-1 mt-2 text-white">Today's Attendance</h4>
-            <p class="mb-0 text-white-50 small">
-               Mark daily attendance, check who is present, or open the monthly sheet.
-            </p>
-         </div>
-
-         <div class="d-flex flex-wrap gap-2">
-            <a href="{{ route('at.attendance.create') }}" class="btn btn-light text-primary fw-bold px-4 py-2 shadow-sm" style="border-radius: 10px;">
-               <i class="bi bi-plus-circle-fill me-2"></i> Take Attendance
-            </a>
-            <a href="{{ route('at.attendance.index') }}" class="btn btn-outline-light fw-semibold px-3 py-2" style="border-radius: 10px;">
-               <i class="bi bi-list-check me-1"></i> Daily List
-            </a>
-            <a href="{{ route('at.report.monthly') }}" class="btn btn-outline-light fw-semibold px-3 py-2" style="border-radius: 10px;">
-               <i class="bi bi-calendar3 me-1"></i> Monthly Sheet
-            </a>
-         </div>
-      </div>
-   </div>
-
-   <!-- Top Statistics Cards -->
-   <div class="row g-3 g-md-4 mb-4">
-      <!-- Total Workers -->
-      <div class="col-xxl-3 col-md-6">
-         <div class="card at-stat-card shadow-sm h-100">
-            <div class="card-body p-4 d-flex align-items-center gap-3">
-               <div class="at-stat-icon d-flex align-items-center justify-content-center bg-primary-subtle text-primary">
-                  <i class="bi bi-people-fill"></i>
+            <div class="at-chart-body">
+               <div class="at-chart-wrap">
+                  <canvas id="atTodayDonutChart"></canvas>
                </div>
-               <div>
-                  <div class="text-muted small fw-semibold mb-1">Total Workers</div>
-                  <h3 class="fw-bold mb-0">{{ number_format($totalEmployees ?? 0) }}</h3>
-                  <div class="text-muted small mt-1">Active staff &amp; workers</div>
-               </div>
-            </div>
-         </div>
-      </div>
-
-      <!-- Present Today -->
-      <div class="col-xxl-3 col-md-6">
-         <div class="card at-stat-card shadow-sm h-100">
-            <div class="card-body p-4 d-flex align-items-center gap-3">
-               <div class="at-stat-icon d-flex align-items-center justify-content-center bg-success-subtle text-success">
-                  <i class="bi bi-person-check-fill"></i>
-               </div>
-               <div>
-                  <div class="text-muted small fw-semibold mb-1">Present Today</div>
-                  <h3 class="fw-bold text-success mb-0">{{ number_format($todayPresentCount ?? 0) }}</h3>
-                  <div class="text-muted small mt-1">Came to work today</div>
-               </div>
-            </div>
-         </div>
-      </div>
-
-      <!-- Absent & Pending -->
-      <div class="col-xxl-3 col-md-6">
-         <div class="card at-stat-card shadow-sm h-100">
-            <div class="card-body p-4 d-flex align-items-center gap-3">
-               <div class="at-stat-icon d-flex align-items-center justify-content-center bg-danger-subtle text-danger">
-                  <i class="bi bi-person-x-fill"></i>
-               </div>
-               <div>
-                  <div class="text-muted small fw-semibold mb-1">Absent &amp; Pending</div>
-                  <h3 class="fw-bold mb-0">
-                     <span class="text-danger">{{ number_format($todayAbsentCount ?? 0) }}</span>
-                     <span class="text-muted fw-normal fs-6 ms-1">/ {{ number_format($todayUnmarkedCount ?? 0) }} pending</span>
-                  </h3>
-                  <div class="text-muted small mt-1">Not present or not marked</div>
-               </div>
-            </div>
-         </div>
-      </div>
-
-      <!-- Total Work Days -->
-      <div class="col-xxl-3 col-md-6">
-         <div class="card at-stat-card shadow-sm h-100">
-            <div class="card-body p-4 d-flex align-items-center gap-3">
-               <div class="at-stat-icon d-flex align-items-center justify-content-center bg-warning-subtle text-warning">
-                  <i class="bi bi-calendar2-check-fill"></i>
-               </div>
-               <div>
-                  <div class="text-muted small fw-semibold mb-1">Total Work Days</div>
-                  <h3 class="fw-bold mb-0">{{ number_format((float) ($todayDayUnits ?? 0), 1) }}</h3>
-                  <div class="text-muted small mt-1">Full + Half Day + Overtime</div>
-               </div>
-            </div>
-         </div>
-      </div>
-   </div>
-
-   <!-- Recent Attendance List -->
-   <div class="row">
-      <div class="col-12">
-         <div class="card at-table-card shadow-sm">
-            <div class="card-body p-4">
-               <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
-                  <div>
-                     <h5 class="fw-bold mb-0">
-                        <i class="bi bi-clock-history text-primary me-2"></i>Recent Attendance List
-                     </h5>
-                     <small class="text-muted">Latest attendance entries marked for your team</small>
+               <div class="at-summary-strip">
+                  <div class="at-mini-stat">
+                     <span class="small text-secondary fw-semibold">Marked</span>
+                     <span class="fw-bold">{{ number_format($todayMarkedCount) }}</span>
                   </div>
-                  <a href="{{ route('at.attendance.index') }}" class="btn btn-sm btn-outline-primary px-3 fw-semibold" style="border-radius: 8px;">
-                     View All <i class="bi bi-arrow-right ms-1"></i>
-                  </a>
+                  <div class="at-mini-stat">
+                     <span class="small text-secondary fw-semibold">Pending</span>
+                     <span class="fw-bold">{{ number_format($todayUnmarkedCount) }}</span>
+                  </div>
                </div>
+            </div>
+         </div>
+      </div>
 
-               <div class="table-responsive">
-                  <table class="table table-hover align-middle mb-0">
-                     <thead class="table-light">
-                        <tr>
-                           <th class="py-3">Worker Name</th>
-                           <th class="py-3">Role / Job</th>
-                           <th class="py-3">Date</th>
-                           <th class="py-3">Status</th>
-                           <th class="py-3 text-center">Days</th>
-                        </tr>
-                     </thead>
-                     <tbody>
-                        @forelse($recentAttendances ?? [] as $att)
-                           @php
-                              $meta = $statusMeta[$att->attendance_code] ?? ['label' => 'Unknown', 'badge' => 'secondary'];
-                              $fullName = trim(($att->user->first_name ?? '') . ' ' . ($att->user->last_name ?? ''));
-                              $isAdmin = isset($att->user->role) && (int) $att->user->role === 2;
-                           @endphp
-                           <tr>
-                              <td class="py-3">
-                                 <div class="fw-bold d-flex align-items-center flex-wrap gap-1">
-                                    <span>{{ $fullName ?: 'N/A' }}</span>
-                                    @if(!empty($att->user->employee_code))
-                                       <span class="badge bg-light text-secondary border fw-normal">{{ $att->user->employee_code }}</span>
-                                    @endif
-                                    @if($isAdmin)
-                                       <span class="badge bg-info-subtle text-info border">Admin</span>
-                                    @endif
-                                 </div>
-                              </td>
-                              <td class="py-3 text-muted">{{ $att->user->designation ?? '-' }}</td>
-                              <td class="py-3">{{ $att->attendance_date ? $att->attendance_date->format('d M Y') : '-' }}</td>
-                              <td class="py-3">
-                                 <span class="badge at-status-pill bg-{{ $meta['badge'] }}">{{ $meta['label'] }}</span>
-                              </td>
-                              <td class="py-3 text-center fw-bold fs-6">{{ number_format((float) $att->day_units, 1) }}</td>
-                           </tr>
-                        @empty
-                           <tr>
-                              <td colspan="5" class="text-center border-0">
-                                 <div class="at-empty-box">
-                                    <div class="mb-2 text-muted" style="font-size: 36px;">
-                                       <i class="bi bi-calendar-check"></i>
-                                    </div>
-                                    <h6 class="fw-bold mb-1">No attendance marked yet</h6>
-                                    <p class="text-muted small mb-3">Click the button below to mark today's attendance in seconds.</p>
-                                    <a href="{{ route('at.attendance.create') }}" class="btn btn-primary px-4 fw-semibold" style="border-radius: 10px;">
-                                       <i class="bi bi-plus-lg me-1"></i> Take Attendance
-                                    </a>
-                                 </div>
-                              </td>
-                           </tr>
-                        @endforelse
-                     </tbody>
-                  </table>
+      <div class="col-lg-7">
+         <div class="at-chart-card">
+            <div class="at-panel-header">
+               <h2 class="at-panel-title">
+                  <i class="bi bi-bar-chart-fill text-primary" aria-hidden="true"></i>Attendance Status Overview
+               </h2>
+               <a href="{{ route('at.report.monthly') }}" class="small fw-semibold text-primary text-decoration-none">Monthly Sheet ›</a>
+            </div>
+            <div class="at-chart-body">
+               <div class="at-chart-wrap">
+                  <canvas id="atStatusBarChart"></canvas>
+               </div>
+               <div class="at-summary-strip">
+                  <div class="at-mini-stat">
+                     <span class="small text-secondary fw-semibold">Present</span>
+                     <span class="fw-bold text-success">{{ number_format($todayPresentCount) }}</span>
+                  </div>
+                  <div class="at-mini-stat">
+                     <span class="small text-secondary fw-semibold">Absent</span>
+                     <span class="fw-bold text-danger">{{ number_format($todayAbsentCount) }}</span>
+                  </div>
+                  <div class="at-mini-stat">
+                     <span class="small text-secondary fw-semibold">Work Units</span>
+                     <span class="fw-bold">{{ number_format($todayDayUnits, 1) }}</span>
+                  </div>
                </div>
             </div>
          </div>
       </div>
    </div>
 </section>
+@endsection
+
+@section('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+   document.addEventListener('DOMContentLoaded', function() {
+      const presentCount = Number("{{ $todayPresentCount }}");
+      const absentCount = Number("{{ $todayAbsentCount }}");
+      const pendingCount = Number("{{ $todayUnmarkedCount }}");
+
+      const getThemePalette = function() {
+         const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+         return {
+            textColor: isDark ? '#cbd5e1' : '#475569',
+            gridColor: isDark ? 'rgba(255, 255, 255, 0.08)' : 'rgba(15, 23, 42, 0.06)',
+            borderColor: isDark ? '#1e293b' : '#ffffff'
+         };
+      };
+
+      const palette = getThemePalette();
+      let donutChart = null;
+      let barChart = null;
+
+      const donutCtx = document.getElementById('atTodayDonutChart');
+      if (donutCtx) {
+         donutChart = new Chart(donutCtx.getContext('2d'), {
+            type: 'doughnut',
+            data: {
+               labels: ['Present', 'Absent', 'Pending'],
+               datasets: [{
+                  data: [presentCount, absentCount, pendingCount],
+                  backgroundColor: ['#16a34a', '#dc2626', '#d97706'],
+                  hoverOffset: 6,
+                  borderWidth: 3,
+                  borderColor: palette.borderColor
+               }]
+            },
+            options: {
+               responsive: true,
+               maintainAspectRatio: false,
+               cutout: '66%',
+               plugins: {
+                  legend: {
+                     position: 'bottom',
+                     labels: {
+                        color: palette.textColor,
+                        padding: 14,
+                        usePointStyle: true,
+                        pointStyle: 'circle',
+                        font: {
+                           size: 11,
+                           weight: '600',
+                           family: 'inherit'
+                        }
+                     }
+                  }
+               }
+            }
+         });
+      }
+
+      const barCtx = document.getElementById('atStatusBarChart');
+      if (barCtx) {
+         barChart = new Chart(barCtx.getContext('2d'), {
+            type: 'bar',
+            data: {
+               labels: ['Present', 'Absent', 'Pending'],
+               datasets: [{
+                  label: 'Workers',
+                  data: [presentCount, absentCount, pendingCount],
+                  backgroundColor: ['#16a34a', '#dc2626', '#d97706'],
+                  borderRadius: 8,
+                  maxBarThickness: 54
+               }]
+            },
+            options: {
+               responsive: true,
+               maintainAspectRatio: false,
+               plugins: {
+                  legend: {
+                     display: false
+                  }
+               },
+               scales: {
+                  y: {
+                     beginAtZero: true,
+                     grid: {
+                        color: palette.gridColor
+                     },
+                     ticks: {
+                        color: palette.textColor,
+                        precision: 0,
+                        font: {
+                           size: 11
+                        }
+                     }
+                  },
+                  x: {
+                     grid: {
+                        display: false
+                     },
+                     ticks: {
+                        color: palette.textColor,
+                        font: {
+                           size: 12,
+                           weight: '600'
+                        }
+                     }
+                  }
+               }
+            }
+         });
+      }
+
+      const observer = new MutationObserver(function() {
+         const updated = getThemePalette();
+         if (donutChart) {
+            donutChart.data.datasets[0].borderColor = updated.borderColor;
+            donutChart.options.plugins.legend.labels.color = updated.textColor;
+            donutChart.update();
+         }
+         if (barChart) {
+            barChart.options.scales.y.grid.color = updated.gridColor;
+            barChart.options.scales.y.ticks.color = updated.textColor;
+            barChart.options.scales.x.ticks.color = updated.textColor;
+            barChart.update();
+         }
+      });
+
+      observer.observe(document.documentElement, {
+         attributes: true,
+         attributeFilter: ['data-theme']
+      });
+   });
+</script>
 @endsection

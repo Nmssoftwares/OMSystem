@@ -43,27 +43,13 @@ class DashboardController extends Controller
         $todayUnmarkedCount = max(0, $totalEmployees - $todayMarkedCount);
         $todayDayUnits = (float) ($todayStats->total_units ?? 0.0);
 
-        // Recent attendance entries for active eligible users
-        $recentAttendances = AtAttendance::with('user:id,first_name,last_name,employee_code,designation,role')
-            ->where('company_id', $companyId)
-            ->whereIn('user_id', $activeUserIds)
-            ->orderByDesc('attendance_date')
-            ->orderByDesc('updated_at')
-            ->limit(10)
-            ->get();
-
-        $data = [
+        return view('at.dashboard', [
             'title'              => 'AT - Attendance Dashboard',
-            'today'              => $today,
             'totalEmployees'     => $totalEmployees,
             'todayPresentCount'  => $todayPresentCount,
             'todayAbsentCount'   => $todayAbsentCount,
             'todayUnmarkedCount' => $todayUnmarkedCount,
             'todayDayUnits'      => $todayDayUnits,
-            'recentAttendances'  => $recentAttendances,
-            'statusMeta'         => AtAttendance::STATUS_META,
-        ];
-
-        return view('at.dashboard', $data);
+        ]);
     }
 }
