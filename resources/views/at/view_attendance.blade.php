@@ -2,13 +2,6 @@
 
 @section('content')
 <style>
-    .at-slim-bar {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 10px 14px;
-    }
-
     .at-date-group {
         display: inline-flex;
         align-items: center;
@@ -93,61 +86,6 @@
         background-color: #f59e0b;
     }
 
-    /* Quick Status Filter Chips */
-    .at-chip-group {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 5px;
-    }
-
-    .at-filter-chip {
-        border-radius: 999px;
-        font-size: 0.74rem;
-        font-weight: 700;
-        padding: 4px 11px;
-        border: 1.5px solid #cbd5e1;
-        background: #ffffff;
-        color: #475569;
-        cursor: pointer;
-        transition: all 0.15s ease;
-        line-height: 1.2;
-    }
-
-    .at-filter-chip:hover {
-        border-color: #94a3b8;
-        background: #f1f5f9;
-    }
-
-    .at-filter-chip.active[data-tone="all"] {
-        background: #1d3557;
-        border-color: #1d3557;
-        color: #ffffff;
-    }
-
-    .at-filter-chip.active[data-tone="success"] {
-        background: #198754;
-        border-color: #198754;
-        color: #ffffff;
-    }
-
-    .at-filter-chip.active[data-tone="warning"] {
-        background: #f59e0b;
-        border-color: #f59e0b;
-        color: #111827;
-    }
-
-    .at-filter-chip.active[data-tone="danger"] {
-        background: #dc3545;
-        border-color: #dc3545;
-        color: #ffffff;
-    }
-
-    .at-filter-chip.active[data-tone="info"] {
-        background: #0d6efd;
-        border-color: #0d6efd;
-        color: #ffffff;
-    }
-
     /* Hide default DataTables top buttons & search */
     #attendanceTable_wrapper .dt-buttons,
     #attendanceTable_wrapper .dataTables_filter {
@@ -155,11 +93,6 @@
     }
 
     /* Dark Mode Support */
-    [data-theme="dark"] .at-slim-bar {
-        background: var(--bs-body-bg) !important;
-        border-color: rgba(255, 255, 255, 0.14);
-    }
-
     [data-theme="dark"] .at-date-group {
         background: rgba(255, 255, 255, 0.05);
         border-color: rgba(255, 255, 255, 0.15);
@@ -170,12 +103,6 @@
         background: rgba(255, 255, 255, 0.08);
         border-color: rgba(255, 255, 255, 0.16);
         color: #f1f5f9;
-    }
-
-    [data-theme="dark"] .at-filter-chip {
-        background: rgba(255, 255, 255, 0.06);
-        border-color: rgba(255, 255, 255, 0.18);
-        color: #e2e8f0;
     }
 </style>
 
@@ -250,19 +177,24 @@
                                     </select>
 
                                     <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Filter by Role:</label>
-                                    <select class="form-select" id="roleFilter">
+                                    <select class="form-select mb-2" id="roleFilter">
                                         <option value="">All Roles</option>
                                         <option value="2">Admin</option>
                                         <option value="3">Worker</option>
                                     </select>
+
+                                    <label class="form-label small fw-semibold text-muted mb-1" for="statusFilter">Filter by Status:</label>
+                                    <select class="form-select" id="statusFilter">
+                                        <option value="">All Statuses</option>
+                                        @if(isset($statusMeta))
+                                        @foreach($statusMeta as $code => $meta)
+                                        <option value="{{ $code }}">{{ $meta['label'] }}</option>
+                                        @endforeach
+                                        @endif
+                                    </select>
                                 </div>
                             </div>
                         </div>
-
-                        <a href="{{ route('at.report.monthly') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-calendar3 me-1" aria-hidden="true"></i>Monthly Sheet
-                        </a>
-
                         <a href="{{ route('at.attendance.create') }}" class="btn view-page-action">
                             <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Take Attendance
                         </a>
@@ -270,59 +202,7 @@
                 </div>
             </header>
 
-            <!-- Row 2Status Chips -->
-            <div class="at-slim-bar shadow-sm mb: Quick -3">
-                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                    <div class="d-flex align-items-center gap-2 flex-wrap">
-                        <span class="text-muted fw-bold" style="font-size: 0.72rem; text-transform: uppercase;">Status:</span>
-
-                        <!-- Hidden Select (keeps exact JS & PDF export compatibility) -->
-                        <select class="d-none" id="statusFilter">
-                            <option value="">All Statuses</option>
-                            @if(isset($statusMeta))
-                            @foreach($statusMeta as $code => $meta)
-                            <option value="{{ $code }}">{{ $meta['label'] }}</option>
-                            @endforeach
-                            @endif
-                        </select>
-
-                        <div class="at-chip-group" id="statusChipGroup">
-                            <button type="button" class="at-filter-chip active" data-code="" data-tone="all">All</button>
-                            @if(isset($statusMeta))
-                            @foreach($statusMeta as $code => $meta)
-                            @php
-                            $codeInt = (int) $code;
-                            $shortText = match($codeInt) {
-                            1 => 'P',
-                            2 => 'HD',
-                            0 => 'A',
-                            3 => '1.5x',
-                            4 => '2.0x',
-                            5 => '2.5x',
-                            default => $meta['label'],
-                            };
-                            $tone = match($codeInt) {
-                            1 => 'success',
-                            2 => 'warning',
-                            0 => 'danger',
-                            default => 'info',
-                            };
-                            @endphp
-                            <button type="button"
-                                class="at-filter-chip"
-                                data-code="{{ $code }}"
-                                data-tone="{{ $tone }}"
-                                title="{{ $meta['label'] }}">
-                                {{ $shortText }}
-                            </button>
-                            @endforeach
-                            @endif
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Row 3: Edge-to-Edge Clean DataTable Card -->
+            <!-- Edge-to-Edge Clean DataTable Card -->
             <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100 mb-0" id="attendanceTable">
@@ -407,7 +287,9 @@
         }
 
         function syncFilterIndicator() {
-            const hasActiveFilter = ($('#projectFilter').val() !== '') || ($('#roleFilter').val() !== '');
+            const hasActiveFilter = ($('#projectFilter').val() !== '') ||
+                ($('#roleFilter').val() !== '') ||
+                ($('#statusFilter').val() !== '');
             $('#customFilterToggleBtn').toggleClass('has-active-filter is-filtered', hasActiveFilter);
         }
 
@@ -556,14 +438,6 @@
             if (role !== '' && role !== null) url += "&role=" + encodeURIComponent(role);
 
             window.location.href = url;
-        });
-
-        // 1-Click Status Chip Handler
-        $(document).on('click', '.at-filter-chip', function() {
-            const code = $(this).data('code');
-            $('.at-filter-chip').removeClass('active');
-            $(this).addClass('active');
-            $('#statusFilter').val(String(code)).trigger('change');
         });
 
         // Previous / Next / Today Handlers

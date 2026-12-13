@@ -5,12 +5,14 @@
     .at-register-page {
         padding-bottom: 100px;
     }
+
     .at-slim-bar {
         background: #ffffff;
         border: 1px solid rgba(15, 23, 42, 0.08);
         border-radius: 14px;
         padding: 10px 14px;
     }
+
     .at-slim-label {
         font-size: 0.7rem;
         font-weight: 700;
@@ -29,6 +31,7 @@
         border-radius: 10px;
         padding: 3px;
     }
+
     .at-date-group input[type="date"] {
         border: none;
         background: transparent;
@@ -38,6 +41,7 @@
         box-shadow: none !important;
         width: 126px;
     }
+
     .at-date-nav-btn {
         border: none;
         background: #ffffff;
@@ -51,14 +55,17 @@
         box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
         transition: all 0.15s ease;
     }
+
     .at-date-nav-btn:hover:not(:disabled) {
         background: #e2e8f0;
         color: #0f172a;
     }
+
     .at-date-nav-btn:disabled {
         opacity: 0.4;
         cursor: not-allowed;
     }
+
     .at-today-btn {
         border: none;
         background: #e0e7ff;
@@ -69,9 +76,11 @@
         border-radius: 7px;
         transition: all 0.15s ease;
     }
+
     .at-today-btn:hover:not(:disabled) {
         background: #c7d2fe;
     }
+
     .at-today-btn:disabled {
         background: #f1f5f9;
         color: #94a3b8;
@@ -83,6 +92,7 @@
         position: relative;
         width: 180px;
     }
+
     .at-nav-search i {
         position: absolute;
         left: 10px;
@@ -92,6 +102,7 @@
         font-size: 0.8rem;
         pointer-events: none;
     }
+
     .at-nav-search input {
         padding-left: 30px;
         padding-right: 10px;
@@ -102,6 +113,7 @@
         background: #f8fafc;
         transition: all 0.15s ease;
     }
+
     .at-nav-search input:focus {
         background: #ffffff;
         border-color: #1d3557;
@@ -124,6 +136,7 @@
         flex-direction: column;
         gap: 8px;
     }
+
     .at-reg-row {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -132,14 +145,30 @@
         padding: 10px 14px;
         transition: all 0.16s ease;
     }
+
     .at-reg-row:hover {
         box-shadow: 0 5px 14px rgba(15, 23, 42, 0.06);
         transform: translateY(-1px);
     }
-    .at-reg-row[data-tone="success"] { border-left-color: #198754; }
-    .at-reg-row[data-tone="danger"] { border-left-color: #dc3545; background: #fffafb; }
-    .at-reg-row[data-tone="warning"] { border-left-color: #f59e0b; background: #fffdf5; }
-    .at-reg-row[data-tone="info"] { border-left-color: #0d6efd; background: #f8fbff; }
+
+    .at-reg-row[data-tone="success"] {
+        border-left-color: #198754;
+    }
+
+    .at-reg-row[data-tone="danger"] {
+        border-left-color: #dc3545;
+        background: #fffafb;
+    }
+
+    .at-reg-row[data-tone="warning"] {
+        border-left-color: #f59e0b;
+        background: #fffdf5;
+    }
+
+    .at-reg-row[data-tone="info"] {
+        border-left-color: #0d6efd;
+        background: #f8fbff;
+    }
 
     .at-avatar {
         width: 34px;
@@ -155,16 +184,33 @@
         background: #dcfce7;
         color: #166534;
     }
-    .at-reg-row[data-tone="success"] .at-avatar { background: #dcfce7; color: #166534; }
-    .at-reg-row[data-tone="danger"] .at-avatar { background: #fee2e2; color: #991b1b; }
-    .at-reg-row[data-tone="warning"] .at-avatar { background: #fef3c7; color: #92400e; }
-    .at-reg-row[data-tone="info"] .at-avatar { background: #dbeafe; color: #1e40af; }
+
+    .at-reg-row[data-tone="success"] .at-avatar {
+        background: #dcfce7;
+        color: #166534;
+    }
+
+    .at-reg-row[data-tone="danger"] .at-avatar {
+        background: #fee2e2;
+        color: #991b1b;
+    }
+
+    .at-reg-row[data-tone="warning"] .at-avatar {
+        background: #fef3c7;
+        color: #92400e;
+    }
+
+    .at-reg-row[data-tone="info"] .at-avatar {
+        background: #dbeafe;
+        color: #1e40af;
+    }
 
     .at-pill-group {
         display: flex;
         flex-wrap: nowrap;
         gap: 5px;
     }
+
     .at-status-btn {
         border-radius: 8px;
         font-size: 0.75rem;
@@ -177,34 +223,40 @@
         cursor: pointer;
         line-height: 1.1;
     }
+
     .at-status-btn:hover {
         border-color: #94a3b8;
         background: #f1f5f9;
     }
+
     .at-status-btn.active[data-tone="success"] {
         background: #198754;
         border-color: #198754;
         color: #ffffff;
         box-shadow: 0 2px 6px rgba(25, 135, 84, 0.25);
     }
+
     .at-status-btn.active[data-tone="danger"] {
         background: #dc3545;
         border-color: #dc3545;
         color: #ffffff;
         box-shadow: 0 2px 6px rgba(220, 53, 69, 0.25);
     }
+
     .at-status-btn.active[data-tone="warning"] {
         background: #f59e0b;
         border-color: #f59e0b;
         color: #111827;
         box-shadow: 0 2px 6px rgba(245, 158, 11, 0.25);
     }
+
     .at-status-btn.active[data-tone="info"] {
         background: #0d6efd;
         border-color: #0d6efd;
         color: #ffffff;
         box-shadow: 0 2px 6px rgba(13, 110, 253, 0.25);
     }
+
     .at-units-chip {
         display: inline-block;
         min-width: 46px;
@@ -216,12 +268,14 @@
         font-size: 0.78rem;
         color: #334155;
     }
+
     .at-note-btn {
         border-radius: 8px;
         font-size: 0.74rem;
         padding: 4px 9px;
         white-space: nowrap;
     }
+
     .at-note-btn.has-note {
         border-color: #0d6efd;
         color: #0d6efd;
@@ -243,19 +297,23 @@
         box-shadow: 0 14px 34px rgba(15, 23, 42, 0.28);
         z-index: 990;
     }
+
     .at-dock-progress {
         height: 4px;
         width: 100%;
         display: flex;
         background: rgba(255, 255, 255, 0.12);
     }
+
     .at-dock-progress .seg {
         height: 100%;
         transition: width 0.25s ease;
     }
+
     .at-dock-body {
         padding: 10px 16px;
     }
+
     .at-dock-filter {
         font-size: 0.75rem;
         font-weight: 700;
@@ -267,14 +325,17 @@
         transition: all 0.15s ease;
         user-select: none;
     }
+
     .at-dock-filter:hover {
         opacity: 0.92;
         transform: translateY(-1px);
     }
+
     .at-dock-filter.active-filter {
         border-color: #ffffff;
         box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.22);
     }
+
     .at-total-days-pill {
         font-size: 0.76rem;
         font-weight: 700;
@@ -283,6 +344,7 @@
         background: rgba(255, 255, 255, 0.16);
         color: #f8fafc;
     }
+
     .at-selected-row {
         background: #ffffff;
         border: 1px solid #e2e8f0;
@@ -298,12 +360,14 @@
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
+
     [data-theme="dark"] .at-date-group,
     [data-theme="dark"] .at-nav-search input {
         background: rgba(255, 255, 255, 0.05);
         border-color: rgba(255, 255, 255, 0.15);
         color: #f1f5f9;
     }
+
     [data-theme="dark"] .at-date-nav-btn,
     [data-theme="dark"] .at-units-chip {
         background: rgba(255, 255, 255, 0.08);
@@ -321,7 +385,7 @@
                 <!-- Left: Title + Compact Date Switcher -->
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <h5 class="fw-bold text-dark mb-0 me-1" style="font-size: 1.02rem;">
-                        <i class="bi bi-calendar-check-fill text-primary me-1"></i>Take Attendance
+                        <i class="bi bi-calendar-check text-primary me-1"></i>Take Attendance
                     </h5>
 
                     <div class="at-date-group" title="Select attendance date">
@@ -363,7 +427,7 @@
                     <select class="form-select form-select-sm" id="project_id" name="project_id" style="width: 155px; height: 32px; border-radius: 8px; font-size: 0.78rem;" title="Site / Project">
                         <option value="">General Site (All)</option>
                         @foreach(($projects ?? collect()) as $project)
-                            <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                        <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                         @endforeach
                     </select>
 
@@ -375,10 +439,6 @@
                     <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-2" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                         <i class="bi bi-check2-all me-1"></i><span class="d-none d-xl-inline">All Present</span>
                     </button>
-
-                    <a href="{{ route('at.attendance.index') }}" class="btn btn-outline-secondary btn-sm fw-semibold px-3" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                        <i class="bi bi-list-check me-1"></i>Daily List
-                    </a>
                 </div>
             </div>
 
@@ -392,102 +452,102 @@
         <!-- ========================================================= -->
         <div id="allWorkersContainer">
             @if($workers->isEmpty())
-                <div class="alert alert-warning rounded-3 mb-3 py-2 small">
-                    <i class="bi bi-exclamation-triangle me-2"></i>No active workers found in this company.
-                </div>
+            <div class="alert alert-warning rounded-3 mb-3 py-2 small">
+                <i class="bi bi-exclamation-triangle me-2"></i>No active workers found in this company.
+            </div>
             @else
-                <div class="at-reg-list" id="allWorkersList">
-                    @foreach($workers as $idx => $worker)
-                        @php
-                            $fullName = trim($worker->first_name . ' ' . $worker->last_name);
-                            $initials = strtoupper(substr($worker->first_name ?? 'W', 0, 1) . substr($worker->last_name ?? '', 0, 1));
-                            $searchKey = strtolower($fullName . ' ' . ($worker->employee_code ?? '') . ' ' . ($worker->designation ?? '') . ' ' . ($worker->phone ?? ''));
-                        @endphp
-                        <div class="at-reg-row all-worker-row" data-search="{{ $searchKey }}" data-tone="success" data-group="present">
-                            <input type="hidden" name="entries[{{ $idx }}][user_id]" value="{{ $worker->id }}" class="all-mode-input">
+            <div class="at-reg-list" id="allWorkersList">
+                @foreach($workers as $idx => $worker)
+                @php
+                $fullName = trim($worker->first_name . ' ' . $worker->last_name);
+                $initials = strtoupper(substr($worker->first_name ?? 'W', 0, 1) . substr($worker->last_name ?? '', 0, 1));
+                $searchKey = strtolower($fullName . ' ' . ($worker->employee_code ?? '') . ' ' . ($worker->designation ?? '') . ' ' . ($worker->phone ?? ''));
+                @endphp
+                <div class="at-reg-row all-worker-row" data-search="{{ $searchKey }}" data-tone="success" data-group="present">
+                    <input type="hidden" name="entries[{{ $idx }}][user_id]" value="{{ $worker->id }}" class="all-mode-input">
 
-                            <div class="row g-2 align-items-center">
-                                <!-- Worker Info + Colored Initials Avatar -->
-                                <div class="col-md-4 col-lg-4 d-flex align-items-center gap-2">
-                                    <span class="at-avatar">{{ $initials }}</span>
-                                    <div class="min-w-0">
-                                        <div class="fw-bold text-dark text-truncate" style="font-size: 0.9rem;">
-                                            <span class="text-muted fw-normal me-1" style="font-size: 0.75rem;">{{ $idx + 1 }}.</span>{{ $fullName }}
-                                            @if($worker->employee_code)
-                                                <span class="badge bg-light text-secondary border fw-normal ms-1" style="font-size: 0.68rem;">{{ $worker->employee_code }}</span>
-                                            @endif
-                                        </div>
-                                        @if($worker->designation || $worker->phone)
-                                            <small class="text-muted d-block text-truncate" style="font-size: 0.74rem;">
-                                                {{ $worker->designation ?? '' }}{{ ($worker->designation && $worker->phone) ? ' • ' : '' }}{{ $worker->phone ?? '' }}
-                                            </small>
-                                        @endif
-                                    </div>
+                    <div class="row g-2 align-items-center">
+                        <!-- Worker Info + Colored Initials Avatar -->
+                        <div class="col-md-4 col-lg-4 d-flex align-items-center gap-2">
+                            <span class="at-avatar">{{ $initials }}</span>
+                            <div class="min-w-0">
+                                <div class="fw-bold text-dark text-truncate" style="font-size: 0.9rem;">
+                                    <span class="text-muted fw-normal me-1" style="font-size: 0.75rem;">{{ $idx + 1 }}.</span>{{ $fullName }}
+                                    @if($worker->employee_code)
+                                    <span class="badge bg-light text-secondary border fw-normal ms-1" style="font-size: 0.68rem;">{{ $worker->employee_code }}</span>
+                                    @endif
                                 </div>
-
-                                <!-- Status Buttons -->
-                                <div class="col-md-5 col-lg-5">
-                                    <select name="entries[{{ $idx }}][attendance_code]" class="form-select form-select-sm status-select all-mode-input d-none" required>
-                                        @foreach($statusMeta as $code => $meta)
-                                            <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
-                                                {{ $meta['label'] }}
-                                            </option>
-                                        @endforeach
-                                    </select>
-
-                                    <div class="at-pill-group">
-                                        @foreach($statusMeta as $code => $meta)
-                                            @php
-                                                $codeInt = (int) $code;
-                                                $shortText = match($codeInt) {
-                                                    1 => 'P',
-                                                    2 => 'HD',
-                                                    0 => 'A',
-                                                    3 => '1.5x',
-                                                    4 => '2.0x',
-                                                    5 => '2.5x',
-                                                    default => $meta['label'],
-                                                };
-                                                $tone = match($codeInt) {
-                                                    1 => 'success',
-                                                    2 => 'warning',
-                                                    0 => 'danger',
-                                                    default => 'info',
-                                                };
-                                            @endphp
-                                            <button type="button"
-                                                class="at-status-btn {{ $codeInt === 1 ? 'active' : '' }}"
-                                                data-code="{{ $code }}"
-                                                data-tone="{{ $tone }}"
-                                                title="{{ $meta['label'] }}">
-                                                {{ $shortText }}
-                                            </button>
-                                        @endforeach
-                                    </div>
-                                </div>
-
-                                <!-- Days Chip + Smart Note Toggle -->
-                                <div class="col-md-3 col-lg-3 d-flex align-items-center justify-content-md-end gap-2">
-                                    <span class="at-units-chip day-units-badge">1.0 d</span>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm at-note-btn toggleNoteBtn" title="Add or edit note">
-                                        <i class="bi bi-chat-left-text me-1"></i>Note
-                                    </button>
-                                </div>
-                            </div>
-
-                            <!-- Expandable Inline Note -->
-                            <div class="note-input-wrap mt-2 pt-2 border-top" style="display: none;">
-                                <input type="text" class="form-control form-control-sm all-mode-input note-field" name="entries[{{ $idx }}][remarks]" maxlength="255" placeholder="Write a short note or overtime reason for {{ $fullName }}...">
+                                @if($worker->designation || $worker->phone)
+                                <small class="text-muted d-block text-truncate" style="font-size: 0.74rem;">
+                                    {{ $worker->designation ?? '' }}{{ ($worker->designation && $worker->phone) ? ' • ' : '' }}{{ $worker->phone ?? '' }}
+                                </small>
+                                @endif
                             </div>
                         </div>
-                    @endforeach
-                </div>
 
-                <!-- Empty Filter Message -->
-                <div id="emptyFilterState" class="text-center text-muted py-4" style="display: none;">
-                    <i class="bi bi-funnel d-block mb-1" style="font-size: 22px;"></i>
-                    <small>No workers match this filter. Click the active chip below to show everyone.</small>
+                        <!-- Status Buttons -->
+                        <div class="col-md-5 col-lg-5">
+                            <select name="entries[{{ $idx }}][attendance_code]" class="form-select form-select-sm status-select all-mode-input d-none" required>
+                                @foreach($statusMeta as $code => $meta)
+                                <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
+                                    {{ $meta['label'] }}
+                                </option>
+                                @endforeach
+                            </select>
+
+                            <div class="at-pill-group">
+                                @foreach($statusMeta as $code => $meta)
+                                @php
+                                $codeInt = (int) $code;
+                                $shortText = match($codeInt) {
+                                1 => 'P',
+                                2 => 'HD',
+                                0 => 'A',
+                                3 => '1.5x',
+                                4 => '2.0x',
+                                5 => '2.5x',
+                                default => $meta['label'],
+                                };
+                                $tone = match($codeInt) {
+                                1 => 'success',
+                                2 => 'warning',
+                                0 => 'danger',
+                                default => 'info',
+                                };
+                                @endphp
+                                <button type="button"
+                                    class="at-status-btn {{ $codeInt === 1 ? 'active' : '' }}"
+                                    data-code="{{ $code }}"
+                                    data-tone="{{ $tone }}"
+                                    title="{{ $meta['label'] }}">
+                                    {{ $shortText }}
+                                </button>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        <!-- Days Chip + Smart Note Toggle -->
+                        <div class="col-md-3 col-lg-3 d-flex align-items-center justify-content-md-end gap-2">
+                            <span class="at-units-chip day-units-badge">1.0 d</span>
+                            <button type="button" class="btn btn-outline-secondary btn-sm at-note-btn toggleNoteBtn" title="Add or edit note">
+                                <i class="bi bi-chat-left-text me-1"></i>Note
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Expandable Inline Note -->
+                    <div class="note-input-wrap mt-2 pt-2 border-top" style="display: none;">
+                        <input type="text" class="form-control form-control-sm all-mode-input note-field" name="entries[{{ $idx }}][remarks]" maxlength="255" placeholder="Write a short note or overtime reason for {{ $fullName }}...">
+                    </div>
                 </div>
+                @endforeach
+            </div>
+
+            <!-- Empty Filter Message -->
+            <div id="emptyFilterState" class="text-center text-muted py-4" style="display: none;">
+                <i class="bi bi-funnel d-block mb-1" style="font-size: 22px;"></i>
+                <small>No workers match this filter. Click the active chip below to show everyone.</small>
+            </div>
             @endif
         </div>
 
@@ -509,12 +569,12 @@
                         <select name="entries[0][user_id]" class="form-select form-select-sm worker-select selected-mode-input" disabled required>
                             <option value="">Choose worker or admin...</option>
                             @foreach($selectableUsers as $u)
-                                @php
-                                    $uName = trim($u->first_name . ' ' . $u->last_name);
-                                    $roleTag = (int) $u->role === 2 ? ' [Admin]' : '';
-                                    $metaTag = $u->employee_code ? ' (' . $u->employee_code . ')' : ($u->phone ? ' (' . $u->phone . ')' : '');
-                                @endphp
-                                <option value="{{ $u->id }}">{{ $uName }}{{ $roleTag }}{{ $metaTag }}</option>
+                            @php
+                            $uName = trim($u->first_name . ' ' . $u->last_name);
+                            $roleTag = (int) $u->role === 2 ? ' [Admin]' : '';
+                            $metaTag = $u->employee_code ? ' (' . $u->employee_code . ')' : ($u->phone ? ' (' . $u->phone . ')' : '');
+                            @endphp
+                            <option value="{{ $u->id }}">{{ $uName }}{{ $roleTag }}{{ $metaTag }}</option>
                             @endforeach
                         </select>
                     </div>
@@ -523,9 +583,9 @@
                         <label class="at-slim-label">Status <span class="text-danger">*</span></label>
                         <select name="entries[0][attendance_code]" class="form-select form-select-sm status-select selected-mode-input" disabled required>
                             @foreach($statusMeta as $code => $meta)
-                                <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
-                                    {{ $meta['label'] }}
-                                </option>
+                            <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
+                                {{ $meta['label'] }}
+                            </option>
                             @endforeach
                         </select>
                     </div>
@@ -594,7 +654,9 @@
 @endsection
 
 @section('scripts')
-<script id="at-options-data" type="application/json">@json(['workers' => $workerOptionItems, 'statuses' => $statusOptionItems])</script>
+<script id="at-options-data" type="application/json">
+    @json(['workers' => $workerOptionItems, 'statuses' => $statusOptionItems])
+</script>
 <script>
     let rowIndex = 0;
     let activeStatusFilter = null;
@@ -634,7 +696,11 @@
     }
 
     function updateLiveSummary() {
-        let present = 0, half = 0, absent = 0, ot = 0, totalDays = 0;
+        let present = 0,
+            half = 0,
+            absent = 0,
+            ot = 0,
+            totalDays = 0;
         const $rows = $('#allWorkersList .all-worker-row');
         const total = $rows.length || 1;
 
@@ -644,10 +710,19 @@
             const units = parseFloat($select.find('option:selected').data('units') || 0);
             totalDays += units;
 
-            if (val === 1) { present++; $(this).attr('data-group', 'present'); }
-            else if (val === 2) { half++; $(this).attr('data-group', 'half'); }
-            else if (val === 0) { absent++; $(this).attr('data-group', 'absent'); }
-            else if (val >= 3) { ot++; $(this).attr('data-group', 'ot'); }
+            if (val === 1) {
+                present++;
+                $(this).attr('data-group', 'present');
+            } else if (val === 2) {
+                half++;
+                $(this).attr('data-group', 'half');
+            } else if (val === 0) {
+                absent++;
+                $(this).attr('data-group', 'absent');
+            } else if (val >= 3) {
+                ot++;
+                $(this).attr('data-group', 'ot');
+            }
         });
 
         $('#livePresentCount').text(present);
@@ -749,8 +824,12 @@
         syncDateNavButtons();
         switchEntryMode('all');
 
-        $('#prevDateBtn').on('click', function() { shiftAttendanceDate(-1); });
-        $('#nextDateBtn').on('click', function() { shiftAttendanceDate(1); });
+        $('#prevDateBtn').on('click', function() {
+            shiftAttendanceDate(-1);
+        });
+        $('#nextDateBtn').on('click', function() {
+            shiftAttendanceDate(1);
+        });
         $('#todayDateBtn').on('click', function() {
             $('#attendance_date').val(maxDate).trigger('change');
         });
