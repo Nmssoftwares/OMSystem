@@ -128,7 +128,7 @@
                                 <input type="number" min="1" max="100000" step="1" class="form-control" name="issued_qty" id="am-issue-qty" value="1" placeholder=" " required>
                                 <label class="form-label-joint" for="am-issue-qty">Quantity to Issue*</label>
                             </div>
-                            <small class="text-muted d-block mt-1" id="am-issue-qty-hint">Select an asset to see max available quantity.</small>
+                            <small class="text-muted d-block mt-1" id="am-issue-qty-hint">Select an asset to see Maximum available quantity.</small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -276,6 +276,7 @@
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select class="form-select" name="to_project_id" id="am-transfer-to-project-id">
+                                    <option value="" selected>Select Project</option>
                                     @foreach($projects ?? [] as $project)
                                     <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                                     @endforeach
@@ -345,15 +346,25 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        function getOptionAvailableQty(optionEl) {
+            if (!optionEl || !optionEl.length) return 0;
+            const attrVal = optionEl.attr('data-available');
+            if (attrVal !== undefined && attrVal !== '') {
+                return Number(attrVal) || 0;
+            }
+            const match = optionEl.text().match(/Available:\s*(\d+)/i);
+            return match ? Number(match[1]) || 0 : 0;
+        }
+
         function syncIssueQtyLimit(clampValue) {
             const selectedOpt = $('#am-issue-asset-id').find('option:selected');
-            const avail = Number(selectedOpt.data('available') || 0);
+            const avail = getOptionAvailableQty(selectedOpt);
             const qtyInput = $('#am-issue-qty');
             const hintEl = $('#am-issue-qty-hint');
 
             if (!selectedOpt.val() || avail <= 0) {
                 qtyInput.attr('max', 100000);
-                hintEl.text('Select an asset to see max available quantity.');
+                hintEl.text('Select an asset to see Maximum available quantity.');
                 return;
             }
 
@@ -364,7 +375,7 @@
             if (clampValue && Number.isFinite(currentVal) && currentVal > avail) {
                 qtyInput.val(avail);
                 if (typeof formValidation !== 'undefined') {
-                    formValidation.fieldError(qtyInput[0], 'Maximum allowed quantity for this asset is ' + avail + '.');
+                    formValidation.fieldError(qtyInput[0], 'Quantity to Issue cannot exceed the Maximum available quantity of ' + avail + '.');
                 }
             }
         }
@@ -386,8 +397,8 @@
 
             option.attr('data-available', avail);
             const currentText = option.text();
-            if (/Available:\s*\d+/.test(currentText)) {
-                option.text(currentText.replace(/Available:\s*\d+/, 'Available: ' + avail));
+            if (/Available:\s*\d+/i.test(currentText)) {
+                option.text(currentText.replace(/Available:\s*\d+/i, 'Available: ' + avail));
             }
             if ($('#am-issue-asset-id').val() === String(assetId)) {
                 syncIssueQtyLimit(true);
@@ -508,11 +519,11 @@
             if (!formValidation.validate(this)) return;
 
             const fields = this.elements;
-            const selectedOption = fields.asset_id.selectedOptions && fields.asset_id.selectedOptions[0];
-            const available = Number(selectedOption && selectedOption.dataset.available ? selectedOption.dataset.available : 0);
+            const selectedOption = $('#am-issue-asset-id').find('option:selected');
+            const available = getOptionAvailableQty(selectedOption);
             if (fields.issued_qty.valueAsNumber > available) {
                 fields.issued_qty.value = available;
-                formValidation.fieldError(fields.issued_qty, 'Quantity to Issue cannot exceed the available quantity of ' + available + '.');
+                formValidation.fieldError(fields.issued_qty, 'Quantity to Issue cannot exceed the Maximum available quantity of ' + available + '.');
                 fields.issued_qty.focus();
                 return;
             }
@@ -521,6 +532,9 @@
                 fields.expected_return_date.focus();
                 return;
             }
+            const issuedAssetId = fields.asset_id.value;
+            const issuedQty = Number(fields.issued_qty.valueAsNumber || 0);
+            const fallbackAvail = Math.max(0, available - issuedQty);
             const actionButton = $('#am-save-issue-btn');
             actionButton.prop('disabled', true).text('Issuing...');
 
@@ -532,8 +546,11 @@
                     actionButton.prop('disabled', false).text('Issue Asset');
                     $('#am-issue-asset-modal').modal('hide');
                     $('#am-issue-asset-form')[0].reset();
+                    const latestAvail = (response && response.available_qty !== undefined && response.available_qty !== null) ?
+                        response.available_qty :
+                        fallbackAvail;
+                    syncIssueAssetDropdown(response.asset_id || issuedAssetId, latestAvail);
                     syncIssueQtyLimit(false);
-                    syncIssueAssetDropdown(response.asset_id, response.available_qty);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     assignmentsTable.ajax.reload(null, false);
                 },
