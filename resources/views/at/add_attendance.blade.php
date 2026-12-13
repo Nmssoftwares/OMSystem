@@ -6,13 +6,6 @@
         padding-bottom: 100px;
     }
 
-    .at-slim-bar {
-        background: #ffffff;
-        border: 1px solid rgba(15, 23, 42, 0.08);
-        border-radius: 14px;
-        padding: 10px 14px;
-    }
-
     .at-slim-label {
         font-size: 0.7rem;
         font-weight: 700;
@@ -85,39 +78,6 @@
         background: #f1f5f9;
         color: #94a3b8;
         cursor: default;
-    }
-
-    /* Inline Navbar Search */
-    .at-nav-search {
-        position: relative;
-        width: 180px;
-    }
-
-    .at-nav-search i {
-        position: absolute;
-        left: 10px;
-        top: 50%;
-        transform: translateY(-50%);
-        color: #94a3b8;
-        font-size: 0.8rem;
-        pointer-events: none;
-    }
-
-    .at-nav-search input {
-        padding-left: 30px;
-        padding-right: 10px;
-        height: 32px;
-        font-size: 0.8rem;
-        border-radius: 9px;
-        border: 1px solid #cbd5e1;
-        background: #f8fafc;
-        transition: all 0.15s ease;
-    }
-
-    .at-nav-search input:focus {
-        background: #ffffff;
-        border-color: #1d3557;
-        box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
     }
 
     /* Mode Switcher */
@@ -354,15 +314,13 @@
     }
 
     /* Dark Mode Support */
-    [data-theme="dark"] .at-slim-bar,
     [data-theme="dark"] .at-reg-row,
     [data-theme="dark"] .at-selected-row {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
 
-    [data-theme="dark"] .at-date-group,
-    [data-theme="dark"] .at-nav-search input {
+    [data-theme="dark"] .at-date-group {
         background: rgba(255, 255, 255, 0.05);
         border-color: rgba(255, 255, 255, 0.15);
         color: #f1f5f9;
@@ -379,18 +337,18 @@
     <form id="addAttendanceForm" novalidate>
         @csrf
 
-        <!-- Unified Slim Top Navbar (Matches Daily List & Monthly Sheet) -->
-        <div class="at-slim-bar shadow-sm mb-3">
+        <!-- Unified Page Header (Matches Daily List & Monthly Sheet) -->
+        <header class="view-page-header shadow-sm mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <!-- Left: Title + Compact Date Switcher -->
                 <div class="d-flex flex-wrap align-items-center gap-2">
-                    <h5 class="fw-bold text-dark mb-0 me-1" style="font-size: 1.02rem;">
-                        <i class="bi bi-calendar-check text-primary me-1"></i>Take Attendance
-                    </h5>
+                    <h1 class="view-page-title mb-0">
+                        <i class="bi bi-calendar-check text-primary me-1" aria-hidden="true"></i>Take Attendance
+                    </h1>
 
                     <div class="at-date-group" title="Select attendance date">
                         <button type="button" class="at-date-nav-btn" id="prevDateBtn" title="Previous Day">
-                            <i class="bi bi-chevron-left"></i>
+                            <i class="bi bi-chevron-left" aria-hidden="true"></i>
                         </button>
                         <input
                             type="date"
@@ -400,9 +358,13 @@
                             value="{{ $maxDate }}"
                             min="{{ $minDate }}"
                             max="{{ $maxDate }}"
+                            onkeydown="return false"
+                            onpaste="return false"
+                            autocomplete="off"
+                            onclick="try{this.showPicker?.()}catch(e){}"
                             required>
                         <button type="button" class="at-date-nav-btn" id="nextDateBtn" title="Next Day">
-                            <i class="bi bi-chevron-right"></i>
+                            <i class="bi bi-chevron-right" aria-hidden="true"></i>
                         </button>
                         <button type="button" class="at-today-btn" id="todayDateBtn" title="Go to Today">
                             Today
@@ -410,8 +372,18 @@
                     </div>
                 </div>
 
-                <!-- Right: Mode Toggle + Site + Search + All Present + List -->
-                <div class="d-flex flex-wrap align-items-center gap-2">
+                <!-- Right: Mode Toggle + Site + Search + All Present -->
+                <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
+                    <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
+                        <div class="view-page-search" id="allWorkersSearchWrap">
+                            <i class="bi bi-search" aria-hidden="true"></i>
+                            <input type="text" class="form-control" id="quickWorkerSearch" placeholder="Find worker..." aria-label="Find workers">
+                        </div>
+
+                        <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-2" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-check2-all me-1" aria-hidden="true"></i><span class="d-none d-xl-inline">All Present</span>
+                        </button>
+                    </div>
                     <div class="btn-group btn-group-sm at-mode-group" role="group" aria-label="Attendance Entry Mode">
                         <input type="radio" class="btn-check" name="entry_mode" id="mode_all_workers" value="all" checked>
                         <label class="btn btn-outline-primary fw-semibold" for="mode_all_workers" style="border-radius: 8px 0 0 8px;">
@@ -430,22 +402,13 @@
                         <option value="{{ $project->id }}">{{ $project->project_name }}</option>
                         @endforeach
                     </select>
-
-                    <div class="view-page-search" id="allWorkersSearchWrap">
-                        <i class="bi bi-search" aria-hidden="true"></i>
-                        <input type="text" class="form-control" id="quickWorkerSearch" placeholder="Find worker..." aria-label="Find workers">
-                    </div>
-
-                    <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-2" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                        <i class="bi bi-check2-all me-1"></i><span class="d-none d-xl-inline">All Present</span>
-                    </button>
                 </div>
             </div>
 
             <!-- Inline Validation Errors (only visible if triggered) -->
             <small class="text-danger error d-block" id="attendance_date_error"></small>
             <small class="text-danger error d-block" id="project_id_error"></small>
-        </div>
+        </header>
 
         <!-- ========================================================= -->
         <!-- MODE 1: COLOR-CODED REGISTER LIST                         -->
