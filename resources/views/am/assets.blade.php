@@ -77,33 +77,39 @@
 <!-- 1. Add Asset Modal -->
 <div class="modal fade" id="am-add-asset-modal" tabindex="-1" aria-labelledby="am-add-asset-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="am-add-asset-form" novalidate>
             @csrf
-            <div class="modal-header">
-               <h5 class="modal-title" id="am-add-asset-modal-title">
-                  <i class="bi bi-tools me-1 text-primary"></i> Add Asset / Machine
-               </h5>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-tools fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="am-add-asset-modal-title">Add Asset / Machine</h5>
+                     <small class="text-muted">Register a new asset or machine with optional purchase &amp; payment details.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="asset_name" id="am-add-asset-name" maxlength="150" placeholder=" " required>
-                        <label class="form-label-joint">Asset / Machine Name*</label>
+                        <label class="form-label-joint" for="am-add-asset-name">Asset / Machine Name*</label>
                      </div>
                   </div>
                   <div class="col-md-3">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="asset_code" id="am-add-asset-code" maxlength="60" placeholder=" ">
-                        <label class="form-label-joint">Asset Code (e.g. GRN-01)</label>
+                        <label class="form-label-joint" for="am-add-asset-code">Asset Code (e.g. GRN-01)</label>
                      </div>
                   </div>
                   <div class="col-md-3">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="category" id="am-add-category" maxlength="80" placeholder=" ">
-                        <label class="form-label-joint">Category (e.g. Drill)</label>
+                        <label class="form-label-joint" for="am-add-category">Category (e.g. Drill)</label>
                      </div>
                   </div>
 
@@ -117,7 +123,7 @@
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <select class="form-select" name="vendor_id" id="am-add-vendor-id">
-                           <option value="">None / Opening Stock</option>
+                           <option value="" selected>None / Opening Stock</option>
                            @foreach($purchaseVendors ?? [] as $vendor)
                            <option value="{{ $vendor->id }}">
                               {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
@@ -132,13 +138,13 @@
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="0" placeholder=" " required>
-                        <label class="form-label-joint">Initial Quantity*</label>
+                        <label class="form-label-joint" for="am-add-total-qty">Initial Quantity*</label>
                      </div>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-add-purchase-cost" placeholder=" ">
-                        <label class="form-label-joint">Unit Purchase Cost (&#8377;)</label>
+                        <label class="form-label-joint" for="am-add-purchase-cost">Unit Purchase Cost (&#8377;)</label>
                      </div>
                      <div class="small fw-semibold text-primary mt-1" id="am-add-total-amount-preview">
                         Total Amount: &#8377;0.00
@@ -158,7 +164,7 @@
                            <option value="{{ $key }}">{{ $label }}</option>
                            @endforeach
                         </select>
-                        <label class="form-label-joint">Condition*</label>
+                        <label class="form-label-joint" for="am-add-condition-status">Condition*</label>
                      </div>
                   </div>
                   <div class="col-md-6">
@@ -167,7 +173,7 @@
                            <option value="1" selected>Active</option>
                            <option value="0">Inactive</option>
                         </select>
-                        <label class="form-label-joint">Status*</label>
+                        <label class="form-label-joint" for="am-add-status">Status*</label>
                      </div>
                   </div>
 
@@ -182,45 +188,57 @@
                         </div>
                         <div class="row g-3">
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-between align-items-center mb-1">
-                                 <label class="form-label small fw-semibold mb-0" for="am-add-paid-amount">Paid Amount (&#8377;)</label>
+                              <div class="d-flex justify-content-end mb-1">
                                  <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
                                     Pay Full
                                  </button>
                               </div>
-                              <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder="0.00">
+                              <div class="input-floating-wrap">
+                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-paid-amount">Paid Amount (&#8377;)</label>
+                              </div>
                               <div class="small mt-1" id="am-add-payment-status-hint"></div>
                            </div>
                            <div class="col-md-4">
-                              <label class="form-label small fw-semibold mb-1" for="am-add-payment-mode">Payment Mode</label>
-                              <select class="form-select" name="payment_mode" id="am-add-payment-mode">
-                                 @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
-                                 <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
-                                 @endforeach
-                              </select>
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="input-floating-wrap">
+                                 <select class="form-select" name="payment_mode" id="am-add-payment-mode">
+                                    @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
+                                    <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
+                                    @endforeach
+                                 </select>
+                                 <label class="form-label-joint" for="am-add-payment-mode">Payment Mode</label>
+                              </div>
                            </div>
                            <div class="col-md-4">
-                              <label class="form-label small fw-semibold mb-1" for="am-add-bank-account-id">Company Bank Account</label>
-                              <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
-                                 <option value="" data-balance="">None (Cash / Outside Bank)</option>
-                                 @foreach($bankAccounts ?? [] as $acc)
-                                 @php
-                                 $accNoStr = (string) $acc->account_number;
-                                 $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
-                                 @endphp
-                                 <option value="{{ $acc->id }}" data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}">
-                                    {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
-                                 </option>
-                                 @endforeach
-                              </select>
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="input-floating-wrap">
+                                 <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
+                                    <option value="" data-balance="" selected>None (Cash / Outside Bank)</option>
+                                    @foreach($bankAccounts ?? [] as $acc)
+                                    @php
+                                    $accNoStr = (string) $acc->account_number;
+                                    $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+                                    @endphp
+                                    <option value="{{ $acc->id }}" data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}">
+                                       {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                    </option>
+                                    @endforeach
+                                 </select>
+                                 <label class="form-label-joint" for="am-add-bank-account-id">Company Bank Account</label>
+                              </div>
                            </div>
                            <div class="col-md-6">
-                              <label class="form-label small fw-semibold mb-1" for="am-add-payment-ref">Transaction / Reference No.</label>
-                              <input type="text" class="form-control" name="payment_reference_no" id="am-add-payment-ref" maxlength="120" placeholder="UTR / UPI Ref / Cheque No.">
+                              <div class="input-floating-wrap">
+                                 <input type="text" class="form-control" name="payment_reference_no" id="am-add-payment-ref" maxlength="120" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-payment-ref">Transaction / Reference No.</label>
+                              </div>
                            </div>
                            <div class="col-md-6">
-                              <label class="form-label small fw-semibold mb-1" for="am-add-payment-notes">Payment Remarks</label>
-                              <input type="text" class="form-control" name="payment_notes" id="am-add-payment-notes" maxlength="500" placeholder="Optional payment note">
+                              <div class="input-floating-wrap">
+                                 <input type="text" class="form-control" name="payment_notes" id="am-add-payment-notes" maxlength="500" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-payment-notes">Payment Remarks</label>
+                              </div>
                            </div>
                         </div>
                      </div>
@@ -229,12 +247,12 @@
                   <div class="col-12">
                      <div class="input-floating-wrap">
                         <textarea class="form-control" name="notes" id="am-add-notes" maxlength="1000" rows="2" placeholder=" "></textarea>
-                        <label class="form-label-joint">Notes / Remarks</label>
+                        <label class="form-label-joint" for="am-add-notes">Notes / Remarks</label>
                      </div>
                   </div>
                </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-save-asset-btn">Save Asset</button>
             </div>
@@ -246,35 +264,41 @@
 <!-- 2. Edit Asset Modal -->
 <div class="modal fade" id="am-edit-asset-modal" tabindex="-1" aria-labelledby="am-edit-asset-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="am-edit-asset-form" novalidate>
             @csrf
             @method('PUT')
             <input type="hidden" id="am-edit-asset-id">
-            <div class="modal-header">
-               <h5 class="modal-title" id="am-edit-asset-modal-title">
-                  <i class="bi bi-pencil-square me-1 text-primary"></i> Edit Asset / Machine
-               </h5>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-pencil-square fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="am-edit-asset-modal-title">Edit Asset / Machine</h5>
+                     <small class="text-muted">Update asset details, stock quantity, or status.</small>
+                  </div>
+               </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="asset_name" id="am-edit-asset-name" maxlength="150" placeholder=" " required>
-                        <label class="form-label-joint">Asset / Machine Name*</label>
+                        <label class="form-label-joint" for="am-edit-asset-name">Asset / Machine Name*</label>
                      </div>
                   </div>
                   <div class="col-md-3">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="asset_code" id="am-edit-asset-code" maxlength="60" placeholder=" ">
-                        <label class="form-label-joint">Asset Code / Tag</label>
+                        <label class="form-label-joint" for="am-edit-asset-code">Asset Code / Tag</label>
                      </div>
                   </div>
                   <div class="col-md-3">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="category" id="am-edit-category" maxlength="80" placeholder=" ">
-                        <label class="form-label-joint">Category</label>
+                        <label class="form-label-joint" for="am-edit-category">Category</label>
                      </div>
                   </div>
 
@@ -303,13 +327,13 @@
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-edit-total-qty" placeholder=" " required>
-                        <label class="form-label-joint">Total Quantity*</label>
+                        <label class="form-label-joint" for="am-edit-total-qty">Total Quantity*</label>
                      </div>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
-                        <label class="form-label-joint">Purchase Cost (&#8377;)</label>
+                        <label class="form-label-joint" for="am-edit-purchase-cost">Purchase Cost (&#8377;)</label>
                      </div>
                   </div>
                   <div class="col-md-4">
@@ -318,19 +342,19 @@
                            <option value="1">Active</option>
                            <option value="0">Inactive</option>
                         </select>
-                        <label class="form-label-joint">Status*</label>
+                        <label class="form-label-joint" for="am-edit-status">Status*</label>
                      </div>
                   </div>
 
                   <div class="col-12">
                      <div class="input-floating-wrap">
                         <textarea class="form-control" name="notes" id="am-edit-notes" maxlength="1000" rows="2" placeholder=" "></textarea>
-                        <label class="form-label-joint">Notes / Remarks</label>
+                        <label class="form-label-joint" for="am-edit-notes">Notes / Remarks</label>
                      </div>
                   </div>
                </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-update-asset-btn">Update Asset</button>
             </div>
@@ -342,52 +366,67 @@
 <!-- 3. Add Stock Modal -->
 <div class="modal fade" id="am-add-stock-modal" tabindex="-1" aria-labelledby="am-add-stock-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="am-add-stock-form" novalidate>
             @csrf
             <input type="hidden" id="am-stock-asset-id">
-            <div class="modal-header">
-               <div>
-                  <h5 class="modal-title" id="am-add-stock-modal-title">Add Stock Units</h5>
-                  <p class="text-muted small mb-0" id="am-stock-asset-name">Asset</p>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-success-subtle text-success p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-plus-circle fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="am-add-stock-modal-title">Add Stock Units</h5>
+                     <small class="text-muted" id="am-stock-asset-name">Asset</small>
+                  </div>
                </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold">Quantity to Add*</label>
-                     <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="am-add-stock-qty" value="1" required>
+                     <div class="input-floating-wrap">
+                        <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="am-add-stock-qty" value="1" placeholder=" " required>
+                        <label class="form-label-joint" for="am-add-stock-qty">Quantity to Add*</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold">Unit Cost (&#8377;)</label>
-                     <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="unit_cost" id="am-add-stock-cost" placeholder="0.00">
+                     <div class="input-floating-wrap">
+                        <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="unit_cost" id="am-add-stock-cost" placeholder=" ">
+                        <label class="form-label-joint" for="am-add-stock-cost">Unit Cost (&#8377;)</label>
+                     </div>
                      <div class="small fw-semibold text-primary mt-1" id="am-add-stock-total-preview">
                         Total Amount: &#8377;0.00
                      </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold">Vendor (Optional)</label>
-                     <select class="form-select" name="vendor_id" id="am-add-stock-vendor-id">
-                        <option value="">None (Manual Stock In)</option>
-                        @foreach($purchaseVendors ?? [] as $vendor)
-                        <option value="{{ $vendor->id }}">
-                           {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
-                        </option>
-                        @endforeach
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select class="form-select" name="vendor_id" id="am-add-stock-vendor-id">
+                           <option value="" selected>None (Manual Stock In)</option>
+                           @foreach($purchaseVendors ?? [] as $vendor)
+                           <option value="{{ $vendor->id }}">
+                              {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                           </option>
+                           @endforeach
+                        </select>
+                        <label class="form-label-joint" for="am-add-stock-vendor-id">Vendor (Optional)</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold">Invoice / Bill No.</label>
-                     <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder="Optional bill no.">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder=" ">
+                        <label class="form-label-joint" for="am-add-stock-invoice">Invoice / Bill No.</label>
+                     </div>
                   </div>
                   <div class="col-12">
-                     <label class="form-label small fw-semibold">Notes</label>
-                     <input type="text" class="form-control" name="notes" id="am-add-stock-notes" maxlength="255" placeholder="Optional purchase/stock note">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" name="notes" id="am-add-stock-notes" maxlength="255" placeholder=" ">
+                        <label class="form-label-joint" for="am-add-stock-notes">Notes</label>
+                     </div>
                   </div>
                </div>
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-success" id="am-confirm-add-stock-btn">Add Stock</button>
             </div>
@@ -398,17 +437,25 @@
 
 <!-- 4. Delete Asset Modal -->
 <div class="modal fade" id="am-delete-asset-modal" tabindex="-1" aria-labelledby="am-delete-asset-modal-title" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered modal-sm">
-      <div class="modal-content">
-         <div class="modal-header">
-            <h5 class="modal-title" id="am-delete-asset-modal-title"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-archive fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="am-delete-asset-modal-title">Archive Asset?</h5>
+                  <small class="text-muted">Lifecycle history remains available.</small>
+               </div>
+            </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
-         <div class="modal-body">
+         <div class="modal-body p-3 p-md-4">
             <p class="text-muted mb-0">This asset will be archived. Its lifecycle history will remain available.</p>
             <input type="hidden" id="am-delete-asset-id">
          </div>
-         <div class="modal-footer">
+         <div class="modal-footer bg-light py-2">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-danger" id="am-confirm-delete-asset-btn">Archive Asset</button>
          </div>

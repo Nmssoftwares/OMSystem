@@ -6,54 +6,68 @@
    data-default-date="{{ today()->toDateString() }}"
    data-lifecycle-url-template="{{ route('am.assets.lifecycle.data', ['id' => '__id__']) }}">
    <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content">
+      <div class="modal-content border-0 shadow">
          <form id="am-repair-return-form" method="POST" novalidate>
             @csrf
-            <div class="modal-header">
-               <div>
-                  <h5 class="modal-title" id="am-repair-return-modal-title">
-                     <i class="bi bi-wrench-adjustable-circle text-warning me-1" aria-hidden="true"></i>
-                     Receive Repair Return
-                  </h5>
-                  <small class="text-muted" id="am-rr-asset-info"></small>
+            <div class="modal-header bg-light border-bottom py-3">
+               <div class="d-flex align-items-center gap-2">
+                  <div class="rounded bg-warning-subtle text-warning p-2 d-flex align-items-center justify-content-center">
+                     <i class="bi bi-wrench-adjustable-circle fs-5" aria-hidden="true"></i>
+                  </div>
+                  <div>
+                     <h5 class="modal-title fw-bold mb-0" id="am-repair-return-modal-title">Receive Repair Return</h5>
+                     <small class="text-muted" id="am-rr-asset-info"></small>
+                  </div>
                </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
                   <div class="col-12">
-                     <label class="form-label small fw-semibold" for="am-rr-repair-select">Pending Vendor Repair*</label>
-                     <select class="form-select" id="am-rr-repair-select" required></select>
+                     <div class="input-floating-wrap">
+                        <select class="form-select" id="am-rr-repair-select" required></select>
+                        <label class="form-label-joint" for="am-rr-repair-select">Pending Vendor Repair*</label>
+                     </div>
                      <small class="text-muted d-block mt-1" id="am-rr-repair-detail"></small>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold" for="am-rr-closed-on">Return Date*</label>
-                     <input type="date" name="closed_on" id="am-rr-closed-on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                     <div class="input-floating-wrap">
+                        <input type="date" name="closed_on" id="am-rr-closed-on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" required>
+                        <label class="form-label-joint" for="am-rr-closed-on">Return Date*</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold" for="am-rr-repair-cost">Repair Cost (&#8377;)*</label>
-                     <input type="number" name="repair_cost" id="am-rr-repair-cost" class="form-control" min="0" step="0.01" value="0" required>
+                     <div class="input-floating-wrap">
+                        <input type="number" name="repair_cost" id="am-rr-repair-cost" class="form-control" min="0" step="0.01" value="0" placeholder=" " required>
+                        <label class="form-label-joint" for="am-rr-repair-cost">Repair Cost (&#8377;)*</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold" for="am-rr-invoice">Invoice Number</label>
-                     <input type="text" name="invoice_number" id="am-rr-invoice" class="form-control" maxlength="100" placeholder="Optional bill no.">
+                     <div class="input-floating-wrap">
+                        <input type="text" name="invoice_number" id="am-rr-invoice" class="form-control" maxlength="100" placeholder=" ">
+                        <label class="form-label-joint" for="am-rr-invoice">Invoice Number</label>
+                     </div>
                   </div>
                   <div class="col-md-6">
-                     <label class="form-label small fw-semibold" for="am-rr-result">Result After Repair*</label>
-                     <select name="result" id="am-rr-result" class="form-select" required>
-                        <option value="available_qty">Repaired — Move to Available</option>
-                        <option value="damaged_qty">Not Repaired — Move to Damaged</option>
-                     </select>
+                     <div class="input-floating-wrap">
+                        <select name="result" id="am-rr-result" class="form-select" required>
+                           <option value="available_qty" selected>Repaired — Move to Available</option>
+                           <option value="damaged_qty">Not Repaired — Move to Damaged</option>
+                        </select>
+                        <label class="form-label-joint" for="am-rr-result">Result After Repair*</label>
+                     </div>
                   </div>
                   <div class="col-12">
-                     <label class="form-label small fw-semibold" for="am-rr-notes">Service Notes</label>
-                     <input type="text" name="completion_notes" id="am-rr-notes" class="form-control" maxlength="1000" placeholder="Optional service summary">
+                     <div class="input-floating-wrap">
+                        <input type="text" name="completion_notes" id="am-rr-notes" class="form-control" maxlength="1000" placeholder=" ">
+                        <label class="form-label-joint" for="am-rr-notes">Service Notes</label>
+                     </div>
                   </div>
                </div>
             </div>
 
-            <div class="modal-footer">
+            <div class="modal-footer bg-light py-2">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-rr-submit-btn">Save Return</button>
             </div>

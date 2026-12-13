@@ -72,19 +72,23 @@
 
 <div class="modal fade" id="am-lifecycle-modal" tabindex="-1" aria-labelledby="am-lifecycle-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-      <div class="modal-content">
-         <div class="modal-header border-bottom-0 pb-2">
-            <div>
-               <h5 class="modal-title fw-bold" id="am-lifecycle-modal-title">
-                  <i class="bi bi-arrow-repeat text-primary me-1" aria-hidden="true"></i>
-                  <span id="am-lc-asset-name">Asset Lifecycle</span>
-               </h5>
-               <small class="text-muted" id="am-lc-asset-meta"></small>
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-arrow-repeat fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="am-lifecycle-modal-title">
+                     <span id="am-lc-asset-name">Asset Lifecycle</span>
+                  </h5>
+                  <small class="text-muted" id="am-lc-asset-meta"></small>
+               </div>
             </div>
             <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
          </div>
 
-         <div class="modal-body pt-2">
+         <div class="modal-body p-3 p-md-4">
             <!-- Compact Stock Strip -->
             <div class="am-lc-stock-strip mb-3">
                <div class="am-lc-stock-item">
@@ -142,48 +146,64 @@
                      @csrf
                      <input type="hidden" name="vendor_name" id="am-lc-purchase-vendor-name">
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold" for="am-lc-purchase-vendor-id">Purchase Vendor*</label>
-                        <select name="vendor_id" id="am-lc-purchase-vendor-id" class="form-select" required>
-                           <option value="">Select Vendor</option>
-                           @foreach($purchaseVendors ?? [] as $vendor)
-                           @php
-                           $contact = $vendor->phone ?: ($vendor->email ?? '');
-                           @endphp
-                           <option value="{{ $vendor->id }}"
-                              data-name="{{ $vendor->vendor_name }}"
-                              data-contact="{{ $contact }}">
-                              {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
-                           </option>
-                           @endforeach
-                        </select>
+                        <div class="input-floating-wrap">
+                           <select name="vendor_id" id="am-lc-purchase-vendor-id" class="form-select" required>
+                              <option value="" selected disabled></option>
+                              @foreach($purchaseVendors ?? [] as $vendor)
+                              @php
+                              $contact = $vendor->phone ?: ($vendor->email ?? '');
+                              @endphp
+                              <option value="{{ $vendor->id }}"
+                                 data-name="{{ $vendor->vendor_name }}"
+                                 data-contact="{{ $contact }}">
+                                 {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                              </option>
+                              @endforeach
+                           </select>
+                           <label class="form-label-joint" for="am-lc-purchase-vendor-id">Purchase Vendor*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Invoice Number*</label>
-                        <input name="invoice_number" class="form-control" maxlength="100" placeholder="e.g. INV-104" required>
+                        <div class="input-floating-wrap">
+                           <input name="invoice_number" id="am-lc-purchase-invoice" class="form-control" maxlength="100" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-purchase-invoice">Invoice Number*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold" for="am-lc-purchase-vendor-contact">Vendor Contact</label>
-                        <input name="vendor_contact" id="am-lc-purchase-vendor-contact" class="form-control" maxlength="150" placeholder="Auto-filled or enter contact">
+                        <div class="input-floating-wrap">
+                           <input name="vendor_contact" id="am-lc-purchase-vendor-contact" class="form-control" maxlength="150" placeholder=" ">
+                           <label class="form-label-joint" for="am-lc-purchase-vendor-contact">Vendor Contact</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-3">
-                        <label class="form-label small fw-semibold">Quantity*</label>
-                        <input type="number" name="quantity" id="am-lc-purchase-qty" class="form-control" min="1" max="100000" value="1" required>
+                        <div class="input-floating-wrap">
+                           <input type="number" name="quantity" id="am-lc-purchase-qty" class="form-control" min="1" max="100000" value="1" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-purchase-qty">Quantity*</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-3">
-                        <label class="form-label small fw-semibold">Unit Cost (&#8377;)*</label>
-                        <input type="number" name="unit_cost" class="form-control" min="0" step="0.01" placeholder="0.00" required>
+                        <div class="input-floating-wrap">
+                           <input type="number" name="unit_cost" id="am-lc-purchase-cost" class="form-control" min="0" step="0.01" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-purchase-cost">Unit Cost (&#8377;)*</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-3">
-                        <label class="form-label small fw-semibold">Purchase Date*</label>
-                        <input type="date" name="opened_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                        <div class="input-floating-wrap">
+                           <input type="date" name="opened_on" id="am-lc-purchase-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" required>
+                           <label class="form-label-joint" for="am-lc-purchase-date">Purchase Date*</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-3">
-                        <label class="form-label small fw-semibold">Warranty Until</label>
-                        <input type="date" name="warranty_until" class="form-control">
+                        <div class="input-floating-wrap">
+                           <input type="date" name="warranty_until" id="am-lc-purchase-warranty" class="form-control" placeholder=" " onkeydown="return false" onpaste="return false">
+                           <label class="form-label-joint" for="am-lc-purchase-warranty">Warranty Until</label>
+                        </div>
                      </div>
                      <div class="col-12">
-                        <label class="form-label small fw-semibold">Notes</label>
-                        <input name="notes" class="form-control" maxlength="1000" placeholder="Optional purchase note">
+                        <div class="input-floating-wrap">
+                           <input name="notes" id="am-lc-purchase-notes" class="form-control" maxlength="1000" placeholder=" ">
+                           <label class="form-label-joint" for="am-lc-purchase-notes">Notes</label>
+                        </div>
                      </div>
                   </form>
                </div>
@@ -194,44 +214,58 @@
                      @csrf
                      <input type="hidden" name="vendor_name" id="am-lc-repair-vendor-name">
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Stock Bucket*</label>
-                        <select name="source" id="am-lc-repair-source" class="form-select" required></select>
+                        <div class="input-floating-wrap">
+                           <select name="source" id="am-lc-repair-source" class="form-select" required></select>
+                           <label class="form-label-joint" for="am-lc-repair-source">Stock Bucket*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Quantity*</label>
-                        <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                        <div class="input-floating-wrap">
+                           <input type="number" name="quantity" id="am-lc-repair-qty" class="form-control" min="1" value="1" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-repair-qty">Quantity*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold" for="am-lc-repair-vendor-id">Repair Vendor*</label>
-                        <select name="vendor_id" id="am-lc-repair-vendor-id" class="form-select" required>
-                           <option value="">Select Vendor</option>
-                           @foreach($repairVendors ?? [] as $vendor)
-                           @php
-                           $contact = $vendor->phone ?: ($vendor->email ?? '');
-                           @endphp
-                           <option value="{{ $vendor->id }}"
-                              data-name="{{ $vendor->vendor_name }}"
-                              data-contact="{{ $contact }}">
-                              {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
-                           </option>
-                           @endforeach
-                        </select>
+                        <div class="input-floating-wrap">
+                           <select name="vendor_id" id="am-lc-repair-vendor-id" class="form-select" required>
+                              <option value="" selected disabled></option>
+                              @foreach($repairVendors ?? [] as $vendor)
+                              @php
+                              $contact = $vendor->phone ?: ($vendor->email ?? '');
+                              @endphp
+                              <option value="{{ $vendor->id }}"
+                                 data-name="{{ $vendor->vendor_name }}"
+                                 data-contact="{{ $contact }}">
+                                 {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
+                              </option>
+                              @endforeach
+                           </select>
+                           <label class="form-label-joint" for="am-lc-repair-vendor-id">Repair Vendor*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold" for="am-lc-repair-vendor-contact">Vendor Contact</label>
-                        <input name="vendor_contact" id="am-lc-repair-vendor-contact" class="form-control" maxlength="150" placeholder="Auto-filled or enter contact">
+                        <div class="input-floating-wrap">
+                           <input name="vendor_contact" id="am-lc-repair-vendor-contact" class="form-control" maxlength="150" placeholder=" ">
+                           <label class="form-label-joint" for="am-lc-repair-vendor-contact">Vendor Contact</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-4">
-                        <label class="form-label small fw-semibold">Sent Date*</label>
-                        <input type="date" name="opened_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                        <div class="input-floating-wrap">
+                           <input type="date" name="opened_on" id="am-lc-repair-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" required>
+                           <label class="form-label-joint" for="am-lc-repair-date">Sent Date*</label>
+                        </div>
                      </div>
                      <div class="col-6 col-md-4">
-                        <label class="form-label small fw-semibold">Expected Return</label>
-                        <input type="date" name="expected_on" class="form-control">
+                        <div class="input-floating-wrap">
+                           <input type="date" name="expected_on" id="am-lc-repair-expected" class="form-control" placeholder=" " onkeydown="return false" onpaste="return false">
+                           <label class="form-label-joint" for="am-lc-repair-expected">Expected Return</label>
+                        </div>
                      </div>
                      <div class="col-12">
-                        <label class="form-label small fw-semibold">Fault / Repair Notes*</label>
-                        <input name="notes" class="form-control" maxlength="1000" placeholder="e.g. Motor fault, switch issue" required>
+                        <div class="input-floating-wrap">
+                           <input name="notes" id="am-lc-repair-notes" class="form-control" maxlength="1000" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-repair-notes">Fault / Repair Notes*</label>
+                        </div>
                      </div>
                   </form>
                </div>
@@ -241,27 +275,35 @@
                   <form id="am-lc-scrap-form" method="POST" class="row g-3" novalidate>
                      @csrf
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Stock Bucket*</label>
-                        <select name="source" id="am-lc-scrap-source" class="form-select" required></select>
+                        <div class="input-floating-wrap">
+                           <select name="source" id="am-lc-scrap-source" class="form-select" required></select>
+                           <label class="form-label-joint" for="am-lc-scrap-source">Stock Bucket*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Quantity*</label>
-                        <input type="number" name="quantity" class="form-control" min="1" value="1" required>
+                        <div class="input-floating-wrap">
+                           <input type="number" name="quantity" id="am-lc-scrap-qty" class="form-control" min="1" value="1" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-scrap-qty">Quantity*</label>
+                        </div>
                      </div>
                      <div class="col-md-4">
-                        <label class="form-label small fw-semibold">Scrap Date*</label>
-                        <input type="date" name="occurred_on" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" required>
+                        <div class="input-floating-wrap">
+                           <input type="date" name="occurred_on" id="am-lc-scrap-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" required>
+                           <label class="form-label-joint" for="am-lc-scrap-date">Scrap Date*</label>
+                        </div>
                      </div>
                      <div class="col-12">
-                        <label class="form-label small fw-semibold">Reason for Scrap*</label>
-                        <input name="notes" class="form-control" maxlength="1000" placeholder="e.g. Beyond repair, damaged" required>
+                        <div class="input-floating-wrap">
+                           <input name="notes" id="am-lc-scrap-notes" class="form-control" maxlength="1000" placeholder=" " required>
+                           <label class="form-label-joint" for="am-lc-scrap-notes">Reason for Scrap*</label>
+                        </div>
                      </div>
                   </form>
                </div>
             </div>
          </div>
 
-         <div class="modal-footer border-top-0 pt-2">
+         <div class="modal-footer bg-light py-2">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-primary" id="am-lc-footer-submit">Receive Stock</button>
          </div>
