@@ -57,9 +57,6 @@
                <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.assets.lifecycle.show', $asset->id) }}">
                   <i class="bi bi-arrow-repeat me-1" aria-hidden="true"></i>Lifecycle
                </a>
-               <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.assets.index') }}">
-                  <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Assets
-               </a>
             </div>
          </header>
 

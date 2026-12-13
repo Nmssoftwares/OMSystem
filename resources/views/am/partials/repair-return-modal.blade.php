@@ -67,7 +67,7 @@
                </div>
             </div>
 
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-rr-submit-btn">Save Return</button>
             </div>

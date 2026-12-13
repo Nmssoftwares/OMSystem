@@ -26,14 +26,17 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
          </div>
       </div>
       <div class="d-flex flex-wrap gap-2">
+         <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
+            <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
+               <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
+               <span class="d-none d-sm-inline">Excel</span>
+            </button>
+            <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.export.pdf', ['asset_id' => $asset->id]) }}">
+               <i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>History PDF
+            </a>
+         </div>
          <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.index', ['asset_id' => $asset->id]) }}">
             <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Full History
-         </a>
-         <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.logs.export.pdf', ['asset_id' => $asset->id]) }}">
-            <i class="bi bi-file-earmark-pdf text-danger me-1" aria-hidden="true"></i>History PDF
-         </a>
-         <a class="btn btn-outline-secondary btn-sm" href="{{ route('am.assets.index') }}">
-            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>Back to Assets
          </a>
       </div>
    </header>

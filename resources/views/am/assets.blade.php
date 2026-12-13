@@ -252,7 +252,7 @@
                   </div>
                </div>
             </div>
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-save-asset-btn">Save Asset</button>
             </div>
@@ -272,7 +272,7 @@
             <div class="modal-header bg-light border-bottom py-3">
                <div class="d-flex align-items-center gap-2">
                   <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
-                     <i class="bi bi-pencil-square fs-5" aria-hidden="true"></i>
+                     <i class="bi bi-tools fs-5" aria-hidden="true"></i>
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="am-edit-asset-modal-title">Edit Asset / Machine</h5>
@@ -354,7 +354,7 @@
                   </div>
                </div>
             </div>
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-primary" id="am-update-asset-btn">Update Asset</button>
             </div>
@@ -426,7 +426,7 @@
                   </div>
                </div>
             </div>
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                <button type="submit" class="btn btn-success" id="am-confirm-add-stock-btn">Add Stock</button>
             </div>
@@ -455,7 +455,7 @@
             <p class="text-muted mb-0">This asset will be archived. Its lifecycle history will remain available.</p>
             <input type="hidden" id="am-delete-asset-id">
          </div>
-         <div class="modal-footer bg-light py-2">
+         <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
             <button type="button" class="btn btn-danger" id="am-confirm-delete-asset-btn">Archive Asset</button>
          </div>
