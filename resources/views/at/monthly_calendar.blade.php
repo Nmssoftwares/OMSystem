@@ -76,6 +76,25 @@
         cursor: default;
     }
 
+    /* Active Filter Button State (Matches Project Filter Badge) */
+    .card-edge-filter-btn.has-active-filter {
+        position: relative;
+        background-color: #1d4e89 !important;
+        border-color: #1d4e89 !important;
+        color: #ffffff !important;
+    }
+
+    .card-edge-filter-btn.has-active-filter::after {
+        content: "";
+        position: absolute;
+        top: 5px;
+        right: 5px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background-color: #f59e0b;
+    }
+
     /* Compact Legend Pills */
     .at-legend-pill {
         font-size: 0.72rem;
@@ -209,7 +228,7 @@
                         </form>
                     </div>
 
-                    <!-- Right: Search + Excel/PDF + Filter + Daily List + Take Attendance -->
+                    <!-- Right: Search + Excel/PDF + Filter -->
                     <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
                         <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
                             <div class="view-page-search">
@@ -229,7 +248,7 @@
                             </div>
 
                             <div class="card-edge-filter-wrap">
-                                <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Attendance">
+                                <button class="card-edge-filter-btn {{ $selectedProjectId ? 'has-active-filter is-filtered' : '' }}" type="button" id="customFilterToggleBtn" title="Filter Attendance">
                                     <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
                                 </button>
                                 <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
@@ -244,15 +263,11 @@
                                     </select>
 
                                     <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Filter by Role:</label>
-                                    <select class="form-select mb-2" id="roleFilter">
+                                    <select class="form-select" id="roleFilter">
                                         <option value="">All Roles</option>
                                         <option value="2">Admin</option>
                                         <option value="3">Worker</option>
                                     </select>
-
-                                    <button type="button" class="btn btn-outline-secondary btn-sm w-100" id="resetFiltersBtn" style="display: none;">
-                                        <i class="bi bi-x-circle me-1" aria-hidden="true"></i>Clear Filters
-                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -415,11 +430,9 @@
             $('#thisMonthBtn').prop('disabled', currentVal === maxMonth);
         }
 
-        function syncClearButton() {
-            const hasActive = ($('#workerSearchInput').val().trim() !== '') ||
-                ($('#roleFilter').val() !== '') ||
-                ($('#filter_project').val() !== '');
-            $('#resetFiltersBtn').toggle(hasActive);
+        function syncFilterIndicator() {
+            const hasActiveFilter = ($('#filter_project').val() !== '') || ($('#roleFilter').val() !== '');
+            $('#customFilterToggleBtn').toggleClass('has-active-filter is-filtered', hasActiveFilter);
         }
 
         function applyCalendarFilters() {
@@ -452,7 +465,7 @@
             if ($('#calendarGrandTotal').length) {
                 $('#calendarGrandTotal').text(visibleTotal.toFixed(1));
             }
-            syncClearButton();
+            syncFilterIndicator();
         }
 
         $('#customFilterToggleBtn').on('click', function(e) {
@@ -467,7 +480,7 @@
         });
 
         syncMonthNavButtons();
-        syncClearButton();
+        syncFilterIndicator();
 
         $('#prevMonthBtn').on('click', function() {
             shiftMonth(-1);
@@ -487,20 +500,9 @@
         });
 
         $('#filter_project').on('change', function() {
+            syncFilterIndicator();
             $('#hidden_project_id').val($(this).val());
             $('#monthlyFilterForm').submit();
-        });
-
-        $('#resetFiltersBtn').on('click', function() {
-            $('#workerSearchInput').val('');
-            $('#roleFilter').val('');
-            if ($('#filter_project').val() !== '') {
-                $('#filter_project').val('');
-                $('#hidden_project_id').val('');
-                $('#monthlyFilterForm').submit();
-            } else {
-                applyCalendarFilters();
-            }
         });
 
         $('#workerSearchInput').on('keyup input', applyCalendarFilters);
