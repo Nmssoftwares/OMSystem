@@ -672,12 +672,8 @@
                     _method: 'DELETE',
                     _token: "{{ csrf_token() }}"
                 },
-                success: function(response) {
-                    actionButton.prop('disabled', false).text('Void Assignment');
-                    $('#am-void-assignment-modal').modal('hide');
-                    syncIssueAssetDropdown(response.asset_id, response.available_qty);
-                    if (typeof showAlert === 'function') showAlert('success', response.message);
-                    assignmentsTable.ajax.reload(null, false);
+                success: function() {
+                    window.location.reload();
                 },
                 error: function(xhr) {
                     actionButton.prop('disabled', false).text('Void Assignment');
