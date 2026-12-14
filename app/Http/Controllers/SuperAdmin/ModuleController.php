@@ -11,7 +11,6 @@ use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Support\Facades\Auth;
 
-
 class ModuleController extends Controller
 {
     public function index()
@@ -58,17 +57,12 @@ class ModuleController extends Controller
                 </a>';
             })
             ->addColumn('status_badge', function ($row) {
-                return (int) $row->status === 1
-                    ? '<span class="badge bg-success">Active</span>'
-                    : '<span class="badge bg-danger">Inactive</span>';
-            })
-            ->addColumn('action', function ($row) {
                 $checked = (int) $row->status === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center mb-0">
-                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle module status" style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
-            ->rawColumns(['module_card', 'group_badge', 'short_name_badge', 'dashboard_url_link', 'status_badge', 'action'])
+            ->rawColumns(['module_card', 'group_badge', 'short_name_badge', 'dashboard_url_link', 'status_badge'])
             ->make(true);
     }
 

@@ -22,6 +22,7 @@ Route::controller(SuperAdminModuleController::class)->group(function () {
 // Companies
 Route::controller(SuperAdminCompanyController::class)->group(function () {
     Route::get('/companies-datatable', 'datatable')->name('companies.datatable');
+    Route::post('/companies/update-status', 'updateStatus')->name('companies.update-status');
     Route::post('/companies-reset-password', 'resetPassword')->name('companies.reset.password');
     Route::post('/companies-get-modules', 'getCompanyModules')->name('companies.get.modules');
     Route::post('/companies-update-modules', 'updateCompanyModules')->name('companies.update.modules');

@@ -53,7 +53,6 @@
                         <th>Functional Suite / Group</th>
                         <th>Dashboard Entry URL</th>
                         <th class="text-center">Status</th>
-                        <th class="text-center">Active Toggle</th>
                      </tr>
                   </thead>
                </table>
@@ -87,14 +86,17 @@
             exportOptions: {
                columns: [0, 1, 2, 3, 4],
                format: {
-                  body: function(data) {
+                  body: function(data, row, column) {
+                     if (column === 4) {
+                        return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                     }
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                   }
                }
             }
          }],
          columnDefs: [{
-            targets: [1, 4, 5],
+            targets: [1, 4],
             className: 'text-center'
          }],
          columns: [{
@@ -116,12 +118,6 @@
             {
                data: 'status_badge',
                name: 'status'
-            },
-            {
-               data: 'action',
-               name: 'action',
-               orderable: false,
-               searchable: false
             }
          ]
       });

@@ -8,6 +8,7 @@
             <form id="editForm" enctype="multipart/form-data" novalidate>
                @csrf
                <input type="hidden" name="_method" value="PUT">
+
                <!-- 1. Company Information -->
                <div class="section-title mt-0 d-flex flex-wrap justify-content-between align-items-center gap-2">
                   <span><i class="bi bi-buildings text-primary me-1" aria-hidden="true"></i>Edit Company Information</span>
@@ -16,7 +17,7 @@
                   </a>
                </div>
                <div class="row g-4">
-                  <div class="col-md-5">
+                  <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" id="company_name" name="company_name" placeholder=" " value="{{ old('company_name', $company->company_name) }}" required>
                         <label class="form-label-joint">Company Name*</label>
@@ -32,17 +33,7 @@
                      <small class="text-danger error mt-1 d-block" id="company_code_error"></small>
                   </div>
 
-                  <div class="col-md-2">
-                     <div class="input-floating-wrap">
-                        <select class="form-select" id="status" name="status">
-                           <option value="1" {{ $company->status == 1 ? 'selected' : '' }}>Active</option>
-                           <option value="0" {{ $company->status == 0 ? 'selected' : '' }}>Inactive</option>
-                        </select>
-                        <label class="form-label-joint">Status*</label>
-                     </div>
-                  </div>
-
-                  <div class="col-md-2">
+                  <div class="col-md-3">
                      <div class="input-floating-wrap">
                         <input type="file" class="form-control" id="company_logo" name="company_logo" accept="image/*">
                         <label class="form-label-joint">Update Logo</label>
@@ -78,7 +69,7 @@
                <!-- 2. Administrator Profile -->
                <div class="section-title"><i class="bi bi-person text-primary me-1" aria-hidden="true"></i>Edit Company Admin</div>
                <div class="row g-4">
-                  <div class="col-md-4">
+                  <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" id="first_name" name="first_name" placeholder=" " value="{{ old('first_name', $user->first_name ?? '') }}" required>
                         <label class="form-label-joint">First Name*</label>
@@ -86,7 +77,7 @@
                      <small class="text-danger error mt-1 d-block" id="first_name_error"></small>
                   </div>
 
-                  <div class="col-md-4">
+                  <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" id="last_name" name="last_name" placeholder=" " value="{{ old('last_name', $user->last_name ?? '') }}" required>
                         <label class="form-label-joint">Last Name*</label>
@@ -94,7 +85,7 @@
                      <small class="text-danger error mt-1 d-block" id="last_name_error"></small>
                   </div>
 
-                  <div class="col-md-4">
+                  <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="email" class="form-control" id="email" name="email" placeholder=" " value="{{ old('email', $user->email ?? '') }}" required>
                         <label class="form-label-joint">Login Email*</label>

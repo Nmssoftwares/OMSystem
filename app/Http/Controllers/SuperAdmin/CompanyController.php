@@ -61,7 +61,14 @@ class CompanyController extends Controller
             ->addColumn('admin_email', fn($row) => optional($row->users->first())->email ? e($row->users->first()->email) : '-')
             ->addColumn('admin_phone', fn($row) => optional($row->users->first())->phone ? e($row->users->first()->phone) : '-')
             ->editColumn('users_count', fn($row) => '<span class="badge bg-primary-subtle text-primary border">' . number_format((int) $row->users_count) . '</span>')
-            ->addColumn('status_badge', fn($row) => (int)$row->status === 1 ? '<span class="badge bg-success">Active</span>' : '<span class="badge bg-danger">Inactive</span>')
+            ->addColumn('status_badge', function ($row) {
+                $isActive = (int) ($row->status ?? 0) === 1;
+                $checked = $isActive ? 'checked' : '';
+
+                return '<div class="form-check form-switch d-inline-flex align-items-center justify-content-center m-0">'
+                    . '<input class="form-check-input company-status-toggle" type="checkbox" role="switch" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle company status">'
+                    . '</div>';
+            })
             ->addColumn('action', function ($row) {
                 $adminId = optional($row->users->first())->id;
 
@@ -78,6 +85,35 @@ class CompanyController extends Controller
             })
             ->rawColumns(['company_info', 'admin_name', 'users_count', 'status_badge', 'action'])
             ->make(true);
+    }
+
+    public function updateStatus(Request $request): JsonResponse
+    {
+        $validated = $request->validate([
+            'id'     => ['required', 'integer', 'exists:companies,id'],
+            'status' => ['required', 'boolean'],
+        ]);
+
+        try {
+            $company = Company::findOrFail((int) $validated['id']);
+            $isActive = (bool) $validated['status'];
+
+            $company->update([
+                'status' => $isActive ? 1 : 0,
+            ]);
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => $isActive ? 'Company marked as active.' : 'Company marked as inactive.',
+            ]);
+        } catch (\Throwable $e) {
+            Log::error('Company Status Update Error: ' . $e->getMessage());
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to update company status.',
+            ], 500);
+        }
     }
 
     public function exportPdf()

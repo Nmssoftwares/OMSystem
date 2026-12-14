@@ -162,7 +162,10 @@
             exportOptions: {
                columns: [0, 1, 2, 3, 4, 5],
                format: {
-                  body: function(data) {
+                  body: function(data, row, column) {
+                     if (column === 5) {
+                        return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                     }
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                   }
                }
@@ -211,6 +214,32 @@
          OmsTableUI.bindExcel(dataTable);
          OmsTableUI.bindPdf("{{ route('superadmin.companies.export.pdf') }}");
       }
+
+      $(document).on('change', '.company-status-toggle', function() {
+         const toggle = $(this);
+         const id = toggle.data('id');
+         const status = toggle.is(':checked') ? 1 : 0;
+
+         $.ajax({
+            url: "{{ route('superadmin.companies.update-status') }}",
+            type: "POST",
+            data: {
+               id: id,
+               status: status,
+               _token: "{{ csrf_token() }}"
+            },
+            success: function(response) {
+               if (typeof showAlert === 'function') showAlert('success', response.message);
+               dataTable.ajax.reload(null, false);
+            },
+            error: function(xhr) {
+               toggle.prop('checked', !status);
+               if (typeof formValidation !== 'undefined') {
+                  formValidation.requestError(document.getElementById('companiesTable').closest('.card-soft'), xhr, 'Error updating status.');
+               }
+            }
+         });
+      });
 
       $('#password, #confirm_password').on('input', function() {
          $(this).removeClass('is-invalid');
