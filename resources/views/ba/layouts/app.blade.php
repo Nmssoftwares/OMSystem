@@ -19,7 +19,7 @@
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
    <meta http-equiv="Pragma" content="no-cache">
    <meta http-equiv="Expires" content="0">
-   <title>{{ $title ?? 'Dashboard' }} - OMSystem</title>
+   <title>{{ $title ?? 'Dashboard' }} - OmSystem</title>
 
    <!-- Bootstrap 5 CSS CDN -->
    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">

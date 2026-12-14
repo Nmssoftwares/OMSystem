@@ -1,9 +1,9 @@
 <header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: linear-gradient(90deg, #1d3557 0%, #2b4c7e 100%) !important; height: 60px; z-index: 997;">
     <!-- Left: Logo & Sidebar Toggle Button -->
     <div class="d-flex align-items-center gap-3">
-        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN ? route('admin.home') : route('user.dashboard')) }}" class="logo d-flex align-items-center text-decoration-none">
+        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('user.dashboard') }}" class="logo d-flex align-items-center text-decoration-none">
             <i class="bi bi-shield-lock-fill fs-3 text-white me-2"></i>
-            <span class="fs-4 fw-bold text-white tracking-wide">OMSystem</span>
+            <span class="fs-4 fw-bold text-white tracking-wide">OmSystem</span>
         </a>
 
         <!-- Toggle Sidebar Button -->
@@ -12,13 +12,13 @@
         </button>
     </div>
 
-    <!-- Center: Simple Module Title -->
+    <!-- Center: Clean Module Title -->
     <div class="header-page-title d-none d-lg-flex align-items-center gap-2 text-white fw-semibold" style="font-size: 14px; letter-spacing: 0.4px;">
         <i class="bi bi-calendar2-check"></i>
         <span>Attendance</span>
     </div>
 
-    <!-- Right: Navigation -->
+    <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->
     <nav class="header-nav ms-auto">
         <ul class="d-flex align-items-center mb-0 gap-2">
             <!-- Language Switcher Dropdown -->
@@ -39,7 +39,7 @@
                     <li class="py-1">
                         <a href="{{ route('language.change', 'hi') }}" class="dropdown-item d-flex align-items-center px-3 py-2 rounded text-dark">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">HI</span>
-                            <span class="small fw-semibold">Hindi</span>
+                            <span class="small fw-semibold">हिन्दी</span>
                         </a>
                     </li>
                     <li>
@@ -48,7 +48,7 @@
                     <li class="py-1">
                         <a href="{{ route('language.change', 'gu') }}" class="dropdown-item d-flex align-items-center px-3 py-2 rounded text-dark">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">GU</span>
-                            <span class="small fw-semibold">Gujarati</span>
+                            <span class="small fw-semibold">ગુજરાતી</span>
                         </a>
                     </li>
                 </ul>
@@ -56,19 +56,19 @@
 
             <!-- Profile Nav Item -->
             <li class="nav-item dropdown ps-1">
-                <a class="nav-link nav-profile d-flex align-items-center pe-0 gap-2 text-white" href="#" data-bs-toggle="dropdown" style="padding: 4px 8px; border-radius: 30px;">
+                <a class="nav-link nav-profile d-flex align-items-center pe-0 gap-2 text-white" href="#" data-bs-toggle="dropdown" style="padding: 4px 8px; border-radius: 30px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='transparent'">
                     <span id="headerAvatarWrap">
                         @php
-                            $user = auth()->user();
-                            $firstName = $user->first_name ?? $user->name ?? 'User';
-                            $lastName = $user->last_name ?? '';
+                        $user = auth()->user();
+                        $firstName = $user->first_name ?? $user->name ?? 'User';
+                        $lastName = $user->last_name ?? '';
                         @endphp
                         @if(!empty($user->profile_image) && file_exists(public_path($user->profile_image)))
-                            <img src="{{ asset($user->profile_image) }}" alt="Profile" class="rounded-circle header-profile-img shadow-2xs" style="width:36px; height:36px; object-fit:cover; border: 2px solid rgba(255,255,255,0.7);">
+                        <img src="{{ asset($user->profile_image) }}" alt="Profile" class="rounded-circle header-profile-img shadow-2xs" style="width:36px; height:36px; object-fit:cover; border: 2px solid rgba(255,255,255,0.7);">
                         @else
-                            <div class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold shadow-2xs" style="width:36px; height:36px; font-size:13px; border: 2px solid rgba(255,255,255,0.7);">
-                                {{ strtoupper(substr($firstName, 0, 1)) }}{{ !empty($lastName) ? strtoupper(substr($lastName, 0, 1)) : '' }}
-                            </div>
+                        <div class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold shadow-2xs" style="width:36px; height:36px; font-size:13px; border: 2px solid rgba(255,255,255,0.7);">
+                            {{ strtoupper(substr($firstName, 0, 1)) }}{{ !empty($lastName) ? strtoupper(substr($lastName, 0, 1)) : '' }}
+                        </div>
                         @endif
                     </span>
                     <span class="d-none d-md-block dropdown-toggle ps-1 header-user-name fw-semibold text-white" style="font-size: 13.5px;">{{ $firstName }} {{ $lastName }}</span>

@@ -6,12 +6,8 @@
         padding-bottom: 100px;
     }
 
-    .at-slim-label {
-        font-size: 0.7rem;
-        font-weight: 700;
-        color: #64748b;
-        margin-bottom: 2px;
-        display: block;
+    .at-register-page .error:empty {
+        display: none !important;
     }
 
     /* Compact Date Switcher Pill */
@@ -68,6 +64,7 @@
         padding: 4px 9px;
         border-radius: 7px;
         transition: all 0.15s ease;
+        white-space: nowrap;
     }
 
     .at-today-btn:hover:not(:disabled) {
@@ -306,16 +303,17 @@
     }
 
     .at-selected-row {
-        background: #ffffff;
+        background: #f8fafc;
         border: 1px solid #e2e8f0;
         border-left: 4px solid #0d6efd;
         border-radius: 12px;
-        padding: 12px 10px;
+        padding: 14px 12px;
     }
 
     /* Dark Mode Support */
     [data-theme="dark"] .at-reg-row,
-    [data-theme="dark"] .at-selected-row {
+    [data-theme="dark"] .at-selected-row,
+    [data-theme="dark"] .at-specific-card {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
@@ -372,7 +370,7 @@
                     </div>
                 </div>
 
-                <!-- Right: Mode Toggle + Site + Search + All Present -->
+                <!-- Right: Search + All Present + Mode Toggle + Site -->
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
                     <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
                         <div class="view-page-search" id="allWorkersSearchWrap">
@@ -380,10 +378,11 @@
                             <input type="text" class="form-control" id="quickWorkerSearch" placeholder="Find worker..." aria-label="Find workers">
                         </div>
 
-                        <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-2" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-check2-all me-1" aria-hidden="true"></i><span class="d-none d-xl-inline">All Present</span>
+                        <button type="button" class="btn btn-outline-success btn-sm fw-semibold px-3 text-nowrap" id="setAllPresentBtn" title="Set All Present" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                            <i class="bi bi-check2-all me-1" aria-hidden="true"></i><span>All Present</span>
                         </button>
                     </div>
+
                     <div class="btn-group btn-group-sm at-mode-group" role="group" aria-label="Attendance Entry Mode">
                         <input type="radio" class="btn-check" name="entry_mode" id="mode_all_workers" value="all" checked>
                         <label class="btn btn-outline-primary fw-semibold" for="mode_all_workers" style="border-radius: 8px 0 0 8px;">
@@ -406,8 +405,8 @@
             </div>
 
             <!-- Inline Validation Errors (only visible if triggered) -->
-            <small class="text-danger error d-block" id="attendance_date_error"></small>
-            <small class="text-danger error d-block" id="project_id_error"></small>
+            <small class="text-danger error mt-1" id="attendance_date_error"></small>
+            <small class="text-danger error mt-1" id="project_id_error"></small>
         </header>
 
         <!-- ========================================================= -->
@@ -518,55 +517,70 @@
         <!-- MODE 2: PICK SPECIFIC WORKERS                             -->
         <!-- ========================================================= -->
         <div id="selectedWorkersContainer" style="display: none;">
-            <div class="d-flex justify-content-between align-items-center mb-2">
-                <span class="fw-bold text-dark small">Pick Specific Workers / Admins</span>
-                <button type="button" class="btn btn-outline-primary btn-sm fw-semibold px-3" id="addRowBtn" style="border-radius: 8px;">
-                    <i class="bi bi-plus-circle me-1"></i> Add Worker
-                </button>
-            </div>
-
-            <div id="attendanceRowsContainer">
-                <div class="attendance-row at-selected-row row g-2 align-items-end mb-2 position-relative mx-0">
-                    <div class="col-md-4">
-                        <label class="at-slim-label">Worker / Admin <span class="text-danger">*</span></label>
-                        <select name="entries[0][user_id]" class="form-select form-select-sm worker-select selected-mode-input" disabled required>
-                            <option value="">Choose worker or admin...</option>
-                            @foreach($selectableUsers as $u)
-                            @php
-                            $uName = trim($u->first_name . ' ' . $u->last_name);
-                            $roleTag = (int) $u->role === 2 ? ' [Admin]' : '';
-                            $metaTag = $u->employee_code ? ' (' . $u->employee_code . ')' : ($u->phone ? ' (' . $u->phone . ')' : '');
-                            @endphp
-                            <option value="{{ $u->id }}">{{ $uName }}{{ $roleTag }}{{ $metaTag }}</option>
-                            @endforeach
-                        </select>
+            <div class="card-soft p-3 p-md-4 bg-white shadow-sm at-specific-card">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 pb-3 mb-3 border-bottom">
+                    <div>
+                        <h2 class="h6 fw-bold text-dark mb-0">
+                            <i class="bi bi-person-plus text-primary me-1" aria-hidden="true"></i>Pick Specific Workers / Admins
+                        </h2>
+                        <small class="text-muted">Select individual staff members and set their attendance status.</small>
                     </div>
+                    <button type="button" class="btn btn-primary btn-sm fw-semibold px-3 text-nowrap" id="addRowBtn" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
+                        <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Worker
+                    </button>
+                </div>
 
-                    <div class="col-md-3">
-                        <label class="at-slim-label">Status <span class="text-danger">*</span></label>
-                        <select name="entries[0][attendance_code]" class="form-select form-select-sm status-select selected-mode-input" disabled required>
-                            @foreach($statusMeta as $code => $meta)
-                            <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
-                                {{ $meta['label'] }}
-                            </option>
-                            @endforeach
-                        </select>
-                    </div>
+                <div id="attendanceRowsContainer" class="d-flex flex-column gap-3">
+                    <div class="attendance-row at-selected-row row g-3 align-items-center mx-0">
+                        <div class="col-md-4">
+                            <div class="input-floating-wrap">
+                                <select name="entries[0][user_id]" id="specific_worker_0" class="form-select worker-select selected-mode-input" disabled required>
+                                    <option value="">Choose worker or admin...</option>
+                                    @foreach($selectableUsers as $u)
+                                    @php
+                                    $uName = trim($u->first_name . ' ' . $u->last_name);
+                                    $roleTag = (int) $u->role === 2 ? ' [Admin]' : '';
+                                    $metaTag = $u->employee_code ? ' (' . $u->employee_code . ')' : ($u->phone ? ' (' . $u->phone . ')' : '');
+                                    @endphp
+                                    <option value="{{ $u->id }}">{{ $uName }}{{ $roleTag }}{{ $metaTag }}</option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="specific_worker_0">Worker / Admin*</label>
+                            </div>
+                        </div>
 
-                    <div class="col-md-1">
-                        <label class="at-slim-label">Days</label>
-                        <input type="text" class="form-control form-control-sm text-center fw-bold day-units-preview" value="1.0" readonly tabindex="-1">
-                    </div>
+                        <div class="col-md-3">
+                            <div class="input-floating-wrap">
+                                <select name="entries[0][attendance_code]" id="specific_status_0" class="form-select status-select selected-mode-input" disabled required>
+                                    @foreach($statusMeta as $code => $meta)
+                                    <option value="{{ $code }}" data-units="{{ number_format($meta['units'], 1) }}" {{ (int)$code === 1 ? 'selected' : '' }}>
+                                        {{ $meta['label'] }}
+                                    </option>
+                                    @endforeach
+                                </select>
+                                <label class="form-label-joint" for="specific_status_0">Status*</label>
+                            </div>
+                        </div>
 
-                    <div class="col-md-3">
-                        <label class="at-slim-label">Note</label>
-                        <input type="text" class="form-control form-control-sm selected-mode-input" name="entries[0][remarks]" maxlength="255" placeholder="Add note..." disabled>
-                    </div>
+                        <div class="col-md-1">
+                            <div class="input-floating-wrap">
+                                <input type="text" id="specific_days_0" class="form-control text-center fw-bold day-units-preview" value="1.0" placeholder=" " readonly tabindex="-1">
+                                <label class="form-label-joint" for="specific_days_0">Days</label>
+                            </div>
+                        </div>
 
-                    <div class="col-md-1 text-center">
-                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:32px; height:32px; display:none; align-items:center; justify-content:center; margin:auto;">
-                            <i class="bi bi-trash"></i>
-                        </button>
+                        <div class="col-md-4 specific-note-col">
+                            <div class="input-floating-wrap">
+                                <input type="text" id="specific_note_0" class="form-control selected-mode-input" name="entries[0][remarks]" maxlength="255" placeholder=" " disabled>
+                                <label class="form-label-joint" for="specific_note_0">Note</label>
+                            </div>
+                        </div>
+
+                        <div class="col-md-1 text-center specific-remove-col" style="display: none;">
+                            <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;">
+                                <i class="bi bi-trash" aria-hidden="true"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -747,13 +761,17 @@
             $('#selectedWorkersContainer').show();
             $('.all-mode-input').prop('disabled', true);
             $('.selected-mode-input').prop('disabled', false);
+            toggleRemoveButtons();
             syncWorkerDropdowns();
         }
     }
 
     function toggleRemoveButtons() {
-        let rowCount = $('.attendance-row').length;
-        $('.removeRowBtn').css('display', rowCount > 1 ? 'flex' : 'none');
+        const hasMultiple = $('.attendance-row').length > 1;
+        $('.specific-remove-col').toggle(hasMultiple);
+        $('.specific-note-col')
+            .toggleClass('col-md-3', hasMultiple)
+            .toggleClass('col-md-4', !hasMultiple);
     }
 
     $(document).ready(function() {
@@ -891,30 +909,38 @@
         $('#addRowBtn').on('click', function() {
             rowIndex++;
             let newRow = `
-                <div class="attendance-row at-selected-row row g-2 align-items-end mb-2 position-relative mx-0">
+                <div class="attendance-row at-selected-row row g-3 align-items-center mx-0">
                     <div class="col-md-4">
-                        <label class="at-slim-label">Worker / Admin <span class="text-danger">*</span></label>
-                        <select name="entries[${rowIndex}][user_id]" class="form-select form-select-sm worker-select selected-mode-input" required>
-                            ${workerOptions}
-                        </select>
+                        <div class="input-floating-wrap">
+                            <select name="entries[${rowIndex}][user_id]" id="specific_worker_${rowIndex}" class="form-select worker-select selected-mode-input" required>
+                                ${workerOptions}
+                            </select>
+                            <label class="form-label-joint" for="specific_worker_${rowIndex}">Worker / Admin*</label>
+                        </div>
                     </div>
                     <div class="col-md-3">
-                        <label class="at-slim-label">Status <span class="text-danger">*</span></label>
-                        <select name="entries[${rowIndex}][attendance_code]" class="form-select form-select-sm status-select selected-mode-input" required>
-                            ${statusOptions}
-                        </select>
+                        <div class="input-floating-wrap">
+                            <select name="entries[${rowIndex}][attendance_code]" id="specific_status_${rowIndex}" class="form-select status-select selected-mode-input" required>
+                                ${statusOptions}
+                            </select>
+                            <label class="form-label-joint" for="specific_status_${rowIndex}">Status*</label>
+                        </div>
                     </div>
                     <div class="col-md-1">
-                        <label class="at-slim-label">Days</label>
-                        <input type="text" class="form-control form-control-sm text-center fw-bold day-units-preview" value="1.0" readonly tabindex="-1">
+                        <div class="input-floating-wrap">
+                            <input type="text" id="specific_days_${rowIndex}" class="form-control text-center fw-bold day-units-preview" value="1.0" placeholder=" " readonly tabindex="-1">
+                            <label class="form-label-joint" for="specific_days_${rowIndex}">Days</label>
+                        </div>
                     </div>
-                    <div class="col-md-3">
-                        <label class="at-slim-label">Note</label>
-                        <input type="text" class="form-control form-control-sm selected-mode-input" name="entries[${rowIndex}][remarks]" maxlength="255" placeholder="Add note...">
+                    <div class="col-md-3 specific-note-col">
+                        <div class="input-floating-wrap">
+                            <input type="text" id="specific_note_${rowIndex}" class="form-control selected-mode-input" name="entries[${rowIndex}][remarks]" maxlength="255" placeholder=" ">
+                            <label class="form-label-joint" for="specific_note_${rowIndex}">Note</label>
+                        </div>
                     </div>
-                    <div class="col-md-1 text-center">
-                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:32px; height:32px; display:flex; align-items:center; justify-content:center; margin:auto;">
-                            <i class="bi bi-trash"></i>
+                    <div class="col-md-1 text-center specific-remove-col">
+                        <button type="button" class="btn btn-outline-danger btn-sm rounded-circle removeRowBtn" title="Remove" style="width:32px; height:32px; display:inline-flex; align-items:center; justify-content:center;">
+                            <i class="bi bi-trash" aria-hidden="true"></i>
                         </button>
                     </div>
                 </div>`;
