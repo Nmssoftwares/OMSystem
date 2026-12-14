@@ -27,7 +27,7 @@
                 </a>
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="background-color: #ffffff !important; border-radius: 12px; min-width: 160px; padding: 6px; z-index: 999999 !important;">
                     <li class="py-1">
-                        <a href="{{ route('language.change', 'en') }}" class="d-flex align-items-center px-3 py-2 text-decoration-none rounded text-dark">
+                        <a href="{{ route('language.change', 'en') }}" class="d-flex align-items-center px-3 text-decoration-none rounded text-dark">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">EN</span>
                             <span class="small fw-semibold">English</span>
                         </a>
@@ -36,7 +36,7 @@
                         <hr class="dropdown-divider my-1 border-light">
                     </li>
                     <li class="py-1">
-                        <a href="{{ route('language.change', 'hi') }}" class="d-flex align-items-center px-3 py-2 text-decoration-none rounded text-dark">
+                        <a href="{{ route('language.change', 'hi') }}" class="d-flex align-items-center px-3 text-decoration-none rounded text-dark">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">HI</span>
                             <span class="small fw-semibold">Hindi</span>
                         </a>
@@ -45,7 +45,7 @@
                         <hr class="dropdown-divider my-1 border-light">
                     </li>
                     <li class="py-1">
-                        <a href="{{ route('language.change', 'gu') }}" class="d-flex align-items-center px-3 py-2 text-decoration-none rounded text-dark">
+                        <a href="{{ route('language.change', 'gu') }}" class="d-flex align-items-center px-3 text-decoration-none rounded text-dark">
                             <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">GU</span>
                             <span class="small fw-semibold">Gujarati</span>
                         </a>
@@ -74,7 +74,7 @@
                 </a>
 
                 <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="background-color: #ffffff !important; border-radius: 14px; min-width: 210px; padding: 8px; z-index: 999999 !important;">
-                    <li class="dropdown-header text-start px-3 py-2 bg-light rounded-3 mb-1">
+                    <li class="dropdown-header text-start px-3 bg-light rounded-3 mb-1">
                         <h6 class="mb-0 text-dark fw-bold" style="font-size: 14px;">{{ $firstName }} {{ $lastName }}</h6>
                         <span class="text-muted" style="font-size: 12px; word-break: break-all;">{{ $user->email }}</span>
                     </li>
@@ -82,7 +82,7 @@
                         <hr class="dropdown-divider my-1 border-light">
                     </li>
                     <li class="py-1">
-                        <a class="dropdown-item d-flex align-items-center px-3 py-2 rounded text-dark fw-medium" href="{{ route('superadmin.profile') }}" style="font-size: 13.5px;">
+                        <a class="dropdown-item d-flex align-items-center px-3 rounded text-dark fw-medium" href="{{ route('superadmin.profile') }}" style="font-size: 13.5px;">
                             <i class="bi bi-person me-2 text-primary fs-5"></i>
                             <span>My Profile</span>
                         </a>
@@ -91,7 +91,7 @@
                         <hr class="dropdown-divider my-1 border-light">
                     </li>
                     <li class="py-1">
-                        <a class="dropdown-item d-flex align-items-center px-3 py-2 rounded text-danger fw-medium" href="{{ route('logout') }}" style="font-size: 13.5px;">
+                        <a class="dropdown-item d-flex align-items-center px-3 rounded text-danger fw-medium" href="{{ route('logout') }}" style="font-size: 13.5px;">
                             <i class="bi bi-box-arrow-right me-2 fs-5"></i>
                             <span>Sign Out</span>
                         </a>

@@ -414,7 +414,7 @@
         <!-- ========================================================= -->
         <div id="allWorkersContainer">
             @if($workers->isEmpty())
-            <div class="alert alert-warning rounded-3 mb-3 py-2 small">
+            <div class="alert alert-warning rounded-3 mb-3 small">
                 <i class="bi bi-exclamation-triangle me-2"></i>No active workers found in this company.
             </div>
             @else
@@ -620,7 +620,7 @@
                     <button type="button" class="btn btn-outline-light btn-sm px-3 fw-semibold" id="clearBtn" style="border-radius: 10px;">
                         <i class="bi bi-arrow-counterclockwise me-1"></i> Reset
                     </button>
-                    <button type="submit" class="btn btn-light text-primary btn-sm px-4 py-2 fw-bold shadow-sm" id="saveBtn" style="border-radius: 10px;">
+                    <button type="submit" class="btn btn-light text-primary btn-sm px-4 fw-bold shadow-sm" id="saveBtn" style="border-radius: 10px;">
                         <i class="bi bi-check-circle-fill me-1"></i> Save Attendance
                     </button>
                 </div>

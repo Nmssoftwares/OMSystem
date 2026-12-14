@@ -113,8 +113,8 @@
 
                <!-- Form Actions inside card -->
                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                  <button type="button" class="btn btn-danger px-4 py-2" id="closeBtn" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CANCEL</button>
-                  <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE</button>
+                  <button type="button" class="btn btn-danger px-4" id="closeBtn" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CANCEL</button>
+                  <button type="submit" class="btn px-5" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE</button>
                </div>
             </form>
          </div>

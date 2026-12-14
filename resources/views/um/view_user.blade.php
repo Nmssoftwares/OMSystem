@@ -682,7 +682,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                      html += `
                   <div class="col-md-6">
                      <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
-                        <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between border-bottom">
+                        <div class="card-header bg-light px-3 d-flex align-items-center justify-content-between border-bottom">
                            <span class="fw-bold small text-dark mb-0">${groupName}</span>
                            <div class="form-check mb-0">
                               <input class="form-check-input user-group-master-switch" type="checkbox" id="user_grp_${groupSlug}" data-group="${groupSlug}" ${isAllGroupChecked ? 'checked' : ''} title="Toggle Entire Group">

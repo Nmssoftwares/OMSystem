@@ -604,7 +604,7 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
                      </div>
                   </div>
                </div>
-               <div class="modal-footer bg-light py-2">
+               <div class="modal-footer bg-light">
                   <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                   <button type="submit" class="btn btn-info text-dark fw-semibold">Save Return</button>
                </div>
@@ -673,7 +673,7 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
                      </div>
                   </div>
                </div>
-               <div class="modal-footer bg-light py-2">
+               <div class="modal-footer bg-light">
                   <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                   <button type="submit" class="btn btn-primary">Update Purchase</button>
                </div>
@@ -737,7 +737,7 @@ $hasIssuedUnits = (int) $asset->issued_qty > 0;
                      </div>
                   </div>
                </div>
-               <div class="modal-footer bg-light py-2">
+               <div class="modal-footer bg-light">
                   <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                   <button type="submit" class="btn btn-primary">Save Return</button>
                </div>

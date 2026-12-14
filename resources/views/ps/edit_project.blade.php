@@ -171,8 +171,8 @@
                     </div>
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                        <a href="{{ route('ps.projects.index') }}" class="btn btn-danger px-4 py-2" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CANCEL</a>
-                        <button type="submit" class="btn px-5 py-2" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE</button>
+                        <a href="{{ route('ps.projects.index') }}" class="btn btn-danger px-4" style="border-radius: 6px; font-weight: 600; font-size: 13px;">CANCEL</a>
+                        <button type="submit" class="btn px-5" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">UPDATE</button>
                     </div>
                 </form>
             </div>

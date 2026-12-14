@@ -37,7 +37,7 @@
                     <small class="text-muted text-uppercase fw-bold d-block">Eligible Staff</small>
                     <h5 class="fw-bold text-dark mb-0">{{ number_format($totalStaff ?? 0) }}</h5>
                 </div>
-                <span class="badge bg-primary-subtle text-primary fs-6 px-3 py-2">Active</span>
+                <span class="badge bg-primary-subtle text-primary fs-6 px-3">Active</span>
             </div>
         </div>
         <div class="col-md-4">
@@ -46,7 +46,7 @@
                     <small class="text-muted text-uppercase fw-bold d-block">Rates Configured</small>
                     <h5 class="fw-bold text-success mb-0" id="ratedCountText">{{ number_format($ratedCount ?? 0) }}</h5>
                 </div>
-                <span class="badge bg-success-subtle text-success fs-6 px-3 py-2">Ready</span>
+                <span class="badge bg-success-subtle text-success fs-6 px-3">Ready</span>
             </div>
         </div>
         <div class="col-md-4">
@@ -55,7 +55,7 @@
                     <small class="text-muted text-uppercase fw-bold d-block">Zero / Pending Rate</small>
                     <h5 class="fw-bold text-warning mb-0" id="unratedCountText">{{ number_format($unratedCount ?? 0) }}</h5>
                 </div>
-                <span class="badge bg-warning-subtle text-warning fs-6 px-3 py-2">0</span>
+                <span class="badge bg-warning-subtle text-warning fs-6 px-3">0</span>
             </div>
         </div>
     </div>

@@ -156,7 +156,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="am-save-issue-btn">Issue Asset</button>
                 </div>
@@ -229,7 +229,7 @@
                     </div>
                 </div>
 
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-success" id="am-confirm-return-btn">Save Return</button>
                 </div>
@@ -304,7 +304,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-info text-white" id="am-confirm-transfer-btn">Transfer</button>
                 </div>
@@ -334,7 +334,7 @@
                 <p class="text-muted mb-0">Void this assignment and restore its pending units to available stock?</p>
                 <input type="hidden" id="am-void-assignment-id">
             </div>
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="am-confirm-void-assignment-btn">Void Assignment</button>
             </div>

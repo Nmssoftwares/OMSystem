@@ -196,8 +196,8 @@
 
                     <!-- Action Buttons -->
                     <div class="d-flex justify-content-between align-items-center pt-3 border-top">
-                        <button type="button" class="btn btn-danger px-4 py-2" id="clearBtn" style="border-radius:6px; font-weight:600; font-size:13px;">CLEAR</button>
-                        <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #1d3557; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;">SAVE ALL ENTRIES</button>
+                        <button type="button" class="btn btn-danger px-4" id="clearBtn" style="border-radius:6px; font-weight:600; font-size:13px;">CLEAR</button>
+                        <button type="submit" class="btn px-5" id="saveBtn" style="background-color: #1d3557; color: #fff; border: none; border-radius: 8px; font-weight: 600; font-size: 13px;">SAVE ALL ENTRIES</button>
                     </div>
                 </form>
             </div>

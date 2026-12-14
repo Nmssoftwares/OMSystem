@@ -299,7 +299,7 @@
                     <table class="table table-bordered table-hover table-sm align-middle text-center at-monthly-table" id="monthlyCalendarTable">
                         <thead class="table-light sticky-top" style="z-index: 3;">
                             <tr>
-                                <th class="text-start py-2 ps-3 at-sticky-left" style="min-width: 220px;">
+                                <th class="text-start ps-3 at-sticky-left" style="min-width: 220px;">
                                     Worker Name <span class="text-muted fw-normal">({{ $monthLabel }})</span>
                                 </th>
                                 @for($d = 1; $d <= $daysInMonth; $d++)
@@ -327,7 +327,7 @@
                             $grandTotalUnits += $totalUnits;
                             @endphp
                             <tr class="calendar-user-row" data-search="{{ $searchKey }}" data-role="{{ $roleId }}" data-units="{{ $totalUnits }}">
-                                <td class="text-start py-2 ps-3 at-sticky-left">
+                                <td class="text-start ps-3 at-sticky-left">
                                     <div class="fw-bold text-dark text-truncate" style="max-width: 205px;">
                                         {{ $fullName ?: 'N/A' }}
                                         @if($user->employee_code)
@@ -386,9 +386,9 @@
                         @if($users->count() > 0)
                         <tfoot class="table-light fw-bold">
                             <tr>
-                                <td class="text-start py-2 ps-3 at-sticky-left">Grand Total Days</td>
-                                <td colspan="{{ $daysInMonth }}" class="text-end text-muted py-2 pe-3">{{ $monthLabel }}</td>
-                                <td class="text-success py-2 at-sticky-right fs-6" id="calendarGrandTotal">{{ number_format($grandTotalUnits, 1) }}</td>
+                                <td class="text-start ps-3 at-sticky-left">Grand Total Days</td>
+                                <td colspan="{{ $daysInMonth }}" class="text-end text-muted pe-3">{{ $monthLabel }}</td>
+                                <td class="text-success at-sticky-right fs-6" id="calendarGrandTotal">{{ number_format($grandTotalUnits, 1) }}</td>
                             </tr>
                         </tfoot>
                         @endif

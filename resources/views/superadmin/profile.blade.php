@@ -430,7 +430,7 @@
                      </div>
 
                      <div class="col-12 text-end mt-4">
-                        <button type="submit" class="btn px-5 py-2" id="saveProfile" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+                        <button type="submit" class="btn px-5" id="saveProfile" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
                            UPDATE
                         </button>
                      </div>
@@ -480,7 +480,7 @@
                      </div>
 
                      <div class="col-12 text-end mt-4">
-                        <button type="submit" class="btn px-5 py-2" id="savePassword" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
+                        <button type="submit" class="btn px-5" id="savePassword" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">
                            UPDATE
                         </button>
                      </div>

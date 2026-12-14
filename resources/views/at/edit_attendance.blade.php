@@ -170,7 +170,7 @@ $workerName = trim(($attendance->user->first_name ?? '') . ' ' . ($attendance->u
                             };
                             @endphp
                             <div class="col">
-                                <button type="button" class="btn at-status-btn w-100 h-100 px-3 py-2 text-start {{ $currentCode === (int) $code ? 'active' : '' }}"
+                                <button type="button" class="btn at-status-btn w-100 h-100 px-3 text-start {{ $currentCode === (int) $code ? 'active' : '' }}"
                                     data-code="{{ $code }}" aria-pressed="{{ $currentCode === (int) $code ? 'true' : 'false' }}">
                                     <span class="d-flex align-items-center justify-content-between gap-2">
                                         <span class="fw-semibold">{{ $statusLabel }}</span>
@@ -196,10 +196,10 @@ $workerName = trim(($attendance->user->first_name ?? '') . ' ' . ($attendance->u
                     </div>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
-                        <a href="{{ route('at.attendance.index', ['date' => $recordDate]) }}" class="btn btn-danger px-4 py-2 text-uppercase text-nowrap" style="border-radius: 6px; font-weight: 600; font-size: 13px;">
+                        <a href="{{ route('at.attendance.index', ['date' => $recordDate]) }}" class="btn btn-danger px-4 text-uppercase text-nowrap" style="border-radius: 6px; font-weight: 600; font-size: 13px;">
                             Cancel
                         </a>
-                        <button type="submit" class="btn at-edit-save px-5 py-2 text-uppercase text-nowrap" style="border-radius: 6px; font-weight: 600; font-size: 13px;" id="updateBtn">
+                        <button type="submit" class="btn at-edit-save px-5 text-uppercase text-nowrap" style="border-radius: 6px; font-weight: 600; font-size: 13px;" id="updateBtn">
                             Update
                         </button>
                     </div>

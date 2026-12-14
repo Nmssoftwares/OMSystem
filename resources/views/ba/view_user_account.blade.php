@@ -32,10 +32,13 @@
                             </button>
                         </div>
                     </div>
-                    <button type="button" title="Add Bank Details" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addBankModal"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Details</button>
+                    <button type="button" title="Add Bank Details" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addBankModal">
+                        <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Details
+                    </button>
                 </div>
             </header>
-            <div class="card-soft datatable-card shadow-sm position-relative">
+
+            <div class="card-soft datatable-card shadow-sm position-relative" data-table-toolbar="custom">
                 <div class="table-responsive">
                     <table class="table table-hover align-middle w-100" id="userBanksTable">
                         <thead>
@@ -59,14 +62,22 @@
 <!-- ADD MODAL -->
 <div class="modal fade" id="addBankModal" tabindex="-1" aria-labelledby="addBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="addBankForm" novalidate enctype="multipart/form-data">
                 @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title" id="addBankModalTitle"><i class="bi bi-bank me-1 text-primary"></i> Add User Bank & UPI Details</h5>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-bank fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="addBankModalTitle">Add User Bank &amp; UPI Details</h5>
+                            <small class="text-muted">Store bank account, UPI details, and payment proof for a user.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -80,76 +91,76 @@
                                     <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
                                     @endforeach
                                 </select>
-                                <label class="form-label-joint">Select User*</label>
+                                <label class="form-label-joint" for="add_user_id">Select User*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_user_id_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="submission_type" id="add_submission_type" class="form-select submission-type-select" required>
-                                    <option value="3" selected>Both (Bank & UPI)</option>
+                                    <option value="3" selected>Both (Bank &amp; UPI)</option>
                                     <option value="1">Bank Details Only</option>
                                     <option value="2">UPI Details Only</option>
                                 </select>
-                                <label class="form-label-joint">Submission Type*</label>
+                                <label class="form-label-joint" for="add_submission_type">Submission Type*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_submission_type_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="account_holder_name" id="add_account_holder_name" placeholder=" ">
-                                <label class="form-label-joint">Account Holder Name <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="add_account_holder_name">Account Holder Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_account_holder_name_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="bank_name" id="add_bank_name" placeholder=" ">
-                                <label class="form-label-joint">Bank Name <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="add_bank_name">Bank Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_bank_name_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="account_number" id="add_account_number" placeholder=" ">
-                                <label class="form-label-joint">Account Number <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="add_account_number">Account Number <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_account_number_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="ifsc_code" id="add_ifsc_code" placeholder=" " maxlength="11">
-                                <label class="form-label-joint">IFSC Code <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="add_ifsc_code">IFSC Code <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_ifsc_code_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="branch_name" id="add_branch_name" placeholder=" ">
-                                <label class="form-label-joint">Branch Name</label>
+                                <label class="form-label-joint" for="add_branch_name">Branch Name</label>
                             </div>
                         </div>
                         <div class="col-md-6 upi-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="upi_number" id="add_upi_number" placeholder=" ">
-                                <label class="form-label-joint">UPI Number (Mobile)</label>
+                                <label class="form-label-joint" for="add_upi_number">UPI Number (Mobile)</label>
                             </div>
                         </div>
                         <div class="col-md-12 upi-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control upi-req" name="upi_id" id="add_upi_id" placeholder=" ">
-                                <label class="form-label-joint">UPI ID (VPA) <span class="upi-star">*</span></label>
+                                <label class="form-label-joint" for="add_upi_id">UPI ID (VPA) <span class="upi-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_upi_id_error"></small>
                         </div>
                         <div class="col-md-12">
-                            <label class="form-label text-muted small mb-1">Passbook / Cancelled Cheque (Image or PDF)</label>
+                            <label class="form-label text-muted small mb-1" for="add_bank_proof">Passbook / Cancelled Cheque (Image or PDF)</label>
                             <input type="file" class="form-control" name="bank_proof" id="add_bank_proof" accept=".jpg,.jpeg,.png,.pdf">
                             <small class="text-danger error mt-1 d-block" id="add_bank_proof_error"></small>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="saveBankBtn">Save Details</button>
                 </div>
@@ -161,16 +172,24 @@
 <!-- EDIT MODAL -->
 <div class="modal fade" id="editBankModal" tabindex="-1" aria-labelledby="editBankModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
+        <div class="modal-content border-0 shadow">
             <form id="editBankForm" novalidate enctype="multipart/form-data">
                 @csrf
                 @method('PUT')
                 <input type="hidden" id="edit_bank_id">
-                <div class="modal-header">
-                    <h5 class="modal-title" id="editBankModalTitle"><i class="bi bi-pencil-square me-1 text-primary"></i> Edit Bank & UPI Details</h5>
+                <div class="modal-header bg-light border-bottom py-3">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                            <i class="bi bi-pencil-square fs-5" aria-hidden="true"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="editBankModalTitle">Edit Bank &amp; UPI Details</h5>
+                            <small class="text-muted">Update user bank account, UPI details, or proof document.</small>
+                        </div>
+                    </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <div class="modal-body">
+                <div class="modal-body p-3 p-md-4">
                     <div class="row g-3">
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
@@ -184,76 +203,76 @@
                                     <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
                                     @endforeach
                                 </select>
-                                <label class="form-label-joint">Select User*</label>
+                                <label class="form-label-joint" for="edit_user_id">Select User*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_user_id_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="submission_type" id="edit_submission_type" class="form-select submission-type-select" required>
-                                    <option value="3">Both (Bank & UPI)</option>
+                                    <option value="3">Both (Bank &amp; UPI)</option>
                                     <option value="1">Bank Details Only</option>
                                     <option value="2">UPI Details Only</option>
                                 </select>
-                                <label class="form-label-joint">Submission Type*</label>
+                                <label class="form-label-joint" for="edit_submission_type">Submission Type*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_submission_type_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="account_holder_name" id="edit_account_holder_name" placeholder=" ">
-                                <label class="form-label-joint">Account Holder Name <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="edit_account_holder_name">Account Holder Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_account_holder_name_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="bank_name" id="edit_bank_name" placeholder=" ">
-                                <label class="form-label-joint">Bank Name <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="edit_bank_name">Bank Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_bank_name_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="account_number" id="edit_account_number" placeholder=" ">
-                                <label class="form-label-joint">Account Number <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="edit_account_number">Account Number <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_account_number_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control bank-req" name="ifsc_code" id="edit_ifsc_code" placeholder=" " maxlength="11">
-                                <label class="form-label-joint">IFSC Code <span class="bank-star">*</span></label>
+                                <label class="form-label-joint" for="edit_ifsc_code">IFSC Code <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_ifsc_code_error"></small>
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="branch_name" id="edit_branch_name" placeholder=" ">
-                                <label class="form-label-joint">Branch Name</label>
+                                <label class="form-label-joint" for="edit_branch_name">Branch Name</label>
                             </div>
                         </div>
                         <div class="col-md-6 upi-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" name="upi_number" id="edit_upi_number" placeholder=" ">
-                                <label class="form-label-joint">UPI Number</label>
+                                <label class="form-label-joint" for="edit_upi_number">UPI Number</label>
                             </div>
                         </div>
                         <div class="col-md-12 upi-field-wrap">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control upi-req" name="upi_id" id="edit_upi_id" placeholder=" ">
-                                <label class="form-label-joint">UPI ID (VPA) <span class="upi-star">*</span></label>
+                                <label class="form-label-joint" for="edit_upi_id">UPI ID (VPA) <span class="upi-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_upi_id_error"></small>
                         </div>
                         <div class="col-md-12">
-                            <label class="form-label text-muted small mb-1">Update Passbook / Cancelled Cheque (Optional)</label>
+                            <label class="form-label text-muted small mb-1" for="edit_bank_proof">Update Passbook / Cancelled Cheque (Optional)</label>
                             <input type="file" class="form-control" name="bank_proof" id="edit_bank_proof" accept=".jpg,.jpeg,.png,.pdf">
                             <small class="text-danger error mt-1 d-block" id="edit_bank_proof_error"></small>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="updateBankBtn">Update Details</button>
                 </div>
@@ -264,17 +283,25 @@
 
 <!-- DELETE MODAL -->
 <div class="modal fade" id="deleteBankModal" tabindex="-1" aria-labelledby="deleteBankModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="deleteBankModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-light border-bottom py-3">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                        <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold mb-0" id="deleteBankModalTitle">Delete Bank Record?</h5>
+                        <small class="text-muted">This action cannot be undone.</small>
+                    </div>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body">
+            <div class="modal-body p-3 p-md-4">
                 <p class="text-muted mb-0">This bank record will be deleted permanently.</p>
                 <input type="hidden" id="delete_bank_id">
             </div>
-            <div class="modal-footer">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteBankBtn">Yes, Delete</button>
             </div>

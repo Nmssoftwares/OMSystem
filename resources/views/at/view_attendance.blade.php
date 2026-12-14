@@ -245,7 +245,7 @@
                 <p class="text-muted mb-0">This attendance entry will be deleted permanently.</p>
                 <input type="hidden" id="delete_attendance_id">
             </div>
-            <div class="modal-footer bg-light py-2">
+            <div class="modal-footer bg-light">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteAttendanceBtn">Yes, Delete</button>
             </div>

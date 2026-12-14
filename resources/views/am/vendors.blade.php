@@ -215,22 +215,22 @@
             <!-- Internal Switch Tabs (No Second Modal) -->
             <ul class="nav nav-pills nav-fill bg-light p-1 rounded-3 border mb-4 gap-1" id="am-ledger-inner-tabs" role="tablist">
                <li class="nav-item" role="presentation">
-                  <button class="nav-link active fw-semibold py-2" id="am-tab-overview-btn" data-bs-toggle="pill" data-bs-target="#am-pane-overview" type="button" role="tab">
+                  <button class="nav-link active fw-semibold" id="am-tab-overview-btn" data-bs-toggle="pill" data-bs-target="#am-pane-overview" type="button" role="tab">
                      <i class="bi bi-pie-chart me-1" aria-hidden="true"></i>Overview
                   </button>
                </li>
                <li class="nav-item" role="presentation">
-                  <button class="nav-link fw-semibold py-2" id="am-tab-bills-btn" data-bs-toggle="pill" data-bs-target="#am-pane-bills" type="button" role="tab">
+                  <button class="nav-link fw-semibold" id="am-tab-bills-btn" data-bs-toggle="pill" data-bs-target="#am-pane-bills" type="button" role="tab">
                      <i class="bi bi-file-earmark-text me-1" aria-hidden="true"></i>Bills (<span id="am-bills-count-badge">0</span>)
                   </button>
                </li>
                <li class="nav-item" role="presentation">
-                  <button class="nav-link fw-semibold py-2" id="am-tab-payments-btn" data-bs-toggle="pill" data-bs-target="#am-pane-payments" type="button" role="tab">
+                  <button class="nav-link fw-semibold" id="am-tab-payments-btn" data-bs-toggle="pill" data-bs-target="#am-pane-payments" type="button" role="tab">
                      <i class="bi bi-clock-history me-1" aria-hidden="true"></i>Payments (<span id="am-payments-count-badge">0</span>)
                   </button>
                </li>
                <li class="nav-item" role="presentation">
-                  <button class="nav-link fw-semibold py-2" id="am-tab-add-payment-btn" data-bs-toggle="pill" data-bs-target="#am-pane-add-payment" type="button" role="tab">
+                  <button class="nav-link fw-semibold" id="am-tab-add-payment-btn" data-bs-toggle="pill" data-bs-target="#am-pane-add-payment" type="button" role="tab">
                      <i class="bi bi-cash-coin me-1" aria-hidden="true"></i>Record Payment
                   </button>
                </li>

@@ -105,8 +105,8 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                     </div>
 
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-4 pt-3 border-top">
-                        <a href="{{ $isAdminRole ? route('um.admins.index') : route('um.users.index') }}" id="cancelBtn" class="btn btn-danger px-4 py-2 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
-                        <button type="submit" class="btn px-5 py-2 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">Update</button>
+                        <a href="{{ $isAdminRole ? route('um.admins.index') : route('um.users.index') }}" id="cancelBtn" class="btn btn-danger px-4 text-uppercase" style="border-radius: 6px; font-weight: 600; font-size: 13px;">Cancel</a>
+                        <button type="submit" class="btn px-5 text-uppercase" id="updateBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">Update</button>
                     </div>
                 </form>
             </div>

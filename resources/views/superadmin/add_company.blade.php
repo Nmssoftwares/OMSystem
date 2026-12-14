@@ -141,7 +141,7 @@
                   @foreach($groupedModules as $groupName => $modulesList)
                   <div class="col-md-4">
                      <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
-                        <div class="card-header bg-light py-2 px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
+                        <div class="card-header bg-light px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
                            <span>{{ $loop->iteration }}. {{ $groupName }}</span>
                            <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
                         </div>
@@ -164,8 +164,8 @@
 
                <!-- Form Actions (Clear & Save) inside card -->
                <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
-                  <button type="button" class="btn btn-danger px-4 py-2" id="closeBtn" style="border-radius:6px; font-weight:600; font-size:13px;">CLEAR</button>
-                  <button type="submit" class="btn px-5 py-2" id="saveBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">SAVE</button>
+                  <button type="button" class="btn btn-danger px-4" id="closeBtn" style="border-radius:6px; font-weight:600; font-size:13px;">CLEAR</button>
+                  <button type="submit" class="btn px-5" id="saveBtn" style="background-color: #334e68; color: #fff; border: none; border-radius: 6px; font-weight: 600; font-size: 13px;">SAVE</button>
                </div>
             </form>
          </div>

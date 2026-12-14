@@ -21,12 +21,12 @@
             <i class="bi bi-chevron-down small"></i>
          </button>
          <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="border-radius:12px; min-width:190px; padding:8px;">
-            <li class="dropdown-header text-start px-3 py-2 bg-light rounded-3 mb-1">
+            <li class="dropdown-header text-start px-3 bg-light rounded-3 mb-1">
                <span class="fw-bold text-dark">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</span>
                <small class="d-block text-muted text-break">{{ auth()->user()->email }}</small>
             </li>
             <li><hr class="dropdown-divider my-1"></li>
-            <li><a class="dropdown-item d-flex align-items-center px-3 py-2 rounded text-danger fw-medium" href="{{ route('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
+            <li><a class="dropdown-item d-flex align-items-center px-3 rounded text-danger fw-medium" href="{{ route('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
          </ul>
       </div>
    </nav>
