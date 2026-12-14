@@ -13,6 +13,12 @@
             </a>
         </li>
         <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ba.banks.*') ? '' : 'collapsed' }}" href="{{ route('ba.banks.index') }}">
+                <i class="bi bi-bank2"></i>
+                <span>Bank List</span>
+            </a>
+        </li>
+        <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('ba.user-accounts.*') ? '' : 'collapsed' }}" href="{{ route('ba.user-accounts.index') }}">
                 <i class="bi bi-wallet2"></i>
                 <span>User Bank & UPI</span>
