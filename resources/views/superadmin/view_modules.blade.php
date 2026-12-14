@@ -1,6 +1,27 @@
 @extends('superadmin.layouts.app')
 
 @section('content')
+<style>
+   /* Active Filter Button State (Matches Attendance Monthly Sheet Filter Badge) */
+   .card-edge-filter-btn.has-active-filter {
+      position: relative;
+      background-color: #1d4e89 !important;
+      border-color: #1d4e89 !important;
+      color: #ffffff !important;
+   }
+
+   .card-edge-filter-btn.has-active-filter::after {
+      content: "";
+      position: absolute;
+      top: 5px;
+      right: 5px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: #f59e0b;
+   }
+</style>
+
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
@@ -25,18 +46,20 @@
                   </div>
                   <div class="card-edge-filter-wrap">
                      <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
-                        <i class="bi bi-funnel-fill fs-5"></i>
+                        <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
                      </button>
                      <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Functional Suite:</label>
-                        <select class="form-select" id="groupFilter">
-                           <option value="">All Groups</option>
-                           @if(isset($groups) && count($groups) > 0)
-                           @foreach($groups as $grp)
-                           <option value="{{ $grp }}">{{ $grp }}</option>
-                           @endforeach
-                           @endif
-                        </select>
+                        <div class="input-floating-wrap mb-0">
+                           <select class="form-select" id="groupFilter" aria-label="Filter by Functional Suite">
+                              <option value="">All Groups</option>
+                              @if(isset($groups) && count($groups) > 0)
+                              @foreach($groups as $grp)
+                              <option value="{{ $grp }}">{{ $grp }}</option>
+                              @endforeach
+                              @endif
+                           </select>
+                           <label class="form-label-joint" for="groupFilter">Functional Suite</label>
+                        </div>
                      </div>
                   </div>
                </div>
@@ -66,6 +89,15 @@
 @section('scripts')
 <script>
    let dataTable;
+
+   function syncFilterIndicator() {
+      const val = String($('#groupFilter').val() || '').trim();
+      const hasActiveFilter = val !== '';
+      const btn = $('#customFilterToggleBtn');
+
+      btn.toggleClass('has-active-filter is-filtered', hasActiveFilter);
+      btn.attr('title', hasActiveFilter ? 'Filter Active: ' + val : 'Filter Modules');
+   }
 
    $(document).ready(function() {
       dataTable = $('#modulesTable').DataTable({
@@ -122,6 +154,12 @@
          ]
       });
 
+      syncFilterIndicator();
+
+      $('#customFilterMenu').on('click', function(e) {
+         e.stopPropagation();
+      });
+
       if (window.OmsTableUI) {
          OmsTableUI.bindSearch(dataTable);
          OmsTableUI.bindExcel(dataTable);
@@ -130,9 +168,19 @@
          });
          OmsTableUI.bindEdgeFilter({
             changeSelectors: '#groupFilter',
-            onChange: () => dataTable.ajax.reload()
+            onChange: () => {
+               syncFilterIndicator();
+               dataTable.ajax.reload();
+            }
          });
       }
+
+      $('#groupFilter').on('change', function() {
+         syncFilterIndicator();
+         if (!window.OmsTableUI) {
+            dataTable.ajax.reload();
+         }
+      });
 
       $(document).on('change', '.status-toggle', function() {
          const toggle = $(this);

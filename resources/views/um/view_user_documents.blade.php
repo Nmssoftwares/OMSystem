@@ -139,7 +139,7 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div class="d-flex align-items-center gap-2">
                         <h1 class="view-page-title mb-0">
-                            <i class="bi bi-file-earmark-text text-primary me-1"></i>User Documents
+                            <i class="bi bi-file-earmark-text text-primary me-1" aria-hidden="true"></i>User Documents
                         </h1>
                     </div>
 
@@ -152,18 +152,18 @@
 
                             <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
                                 <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">Excel</span>
                                 </button>
                                 <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">PDF</span>
                                 </button>
                             </div>
                         </div>
 
-                        <button type="button" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addDocModal">
-                            <i class="bi bi-plus-circle-fill me-1"></i>Upload Document
+                        <button type="button" class="btn view-page-action" id="openAddDocModalBtn" data-bs-toggle="modal" data-bs-target="#addDocModal">
+                            <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Upload Document
                         </button>
                     </div>
                 </div>
@@ -252,7 +252,7 @@
 
                         <div class="col-md-6">
                             <div class="um-doc-upload-field">
-                                <label for="add_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Front Image / PDF <span class="text-muted fw-normal">(Max 2MB)</span></label>
+                                <label for="add_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Front Image / PDF <span class="text-muted fw-normal">(Max 2MB)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_front_path" id="add_document_front_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
                             <small class="text-danger error d-block mt-1" id="add_document_front_path_error"></small>
@@ -260,7 +260,7 @@
 
                         <div class="col-md-6">
                             <div class="um-doc-upload-field">
-                                <label for="add_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Back Image / PDF <span class="text-muted fw-normal">(Optional, Max 2MB)</span></label>
+                                <label for="add_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Back Image / PDF <span class="text-muted fw-normal">(Optional, Max 2MB)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_back_path" id="add_document_back_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
                             <small class="text-danger error d-block mt-1" id="add_document_back_path_error"></small>
@@ -269,7 +269,7 @@
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="saveDocBtn" style="background-color: #1d3557; color: #fff;">Upload Document</button>
+                    <button type="submit" class="btn" id="saveDocBtn" style="background-color: #334e68; color: #fff; border: none;">Upload Document</button>
                 </div>
             </form>
         </div>
@@ -339,7 +339,7 @@
 
                         <div class="col-md-6">
                             <div class="um-doc-upload-field">
-                                <label for="edit_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Update Front Proof <span class="text-muted fw-normal">(Optional)</span></label>
+                                <label for="edit_document_front_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Update Front Proof <span class="text-muted fw-normal">(Optional)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_front_path" id="edit_document_front_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
                             <small class="text-danger error d-block mt-1" id="edit_document_front_path_error"></small>
@@ -347,7 +347,7 @@
 
                         <div class="col-md-6">
                             <div class="um-doc-upload-field">
-                                <label for="edit_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1"></i>Update Back Proof <span class="text-muted fw-normal">(Optional)</span></label>
+                                <label for="edit_document_back_path" class="um-field-label"><i class="bi bi-file-earmark-arrow-up me-1" aria-hidden="true"></i>Update Back Proof <span class="text-muted fw-normal">(Optional)</span></label>
                                 <input type="file" class="form-control form-control-sm" name="document_back_path" id="edit_document_back_path" accept=".jpg,.jpeg,.png,.pdf">
                             </div>
                             <small class="text-danger error d-block mt-1" id="edit_document_back_path_error"></small>
@@ -356,7 +356,7 @@
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="updateDocBtn" style="background-color: #1d3557; color: #fff;">Update Document</button>
+                    <button type="submit" class="btn" id="updateDocBtn" style="background-color: #334e68; color: #fff; border: none;">Update Document</button>
                 </div>
             </form>
         </div>
@@ -409,9 +409,12 @@
                 text: 'Excel',
                 className: 'buttons-excel dt-button',
                 exportOptions: {
-                    columns: [0, 1, 2],
+                    columns: [0, 1, 2, 5],
                     format: {
-                        body: function(data) {
+                        body: function(data, row, column) {
+                            if (column === 5) {
+                                return /checked/i.test(data || '') ? 'Verified' : 'Pending';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -489,6 +492,12 @@
             }
         });
 
+        $('#openAddDocModalBtn').on('click', function() {
+            $('#addDocForm')[0].reset();
+            $('#addDocForm .error').html('');
+            $('#addDocForm .form-control, #addDocForm .form-select').removeClass('is-invalid');
+        });
+
         // Add Form Submit with File Upload
         $('#addDocForm').on('submit', function(e) {
             e.preventDefault();
@@ -525,6 +534,8 @@
 
         // Open Edit Modal
         $(document).on('click', '.editDocBtn', function() {
+            $('#editDocForm .error').html('');
+            $('#editDocForm .form-control, #editDocForm .form-select').removeClass('is-invalid');
             $('#edit_doc_id').val($(this).data('id'));
             $('#edit_user_id').val($(this).data('user_id'));
             $('#edit_document_type').val($(this).data('doctype'));

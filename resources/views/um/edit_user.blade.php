@@ -62,14 +62,14 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                             </div>
                             <small class="text-danger error mt-1 d-block" id="email_error"></small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <input type="text" class="form-control" id="phone" name="phone" maxlength="12" placeholder=" " value="{{ old('phone', $user->contact_no ?? $user->phone) }}" required>
                                 <label for="phone" class="form-label-joint">Contact Number*</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="phone_error"></small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="gender" id="gender" class="form-select">
                                     <option value="">Select Gender</option>
@@ -81,7 +81,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                             </div>
                             <small class="text-danger error mt-1 d-block" id="gender_error"></small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <select name="role" id="role" class="form-select" required>
                                     <option value="3" {{ $initialRole === 3 ? 'selected' : '' }}>User</option>
@@ -91,7 +91,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                             </div>
                             <small class="text-danger error mt-1 d-block" id="role_error"></small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-md-6">
                             <div class="input-floating-wrap">
                                 <input type="password" class="form-control edit-password-input" id="password" name="password" placeholder=" " aria-describedby="editPasswordHint">
                                 <label for="password" class="form-label-joint">New Password</label>
@@ -121,6 +121,15 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
         const adminsIndexUrl = "{{ route('um.admins.index') }}";
         const usersIndexUrl = "{{ route('um.users.index') }}";
 
+        function formatPhone(val) {
+            val = String(val || '').replace(/\D/g, '').substring(0, 10);
+            let formatted = '';
+            if (val.length > 0) formatted += val.substring(0, 3);
+            if (val.length >= 4) formatted += '-' + val.substring(3, 6);
+            if (val.length >= 7) formatted += '-' + val.substring(6, 10);
+            return formatted;
+        }
+
         function syncRoleUI() {
             const isAdmin = parseInt($('#role').val(), 10) === 2;
             const targetUrl = isAdmin ? adminsIndexUrl : usersIndexUrl;
@@ -132,6 +141,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
             $('#cancelBtn').attr('href', targetUrl);
         }
 
+        $('#phone').val(formatPhone($('#phone').val()));
         $('#role').on('change', syncRoleUI);
 
         // Password Show/Hide Toggle
@@ -144,12 +154,7 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
 
         // Phone formatter
         $('#phone').on('input', function() {
-            let val = $(this).val().replace(/\D/g, '').substring(0, 10);
-            let formatted = '';
-            if (val.length > 0) formatted += val.substring(0, 3);
-            if (val.length >= 4) formatted += '-' + val.substring(3, 6);
-            if (val.length >= 7) formatted += '-' + val.substring(6, 10);
-            $(this).val(formatted);
+            $(this).val(formatPhone($(this).val()));
         });
 
         // Clear error on input change
@@ -191,6 +196,12 @@ $pageIcon = $isAdminRole ? 'bi-person-badge' : 'bi-people';
                 $('#phone').addClass('is-invalid');
                 isValid = false;
             }
+            if ($('#password').val() && $('#password').val().length < 6) {
+                $('#password_error').text('Password must be at least 6 characters.');
+                $('#password').addClass('is-invalid');
+                isValid = false;
+            }
+
             if (!isValid) {
                 $('html, body').animate({
                     scrollTop: $('.is-invalid').first().offset().top - 100

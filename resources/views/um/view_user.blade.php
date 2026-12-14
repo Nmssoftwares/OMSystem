@@ -189,7 +189,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                <div class="d-flex align-items-center gap-2">
                   <h1 class="view-page-title mb-0">
-                     <i class="bi {{ $pageIcon }} text-primary me-1"></i>{{ $pageLabel }}
+                     <i class="bi {{ $pageIcon }} text-primary me-1" aria-hidden="true"></i>{{ $pageLabel }}
                   </h1>
                </div>
 
@@ -202,11 +202,11 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 
                      <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export">
                         <button type="button" class="btn" id="customExcelBtn" title="Download Excel">
-                           <i class="bi bi-file-earmark-excel text-success"></i>
+                           <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
                            <span class="d-none d-sm-inline">Excel</span>
                         </button>
                         <button type="button" class="btn" id="customPdfBtn" title="Download PDF">
-                           <i class="bi bi-file-earmark-pdf text-danger"></i>
+                           <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
                            <span class="d-none d-sm-inline">PDF</span>
                         </button>
                      </div>
@@ -277,7 +277,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             </div>
             <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn btn-success" id="savePasswordBtn">Update</button>
+               <button type="submit" class="btn" id="savePasswordBtn" style="background-color: #334e68; color: #fff; border: none;">Update Password</button>
             </div>
          </form>
       </div>
@@ -312,7 +312,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             </div>
             <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn btn-warning text-dark fw-semibold" id="saveWageBtn">Update Wage</button>
+               <button type="submit" class="btn" id="saveWageBtn" style="background-color: #334e68; color: #fff; border: none;">Update Wage</button>
             </div>
          </form>
       </div>
@@ -393,13 +393,12 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             </div>
             <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn" id="saveModulesBtn" style="background-color: #1d3557; color: #fff;">Save Modules</button>
+               <button type="submit" class="btn" id="saveModulesBtn" style="background-color: #334e68; color: #fff; border: none;">Save Modules</button>
             </div>
          </form>
       </div>
    </div>
 </div>
-
 @endsection
 
 @section('scripts')
@@ -407,9 +406,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
    let dataTable;
 
    $(document).ready(function() {
-      const createUrl = "{{ route('um.users.create', ['role' => $role ?? 3]) }}";
-      const addLabel = "{{ $addLabel }}";
-
       dataTable = $('#usersTable').DataTable({
          processing: true,
          serverSide: true,
@@ -425,9 +421,12 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             text: 'Excel',
             className: 'buttons-excel dt-button',
             exportOptions: {
-               columns: [0, 1, 2, 3],
+               columns: [0, 1, 2, 3, 4],
                format: {
-                  body: function(data) {
+                  body: function(data, row, column) {
+                     if (column === 4) {
+                        return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                     }
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                   }
                }
@@ -544,12 +543,12 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             type: 'POST',
             data: $(this).serialize(),
             success: function(response) {
-               btn.prop('disabled', false).text('Update');
+               btn.prop('disabled', false).text('Update Password');
                $('#changePasswordModal').modal('hide');
                if (typeof showAlert === 'function') showAlert('success', response.message);
             },
             error: function(xhr) {
-               btn.prop('disabled', false).text('Update');
+               btn.prop('disabled', false).text('Update Password');
                formValidation.requestError(form, xhr, 'Failed to update password.');
             }
          });
@@ -666,34 +665,34 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         if (isChecked) checkedGroupItems++;
 
                         groupModulesHtml += `
-                     <div class="p-2 border rounded d-flex align-items-center justify-content-between bg-white mb-1 um-mod-item ${isChecked ? 'checked' : ''}">
-                        <label class="form-check-label small fw-medium text-dark mb-0 text-truncate me-2" for="modCheck${mod.id}" style="cursor: pointer;">
-                           <i class="${mod.icon || 'bi bi-app'} text-primary me-1"></i> ${mod.name}
-                        </label>
-                        <div class="form-check mb-0">
-                           <input class="form-check-input module-checkbox user-group-item-${groupSlug}" type="checkbox" id="modCheck${mod.id}" value="${mod.id}" name="modules[]" data-group="${groupSlug}" ${isChecked ? 'checked' : ''}>
-                        </div>
-                     </div>
-                  `;
+                           <div class="p-2 border rounded d-flex align-items-center justify-content-between bg-white mb-1 um-mod-item ${isChecked ? 'checked' : ''}">
+                              <label class="form-check-label small fw-medium text-dark mb-0 text-truncate me-2" for="modCheck${mod.id}" style="cursor: pointer;">
+                                 <i class="${mod.icon || 'bi bi-app'} text-primary me-1"></i> ${mod.name}
+                              </label>
+                              <div class="form-check mb-0">
+                                 <input class="form-check-input module-checkbox user-group-item-${groupSlug}" type="checkbox" id="modCheck${mod.id}" value="${mod.id}" name="modules[]" data-group="${groupSlug}" ${isChecked ? 'checked' : ''}>
+                              </div>
+                           </div>
+                        `;
                      });
 
                      const isAllGroupChecked = (totalGroupItems === checkedGroupItems && totalGroupItems > 0);
 
                      html += `
-                  <div class="col-md-6">
-                     <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
-                        <div class="card-header bg-light px-3 d-flex align-items-center justify-content-between border-bottom">
-                           <span class="fw-bold small text-dark mb-0">${groupName}</span>
-                           <div class="form-check mb-0">
-                              <input class="form-check-input user-group-master-switch" type="checkbox" id="user_grp_${groupSlug}" data-group="${groupSlug}" ${isAllGroupChecked ? 'checked' : ''} title="Toggle Entire Group">
+                        <div class="col-md-6">
+                           <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
+                              <div class="card-header bg-light px-3 d-flex align-items-center justify-content-between border-bottom">
+                                 <span class="fw-bold small text-dark mb-0">${groupName}</span>
+                                 <div class="form-check mb-0">
+                                    <input class="form-check-input user-group-master-switch" type="checkbox" id="user_grp_${groupSlug}" data-group="${groupSlug}" ${isAllGroupChecked ? 'checked' : ''} title="Toggle Entire Group">
+                                 </div>
+                              </div>
+                              <div class="card-body p-2">
+                                 ${groupModulesHtml}
+                              </div>
                            </div>
                         </div>
-                        <div class="card-body p-2">
-                           ${groupModulesHtml}
-                        </div>
-                     </div>
-                  </div>
-               `;
+                     `;
                   });
 
                   html += '</div>';
@@ -733,11 +732,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
       $('#userModalDeselectAll').on('click', function() {
          $('#modulesContainer .module-checkbox, .user-group-master-switch').prop('checked', false);
          $('#modulesContainer .um-mod-item').removeClass('checked');
-      });
-
-      // Highlight module item on checkbox toggle inside modal
-      $(document).on('change', '#modulesContainer .module-checkbox', function() {
-         $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
       });
 
       // Submit Manage Modules Form
