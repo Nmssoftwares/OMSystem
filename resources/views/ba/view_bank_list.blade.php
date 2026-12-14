@@ -47,7 +47,7 @@
                                 <th>Bank Name</th>
                                 <th>Short Code</th>
                                 <th>IFSC Prefix</th>
-                                <th>Status</th>
+                                <th class="text-center">Status</th>
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -99,15 +99,9 @@
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_ifsc_prefix_error"></small>
                         </div>
-                        <div class="col-12">
-                            <div class="form-check form-switch mt-1">
-                                <input class="form-check-input" type="checkbox" id="add_is_active" name="is_active" value="1" checked>
-                                <label class="form-check-label" for="add_is_active">Active</label>
-                            </div>
-                        </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="saveMasterBankBtn">Save Bank</button>
                 </div>
@@ -159,15 +153,9 @@
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_ifsc_prefix_error"></small>
                         </div>
-                        <div class="col-12">
-                            <div class="form-check form-switch mt-1">
-                                <input class="form-check-input" type="checkbox" id="edit_is_active" name="is_active" value="1">
-                                <label class="form-check-label" for="edit_is_active">Active</label>
-                            </div>
-                        </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="updateMasterBankBtn">Update Bank</button>
                 </div>
@@ -224,7 +212,11 @@
                 exportOptions: {
                     columns: [0, 1, 2, 3],
                     format: {
-                        body: function(data) {
+                        body: function(data, row, column) {
+                            if (column === 3) {
+                                const isChecked = /checked/i.test(data || '');
+                                return isChecked ? 'Active' : 'Inactive';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -244,7 +236,8 @@
                 },
                 {
                     data: 'status_badge',
-                    name: 'is_active'
+                    name: 'is_active',
+                    className: 'text-center'
                 },
                 {
                     data: 'action',
@@ -275,7 +268,6 @@
 
         $('#addMasterBankModal').on('show.bs.modal', function() {
             $('#addMasterBankForm')[0].reset();
-            $('#add_is_active').prop('checked', true);
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
         });
@@ -310,7 +302,6 @@
                     btn.prop('disabled', false).text('Save Bank');
                     $('#addMasterBankModal').modal('hide');
                     $('#addMasterBankForm')[0].reset();
-                    $('#add_is_active').prop('checked', true);
                     if (typeof showAlert === 'function') showAlert('success', response.message);
                     masterBanksTable.ajax.reload(null, false);
                 },
@@ -328,7 +319,6 @@
             $('#edit_bank_name').val($(this).data('name'));
             $('#edit_short_code').val($(this).data('short_code'));
             $('#edit_ifsc_prefix').val($(this).data('ifsc_prefix'));
-            $('#edit_is_active').prop('checked', Number($(this).data('is_active')) === 1);
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
             $('#editMasterBankModal').modal('show');
@@ -362,6 +352,32 @@
                     btn.prop('disabled', false).text('Update Bank');
                     if (typeof formValidation !== 'undefined') {
                         formValidation.requestError(form, xhr, 'Error updating bank.');
+                    }
+                }
+            });
+        });
+
+        $(document).on('change', '.bank-status-toggle', function() {
+            const toggle = $(this);
+            const id = toggle.data('id');
+            const isActive = toggle.is(':checked') ? 1 : 0;
+
+            $.ajax({
+                url: "{{ route('ba.banks.update-status') }}",
+                type: 'POST',
+                data: {
+                    id: id,
+                    is_active: isActive,
+                    _token: "{{ csrf_token() }}"
+                },
+                success: function(response) {
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
+                    masterBanksTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    toggle.prop('checked', !isActive);
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('masterBanksTable').closest('.card-soft'), xhr, 'Error updating status.');
                     }
                 }
             });

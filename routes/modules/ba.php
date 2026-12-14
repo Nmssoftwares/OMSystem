@@ -18,6 +18,7 @@ Route::controller(MasterBankController::class)->prefix('banks')->name('banks.')-
    Route::get('/datatable', 'datatable')->name('datatable');
    Route::post('/store', 'store')->name('store');
    Route::put('/update/{id}', 'update')->name('update');
+   Route::post('/update-status', 'updateStatus')->name('update-status');
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });

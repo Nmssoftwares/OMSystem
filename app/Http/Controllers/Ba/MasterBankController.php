@@ -40,10 +40,19 @@ class MasterBankController extends Controller
             })
             ->addColumn('short_code_col', fn($row) => $row->short_code ? e($row->short_code) : '<span class="text-muted">-</span>')
             ->addColumn('ifsc_prefix_col', fn($row) => $row->ifsc_prefix ? e($row->ifsc_prefix) : '<span class="text-muted">-</span>')
-            ->addColumn('status_badge', function ($row) {
-                return $row->is_active
-                    ? '<span class="badge bg-success-subtle text-success border">Active</span>'
-                    : '<span class="badge bg-secondary-subtle text-secondary border">Inactive</span>';
+            ->addColumn('status_badge', function ($row) use ($companyId) {
+                $checked = $row->is_active ? 'checked' : '';
+                $label = $row->is_active ? 'Active' : 'Inactive';
+
+                if (!$row->canManageByCompany($companyId)) {
+                    return $row->is_active
+                        ? '<span class="badge bg-success-subtle text-success border">Active</span>'
+                        : '<span class="badge bg-secondary-subtle text-secondary border">Inactive</span>';
+                }
+
+                return '<div class="form-check form-switch d-inline-flex align-items-center justify-content-center gap-2 m-0">'
+                    . '<input class="form-check-input bank-status-toggle" type="checkbox" role="switch" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle bank status">'
+                    . '</div>';
             })
             ->addColumn('action', function ($row) use ($companyId) {
                 if (!$row->canManageByCompany($companyId)) {
@@ -56,7 +65,6 @@ class MasterBankController extends Controller
                     . 'data-name="' . e($row->name) . '" '
                     . 'data-short_code="' . e($row->short_code ?? '') . '" '
                     . 'data-ifsc_prefix="' . e($row->ifsc_prefix ?? '') . '" '
-                    . 'data-is_active="' . ($row->is_active ? 1 : 0) . '" '
                     . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteBankBtn" '
                     . 'data-id="' . $row->id . '" '
@@ -82,7 +90,6 @@ class MasterBankController extends Controller
             ],
             'short_code'  => ['nullable', 'string', 'max:30'],
             'ifsc_prefix' => ['nullable', 'string', 'max:20'],
-            'is_active'   => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Please enter a bank name.',
             'name.unique'   => 'This bank name already exists in your company list.',
@@ -96,7 +103,7 @@ class MasterBankController extends Controller
                 'name'        => $clean($validated['name']),
                 'short_code'  => $clean($validated['short_code'] ?? null) ? strtoupper($clean($validated['short_code'])) : null,
                 'ifsc_prefix' => $clean($validated['ifsc_prefix'] ?? null) ? strtoupper($clean($validated['ifsc_prefix'])) : null,
-                'is_active'   => $request->has('is_active') ? (bool) $request->boolean('is_active') : true,
+                'is_active'   => true,
             ]);
 
             return response()->json([
@@ -136,7 +143,6 @@ class MasterBankController extends Controller
             ],
             'short_code'  => ['nullable', 'string', 'max:30'],
             'ifsc_prefix' => ['nullable', 'string', 'max:20'],
-            'is_active'   => ['nullable', 'boolean'],
         ], [
             'name.required' => 'Please enter a bank name.',
             'name.unique'   => 'This bank name already exists in your company list.',
@@ -149,7 +155,6 @@ class MasterBankController extends Controller
                 'name'        => $clean($validated['name']),
                 'short_code'  => $clean($validated['short_code'] ?? null) ? strtoupper($clean($validated['short_code'])) : null,
                 'ifsc_prefix' => $clean($validated['ifsc_prefix'] ?? null) ? strtoupper($clean($validated['ifsc_prefix'])) : null,
-                'is_active'   => $request->has('is_active') ? (bool) $request->boolean('is_active') : $bank->is_active,
             ]);
 
             return response()->json([
@@ -162,6 +167,42 @@ class MasterBankController extends Controller
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to update bank.',
+            ], 500);
+        }
+    }
+
+    public function updateStatus(Request $request): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+
+        $validated = $request->validate([
+            'id'        => ['required', 'integer', 'exists:master_banks,id'],
+            'is_active' => ['required', 'boolean'],
+        ]);
+
+        $bank = MasterBank::findOrFail((int) $validated['id']);
+
+        if (!$bank->canManageByCompany($companyId)) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Global banks status cannot be changed.',
+            ], 403);
+        }
+
+        try {
+            $isActive = (bool) $validated['is_active'];
+            $bank->update(['is_active' => $isActive]);
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => $isActive ? 'Bank marked as active.' : 'Bank marked as inactive.',
+            ]);
+        } catch (\Throwable $e) {
+            report($e);
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to update bank status.',
             ], 500);
         }
     }
