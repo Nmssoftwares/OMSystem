@@ -88,7 +88,7 @@
                                     $fullName = trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'User');
                                     $phoneStr = $user->phone ? ' - ' . $user->phone : '';
                                     @endphp
-                                    <option value="{{ $user->id }}">{{ $fullName }}{{ $phoneStr }}</option>
+                                    <option value="{{ $user->id }}" data-holder-name="{{ e($fullName) }}">{{ $fullName }}{{ $phoneStr }}</option>
                                     @endforeach
                                 </select>
                                 <label class="form-label-joint" for="add_user_id">Select User*</label>
@@ -160,7 +160,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="saveBankBtn">Save Details</button>
                 </div>
@@ -272,7 +272,7 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
+                <div class="modal-footer bg-light py-2">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="updateBankBtn">Update Details</button>
                 </div>
@@ -301,7 +301,7 @@
                 <p class="text-muted mb-0">This bank record will be deleted permanently.</p>
                 <input type="hidden" id="delete_bank_id">
             </div>
-            <div class="modal-footer bg-light">
+            <div class="modal-footer bg-light py-2">
                 <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-danger" id="confirmDeleteBankBtn">Yes, Delete</button>
             </div>
@@ -390,6 +390,19 @@
 
         $('#customPdfBtn').on('click', function() {
             window.location.href = "{{ route('ba.user-accounts.export.pdf') }}";
+        });
+
+        $(document).on('change', '#add_user_id', function() {
+            const selectedOption = $(this).find('option:selected');
+            const holderName = String(selectedOption.attr('data-holder-name') || '').trim();
+            const holderInput = $('#add_account_holder_name');
+
+            if (holderName) {
+                holderInput.val(holderName).removeClass('is-invalid');
+                $('#add_account_holder_name_error').html('');
+            } else if (!$(this).val()) {
+                holderInput.val('');
+            }
         });
 
         $('input, select').on('input change', function() {
