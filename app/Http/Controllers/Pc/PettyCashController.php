@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
 use App\Models\BankAccount;
-use App\Models\BankTransaction;
+use App\Models\BaTransaction;
 use App\Models\Company;
 use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
@@ -45,7 +45,7 @@ class PettyCashController extends Controller
      */
     public static function getCashInHandBalance(int $companyId): float
     {
-        $cashInFromBank = (float) BankTransaction::where('company_id', $companyId)
+        $cashInFromBank = (float) BaTransaction::where('company_id', $companyId)
             ->where('type', 'debit')
             ->where(function ($q) {
                 $q->where('payment_mode', 'Cash')
@@ -229,7 +229,7 @@ class PettyCashController extends Controller
                     $workerLabel = $worker ? trim($worker->first_name . ' ' . ($worker->last_name ?? '')) : 'Worker';
                     $ledgerNote = 'Petty cash paid to ' . $workerLabel . (!empty($entry['notes']) ? ' - ' . $entry['notes'] : '');
 
-                    BankTransaction::create([
+                    BaTransaction::create([
                         'company_id'       => $companyId,
                         'bank_account_id'  => $account->id,
                         'type'             => 'debit',
@@ -334,7 +334,7 @@ class PettyCashController extends Controller
                     ]);
                 }
 
-                BankTransaction::where('company_id', $companyId)
+                BaTransaction::where('company_id', $companyId)
                     ->where('source_module', 'petty_cash')
                     ->where('reference_id', $transaction->id)
                     ->delete();
@@ -382,7 +382,7 @@ class PettyCashController extends Controller
                 $workerLabel = $worker ? trim($worker->first_name . ' ' . ($worker->last_name ?? '')) : 'Worker';
                 $ledgerNote = 'Petty cash paid to ' . $workerLabel . (!empty($request->notes) ? ' - ' . $request->notes : '');
 
-                BankTransaction::create([
+                BaTransaction::create([
                     'company_id'       => $companyId,
                     'bank_account_id'  => $newAccount->id,
                     'type'             => 'debit',
@@ -448,7 +448,7 @@ class PettyCashController extends Controller
                     ]);
                 }
 
-                BankTransaction::where('company_id', $companyId)
+                BaTransaction::where('company_id', $companyId)
                     ->where('source_module', 'petty_cash')
                     ->where('reference_id', $transaction->id)
                     ->delete();

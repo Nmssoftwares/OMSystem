@@ -10,21 +10,32 @@ class DashboardController extends Controller
 {
     public function index()
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         $data['title'] = 'Petty Cash - Dashboard';
 
-        // Calculate the dashboard totals.
-        $data['totalDisbursed'] = PettyCashTransaction::where('company_id', $companyId)->sum('amount') ?? 0;
-        $data['totalAmount'] = $data['totalDisbursed'];
-        $data['cashInHandBalance'] = PettyCashController::getCashInHandBalance((int) $companyId);
-        $data['activeWorkersCount'] = PettyCashTransaction::where('company_id', $companyId)->distinct('user_id')->count('user_id');
-        $data['totalTransactions'] = PettyCashTransaction::where('company_id', $companyId)->count();
+        $baseQuery = PettyCashTransaction::where('company_id', $companyId);
 
-        // Load recent petty cash and labour expense transactions.
+        $data['totalDisbursed'] = (float) ((clone $baseQuery)->sum('amount') ?? 0);
+        $data['totalAmount'] = $data['totalDisbursed'];
+        $data['cashInHandBalance'] = PettyCashController::getCashInHandBalance($companyId);
+
+        $data['deductibleAmount'] = (float) ((clone $baseQuery)
+            ->whereHas('transactionType', fn($q) => $q->where('is_deduct_from_salary', 1))
+            ->sum('amount') ?? 0);
+        $data['nonDeductibleAmount'] = max(0, round($data['totalDisbursed'] - $data['deductibleAmount'], 2));
+
+        $data['cashDisbursedAmount'] = (float) ((clone $baseQuery)
+            ->where('payment_mode', 'cash')
+            ->sum('amount') ?? 0);
+        $data['bankDisbursedAmount'] = (float) ((clone $baseQuery)
+            ->where('payment_mode', 'bank')
+            ->sum('amount') ?? 0);
+
         $data['recentTransactions'] = PettyCashTransaction::with(['user', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId)
-            ->latest()
+            ->orderByDesc('transaction_date')
+            ->orderByDesc('id')
             ->take(5)
             ->get();
 
