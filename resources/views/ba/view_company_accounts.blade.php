@@ -249,6 +249,108 @@
     </div>
 </div>
 
+<!-- Record Bank Transaction Modal -->
+<div class="modal fade" id="recordAccountTxModal" tabindex="-1" aria-labelledby="recordAccountTxModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content">
+            <form id="recordAccountTxForm" novalidate>
+                @csrf
+                <input type="hidden" id="rtx_account_id" name="account_id">
+
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-0" id="recordAccountTxModalTitle">
+                            <i class="bi bi-arrow-left-right text-primary me-1" aria-hidden="true"></i>Record Bank Transaction
+                        </h5>
+                        <small class="text-muted" id="rtx_account_subtitle"></small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_type">Entry Type*</label>
+                            <select class="form-select" id="rtx_type" name="type" required>
+                                <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+ Money In)</option>
+                                <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (- Money Out / Withdraw)</option>
+                            </select>
+                            <small class="text-danger error" id="type_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_purpose">Category / Purpose*</label>
+                            <input type="text" class="form-control" id="rtx_purpose" name="purpose" list="rtxPurposeSuggestions" maxlength="150" placeholder="e.g. PS Receipt, Udhaar, Cash Withdrawal, Petrol..." required>
+                            <datalist id="rtxPurposeSuggestions">
+                                <option value="Project Site Receipt (PS)">
+                                <option value="Temporary Udhaar">
+                                <option value="Cash Deposit">
+                                <option value="Cash Withdrawal">
+                                <option value="Petrol / Site Expense">
+                                <option value="Personal Use">
+                                <option value="Udhaar Repaid">
+                            </datalist>
+                            <small class="text-danger error" id="purpose_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_amount">Amount (₹)*</label>
+                            <input type="number" step="0.01" min="0.01" class="form-control" id="rtx_amount" name="amount" required>
+                            <small class="text-danger error" id="amount_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_transaction_date">Transaction Date*</label>
+                            <input type="date" class="form-control" id="rtx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}" required>
+                            <small class="text-danger error" id="transaction_date_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode</label>
+                            <select class="form-select" id="rtx_payment_mode" name="payment_mode">
+                                <option value="">Auto / Default Mode</option>
+                                @foreach(($ledgerPaymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES) as $modeKey => $modeLabel)
+                                <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
+                                @endforeach
+                            </select>
+                            <small class="text-danger error" id="payment_mode_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_reference_no">Reference No</label>
+                            <input type="text" class="form-control" id="rtx_reference_no" name="reference_no" placeholder="UTR / Cheque / Slip no">
+                            <small class="text-danger error" id="reference_no_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_party_name">Person / Lender Name</label>
+                            <input type="text" class="form-control" id="rtx_party_name" name="party_name" placeholder="Optional party / lender name">
+                            <small class="text-danger error" id="party_name_error"></small>
+                        </div>
+
+                        <div class="col-md-6">
+                            <label class="form-label fw-semibold small" for="rtx_due_date">Return / Due Date</label>
+                            <input type="date" class="form-control" id="rtx_due_date" name="due_date">
+                            <small class="text-danger error" id="due_date_error"></small>
+                        </div>
+
+                        <div class="col-md-12">
+                            <label class="form-label fw-semibold small" for="rtx_notes">Notes / Remarks</label>
+                            <textarea class="form-control" id="rtx_notes" name="notes" rows="2" placeholder="Optional details..."></textarea>
+                            <small class="text-danger error" id="notes_error"></small>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="saveAccountTxBtn" style="background-color: #334e68; color: #fff; border: none;">Save Transaction</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
 <!-- Separate Payment Mode Modal -->
 <div class="modal fade" id="paymentModeModal" tabindex="-1" aria-labelledby="paymentModeModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
@@ -448,6 +550,88 @@
 
         $('#customPdfBtn').on('click', function() {
             window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
+        });
+
+        // Open Record Transaction Modal for an Account
+        $(document).on('click', '.recordTxBtn', function() {
+            const btn = $(this);
+            const accountId = btn.data('id');
+            const label = btn.data('label') || '';
+            const balance = parseFloat(btn.data('balance') || 0).toFixed(2);
+
+            $('#recordAccountTxForm')[0].reset();
+            $('#recordAccountTxForm .error').html('');
+            $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
+            $('#rtx_account_id').val(accountId);
+            $('#rtx_account_subtitle').text(`${label} — Balance: ₹ ${balance}`);
+            $('#rtx_transaction_date').val("{{ now()->toDateString() }}");
+            $('#rtx_type').val("{{ \App\Models\BaTransaction::TYPE_CREDIT }}");
+            $('#rtx_purpose').val('');
+
+            $('#recordAccountTxModal').modal('show');
+        });
+
+        // Submit Record Bank Transaction Modal
+        $('#recordAccountTxForm').on('submit', function(e) {
+            e.preventDefault();
+            const form = this;
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
+
+            $('#recordAccountTxForm .error').html('');
+            $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
+
+            const purposeVal = String($('#rtx_purpose').val() || '').trim();
+            if (!purposeVal) {
+                $('#rtx_purpose').addClass('is-invalid');
+                $('#purpose_error').text('Category / Purpose is required.');
+                return;
+            }
+
+            const accountId = $('#rtx_account_id').val();
+            const btn = $('#saveAccountTxBtn');
+            btn.prop('disabled', true).text('Saving...');
+            $('#nms-loader-overlay').addClass('active');
+
+            const url = "{{ route('ba.company-accounts.transactions.store', ['id' => '__id__']) }}"
+                .replace('__id__', encodeURIComponent(accountId));
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    type: $('#rtx_type').val(),
+                    purpose: purposeVal,
+                    amount: $('#rtx_amount').val(),
+                    transaction_date: $('#rtx_transaction_date').val(),
+                    payment_mode: $('#rtx_payment_mode').val(),
+                    reference_no: $('#rtx_reference_no').val(),
+                    party_name: $('#rtx_party_name').val(),
+                    due_date: $('#rtx_due_date').val(),
+                    notes: $('#rtx_notes').val()
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Save Transaction');
+                    $('#nms-loader-overlay').removeClass('active');
+
+                    if (response.status === 'success') {
+                        $('#recordAccountTxModal').modal('hide');
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                        }
+                        bankAccountsTable.ajax.reload(null, false);
+                    } else if (typeof formValidation !== 'undefined') {
+                        formValidation.formError(form, response.message || 'Could not save transaction.');
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Save Transaction');
+                    $('#nms-loader-overlay').removeClass('active');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(form, xhr, 'Error saving bank transaction.');
+                    }
+                }
+            });
         });
 
         // Open Payment Modes Modal

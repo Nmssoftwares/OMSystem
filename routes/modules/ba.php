@@ -42,6 +42,7 @@ Route::controller(CompanyAccountController::class)->prefix('company-accounts')->
    Route::put('/update/{id}', 'update')->name('update');
    Route::post('/update-status', 'updateStatus')->name('update-status');
    Route::post('/{id}/payment-modes', 'updatePaymentModes')->name('payment-modes.update');
+   Route::post('/{id}/transactions', 'storeTransaction')->name('transactions.store');
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });

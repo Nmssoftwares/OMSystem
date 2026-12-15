@@ -7,6 +7,42 @@
     #transactionsTable_wrapper .dataTables_filter {
         display: none !important;
     }
+
+    .card-edge-filter-btn {
+        position: relative;
+    }
+
+    .card-edge-filter-btn.has-active-filters {
+        background-color: #334e68 !important;
+        color: #ffffff !important;
+        border-color: #334e68 !important;
+    }
+
+    .card-edge-filter-btn .filter-active-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .card-edge-filter-btn.has-active-filters .filter-active-badge {
+        display: inline-block;
+    }
+
+    [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+        box-shadow: 0 0 0 2px #1e293b;
+    }
 </style>
 
 <section class="section">
@@ -17,10 +53,17 @@
                 <div class="d-flex flex-wrap align-items-center gap-2" id="viewPageActions">
                     <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
                         <div class="card-edge-filter-wrap">
-                            <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Transactions">
+                            <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Transactions" aria-label="Filter Transactions">
                                 <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                                <span class="filter-active-badge" id="filterActiveCount">0</span>
                             </button>
                             <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                                <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                    <span class="small fw-bold text-dark">Filter Ledger</span>
+                                    <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="resetFiltersBtn" style="font-size: 0.75rem;">
+                                        <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                                    </button>
+                                </div>
                                 <div class="mb-2">
                                     <label for="filter_bank_account_id" class="form-label small fw-semibold text-muted mb-1">Bank Account</label>
                                     <select class="form-select form-select-sm" id="filter_bank_account_id">
@@ -69,7 +112,6 @@
                             </button>
                         </div>
                     </div>
-                    <button type="button" class="btn view-page-action" id="openAddTransactionModalBtn" title="Record Transaction"><i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Record Transaction</button>
                 </div>
             </header>
 
@@ -85,7 +127,6 @@
                                 <th>Balance After</th>
                                 <th>Project</th>
                                 <th>Details</th>
-                                <th class="text-center">Action</th>
                             </tr>
                         </thead>
                     </table>
@@ -94,154 +135,38 @@
         </div>
     </div>
 </section>
-
-<!-- Record Transaction Modal -->
-<div class="modal fade" id="addTransactionModal" tabindex="-1" aria-labelledby="addTransactionModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content">
-            <form id="addTransactionForm" novalidate>
-                @csrf
-                <div class="modal-header">
-                    <h5 class="modal-title" id="addTransactionModalTitle">Record Bank Transaction</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-                </div>
-                <div class="modal-body">
-                    <div class="row g-3">
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_bank_account_id">Bank Account*</label>
-                            <select class="form-select" id="tx_bank_account_id" name="bank_account_id" required>
-                                <option value="">Select Account...</option>
-                                @foreach($accounts as $acc)
-                                <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }} (₹ {{ number_format((float) $acc->current_balance, 2) }})</option>
-                                @endforeach
-                            </select>
-                            <small class="text-danger error" id="bank_account_id_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_type">Transaction Type*</label>
-                            <select class="form-select" id="tx_type" name="type" required>
-                                <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
-                                <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
-                            </select>
-                            <small class="text-danger error" id="type_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_amount">Amount (₹)*</label>
-                            <input type="number" step="0.01" min="0.01" class="form-control" id="tx_amount" name="amount" required>
-                            <small class="text-danger error" id="amount_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_transaction_date">Transaction Date*</label>
-                            <input type="date" class="form-control" id="tx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}" required>
-                            <small class="text-danger error" id="transaction_date_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_payment_mode">Payment Mode*</label>
-                            <select class="form-select" id="tx_payment_mode" name="payment_mode" required>
-                                <option value="">Select Mode...</option>
-                                @foreach(($paymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES) as $modeKey => $modeLabel)
-                                <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
-                                @endforeach
-                            </select>
-                            <small class="text-danger error" id="payment_mode_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="tx_project_id">Project</label>
-                            <select class="form-select" id="tx_project_id" name="project_id">
-                                <option value="">Optional Project...</option>
-                                @foreach($projects as $proj)
-                                @php
-                                $projectLabel = $proj->project_name ?? $proj->title ?? $proj->name ?? ('Project #' . $proj->id);
-                                @endphp
-                                <option value="{{ $proj->id }}">{{ $projectLabel }}</option>
-                                @endforeach
-                            </select>
-                            <small class="text-danger error" id="project_id_error"></small>
-                        </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold small" for="tx_reference_no">Reference No</label>
-                            <input type="text" class="form-control" id="tx_reference_no" name="reference_no" placeholder="UTR / Cheque / Receipt no">
-                            <small class="text-danger error" id="reference_no_error"></small>
-                        </div>
-
-                        <div class="col-md-12">
-                            <label class="form-label fw-semibold small" for="tx_notes">Notes / Remarks</label>
-                            <textarea class="form-control" id="tx_notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
-                            <small class="text-danger error" id="notes_error"></small>
-                        </div>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="saveTransactionBtn" style="background-color: #334e68; color: #fff; border: none;">Save Transaction</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<!-- Delete Confirmation Modal -->
-<div class="modal fade" id="deleteTransactionModal" tabindex="-1" aria-labelledby="deleteTransactionModalTitle" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="deleteTransactionModalTitle"><i class="bi bi-exclamation-circle text-danger me-2" aria-hidden="true"></i>Are you sure?</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body">
-                <p class="text-muted mb-0">This transaction will be deleted and account balance will be adjusted.</p>
-                <input type="hidden" id="delete_transaction_id">
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-danger" id="confirmDeleteTransactionBtn">Yes, Delete</button>
-            </div>
-        </div>
-    </div>
-</div>
 @endsection
 
 @section('scripts')
-@php
-$allPaymentModes = $paymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES;
-$allowedModesMap = $accountAllowedModes ?? [];
-@endphp
-<div id="txModesHolder" data-modes="{{ json_encode($allPaymentModes) }}" data-account-modes="{{ json_encode($allowedModesMap) }}" class="d-none"></div>
-
 <script>
     let transactionsTable;
-    const txModesHolder = document.getElementById('txModesHolder');
-    const allPaymentModesMap = JSON.parse((txModesHolder && txModesHolder.dataset.modes) ? txModesHolder.dataset.modes : '{}');
-    const accountAllowedModesMap = JSON.parse((txModesHolder && txModesHolder.dataset.accountModes) ? txModesHolder.dataset.accountModes : '{}');
 
-    function populateTransactionPaymentModes(accountId, selectedValue = '') {
-        const $modeSelect = $('#tx_payment_mode');
-        const accKey = String(accountId || '');
-        const allowedList = (accKey && Array.isArray(accountAllowedModesMap[accKey]) && accountAllowedModesMap[accKey].length > 0) ?
-            accountAllowedModesMap[accKey].map(String) :
-            Object.keys(allPaymentModesMap);
+    function updateActiveFilterState() {
+        let activeCount = 0;
+        const filters = ['#filter_bank_account_id', '#filter_project_id', '#filter_type'];
 
-        $modeSelect.empty().append('<option value="">Select Mode...</option>');
-
-        allowedList.forEach(function(modeKey) {
-            if (Object.prototype.hasOwnProperty.call(allPaymentModesMap, modeKey)) {
-                $modeSelect.append($('<option>', {
-                    value: modeKey,
-                    text: allPaymentModesMap[modeKey]
-                }));
+        filters.forEach(function(selector) {
+            const val = $(selector).val();
+            if (val !== null && String(val).trim() !== '') {
+                activeCount++;
+                $(selector).addClass('border-primary');
+            } else {
+                $(selector).removeClass('border-primary');
             }
         });
 
-        if (selectedValue && allowedList.includes(String(selectedValue))) {
-            $modeSelect.val(String(selectedValue));
+        const $btn = $('#customFilterToggleBtn');
+        const $badge = $('#filterActiveCount');
+        const $resetBtn = $('#resetFiltersBtn');
+
+        if (activeCount > 0) {
+            $btn.addClass('has-active-filters').attr('title', `Filter Transactions (${activeCount} active)`);
+            $badge.text(activeCount);
+            $resetBtn.removeClass('d-none');
         } else {
-            $modeSelect.val('');
+            $btn.removeClass('has-active-filters').attr('title', 'Filter Transactions');
+            $badge.text('0');
+            $resetBtn.addClass('d-none');
         }
     }
 
@@ -308,13 +233,6 @@ $allowedModesMap = $accountAllowedModes ?? [];
                     data: 'details_info',
                     name: 'notes',
                     orderable: false
-                },
-                {
-                    data: 'action',
-                    name: 'action',
-                    orderable: false,
-                    searchable: false,
-                    className: 'text-center'
                 }
             ]
         });
@@ -351,111 +269,18 @@ $allowedModesMap = $accountAllowedModes ?? [];
         });
 
         $('#filter_bank_account_id, #filter_project_id, #filter_type').on('change', function() {
+            updateActiveFilterState();
             transactionsTable.ajax.reload();
         });
 
-        $('#tx_bank_account_id').on('change', function() {
-            populateTransactionPaymentModes($(this).val(), $('#tx_payment_mode').val());
-            $('#tx_payment_mode').removeClass('is-invalid');
-            $('#payment_mode_error').text('');
+        $('#resetFiltersBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#filter_bank_account_id, #filter_project_id, #filter_type').val('');
+            updateActiveFilterState();
+            transactionsTable.ajax.reload();
         });
 
-        $('#tx_payment_mode').on('change', function() {
-            $(this).removeClass('is-invalid');
-            $('#payment_mode_error').text('');
-        });
-
-        $('#openAddTransactionModalBtn').on('click', function() {
-            $('.error').html('');
-            $('.form-control, .form-select').removeClass('is-invalid');
-            $('#addTransactionForm')[0].reset();
-            $('#tx_transaction_date').val("{{ now()->toDateString() }}");
-            $('#tx_type').val("{{ \App\Models\BaTransaction::TYPE_CREDIT }}");
-            populateTransactionPaymentModes('', '');
-            $('#addTransactionModal').modal('show');
-        });
-
-        $('#addTransactionForm').on('submit', function(e) {
-            e.preventDefault();
-            const form = this;
-            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
-
-            $('.error').html('');
-            $('.form-control, .form-select').removeClass('is-invalid');
-
-            if (!$('#tx_payment_mode').val()) {
-                $('#tx_payment_mode').addClass('is-invalid');
-                $('#payment_mode_error').text('Please select a payment mode.');
-                return;
-            }
-
-            let btn = $('#saveTransactionBtn');
-            btn.prop('disabled', true).text('Saving...');
-
-            $.ajax({
-                url: "{{ route('ba.transactions.store') }}",
-                type: 'POST',
-                data: {
-                    _token: $('meta[name="csrf-token"]').attr('content'),
-                    bank_account_id: $('#tx_bank_account_id').val(),
-                    type: $('#tx_type').val(),
-                    amount: $('#tx_amount').val(),
-                    transaction_date: $('#tx_transaction_date').val(),
-                    payment_mode: $('#tx_payment_mode').val(),
-                    project_id: $('#tx_project_id').val(),
-                    reference_no: $('#tx_reference_no').val(),
-                    notes: $('#tx_notes').val()
-                },
-                success: function(response) {
-                    btn.prop('disabled', false).text('Save Transaction');
-                    if (response.status === 'success') {
-                        $('#addTransactionModal').modal('hide');
-                        if (typeof showAlert === 'function') showAlert('success', response.message);
-                        transactionsTable.ajax.reload(null, false);
-                    } else if (typeof formValidation !== 'undefined') {
-                        formValidation.formError(form, response.message || 'Failed to record transaction.');
-                    }
-                },
-                error: function(xhr) {
-                    btn.prop('disabled', false).text('Save Transaction');
-                    if (typeof formValidation !== 'undefined') {
-                        formValidation.requestError(form, xhr, 'Error recording transaction.');
-                    }
-                }
-            });
-        });
-
-        $(document).on('click', '.deleteTransactionBtn', function() {
-            $('#delete_transaction_id').val($(this).data('id'));
-            $('#deleteTransactionModal').modal('show');
-        });
-
-        $('#confirmDeleteTransactionBtn').on('click', function() {
-            let id = $('#delete_transaction_id').val();
-            let btn = $(this);
-            btn.prop('disabled', true).text('Deleting...');
-
-            $.ajax({
-                url: "{{ route('ba.transactions.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
-                type: 'POST',
-                data: {
-                    _method: 'DELETE',
-                    _token: "{{ csrf_token() }}"
-                },
-                success: function(response) {
-                    btn.prop('disabled', false).text('Yes, Delete');
-                    $('#deleteTransactionModal').modal('hide');
-                    if (typeof showAlert === 'function') showAlert('success', response.message);
-                    transactionsTable.ajax.reload(null, false);
-                },
-                error: function(xhr) {
-                    btn.prop('disabled', false).text('Yes, Delete');
-                    if (typeof formValidation !== 'undefined') {
-                        formValidation.requestError(document.getElementById('deleteTransactionModal'), xhr, 'Error deleting transaction.');
-                    }
-                }
-            });
-        });
+        updateActiveFilterState();
     });
 </script>
 @endsection

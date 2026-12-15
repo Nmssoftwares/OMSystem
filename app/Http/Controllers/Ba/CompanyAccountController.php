@@ -19,9 +19,35 @@ class CompanyAccountController extends Controller
 {
     private const IFSC_REGEX = '/^[A-Z]{4}0[A-Z0-9]{6}$/';
 
+    private static function resolveLedgerPaymentModeId(mixed $modeValue, int $fallbackId): int
+    {
+        if (is_numeric($modeValue)) {
+            $intVal = (int) $modeValue;
+            if (array_key_exists($intVal, BaTransaction::PAYMENT_MODES)) {
+                return $intVal;
+            }
+        }
+
+        if (is_string($modeValue) && trim($modeValue) !== '') {
+            $flipped = array_flip(BaTransaction::PAYMENT_MODES);
+            if (isset($flipped[trim($modeValue)])) {
+                return (int) $flipped[trim($modeValue)];
+            }
+
+            $normalized = strtolower(trim($modeValue));
+            foreach (BaTransaction::PAYMENT_MODES as $code => $label) {
+                if (strtolower($label) === $normalized) {
+                    return (int) $code;
+                }
+            }
+        }
+
+        return $fallbackId;
+    }
+
     public function index(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $data['title'] = 'Bank Accounts - Manage Accounts';
         $data['masterBanks'] = MasterBank::where('is_active', true)
             ->where(function ($q) use ($companyId) {
@@ -32,13 +58,14 @@ class CompanyAccountController extends Controller
             ->get();
 
         $data['availablePaymentModes'] = BaPaymentMode::AVAILABLE_MODES;
+        $data['ledgerPaymentModes'] = BaTransaction::PAYMENT_MODES;
 
         return view('ba.view_company_accounts', $data);
     }
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $accounts = BaCompanyAccount::with('paymentModes')->forCompany($companyId);
 
         return DataTables::of($accounts)
@@ -95,8 +122,14 @@ class CompanyAccountController extends Controller
             ->addColumn('action', function ($row) {
                 $modesJson = e(json_encode($row->paymentModes->pluck('payment_mode')->filter()->values()->all()));
                 $accountLabel = e($row->bank_name . ' - ' . $row->account_number);
+                $balanceVal = e(number_format((float) ($row->current_balance ?? 0), 2, '.', ''));
 
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle recordTxBtn" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'data-label="' . $accountLabel . '" '
+                    . 'data-balance="' . $balanceVal . '" '
+                    . 'title="Record Transaction" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-arrow-left-right fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle paymentModeBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-label="' . $accountLabel . '" '
@@ -126,7 +159,7 @@ class CompanyAccountController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         if ($request->filled('ifsc_code')) {
             $request->merge([
@@ -219,9 +252,121 @@ class CompanyAccountController extends Controller
         }
     }
 
+    public function storeTransaction(Request $request, int $id): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+
+        if ($request->filled('purpose')) {
+            $request->merge(['purpose' => trim((string) $request->purpose)]);
+        }
+
+        $validated = $request->validate([
+            'type'             => ['required', 'integer', Rule::in([BaTransaction::TYPE_CREDIT, BaTransaction::TYPE_DEBIT])],
+            'purpose'          => 'required|string|max:150',
+            'amount'           => 'required|numeric|min:0.01',
+            'transaction_date' => 'required|date',
+            'payment_mode'     => 'nullable',
+            'party_name'       => 'nullable|string|max:150',
+            'due_date'         => 'nullable|date',
+            'reference_no'     => 'nullable|string|max:100',
+            'notes'            => 'nullable|string|max:1000',
+        ], [
+            'purpose.required' => 'Category / Purpose is required.',
+        ]);
+
+        DB::beginTransaction();
+        try {
+            $account = BaCompanyAccount::with('paymentModes')
+                ->forCompany($companyId)
+                ->where('id', $id)
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if ((int) $account->status !== 1) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Cannot record transaction on an inactive bank account.',
+                ], 422);
+            }
+
+            $type = (int) $validated['type'];
+            $amount = round((float) $validated['amount'], 2);
+            $currentBalance = round((float) $account->current_balance, 2);
+
+            if ($type === BaTransaction::TYPE_CREDIT) {
+                $newBalance = round($currentBalance + $amount, 2);
+            } else {
+                if ($amount > $currentBalance) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => 'Insufficient balance. Available balance is ₹ ' . number_format($currentBalance, 2) . '.',
+                    ], 422);
+                }
+                $newBalance = round($currentBalance - $amount, 2);
+            }
+
+            $defaultModeId = array_key_first(BaTransaction::PAYMENT_MODES) ?? 1;
+            $rawMode = $validated['payment_mode'] ?? $account->paymentModes->pluck('payment_mode')->first();
+            $modeId = self::resolveLedgerPaymentModeId($rawMode, (int) $defaultModeId);
+
+            $purposeText = trim($validated['purpose']);
+            $normalizedPurpose = strtolower($purposeText);
+            $sourceModule = ($type === BaTransaction::TYPE_DEBIT && str_contains($normalizedPurpose, 'cash withdraw'))
+                ? 'cash_withdrawal'
+                : BaTransaction::SOURCE_MANUAL;
+
+            $noteParts = [$purposeText];
+            if (!empty($validated['party_name'])) {
+                $noteParts[] = 'Party: ' . trim($validated['party_name']);
+            }
+            if (!empty($validated['due_date'])) {
+                $noteParts[] = 'Due: ' . $validated['due_date'];
+            }
+            if (!empty($validated['notes'])) {
+                $noteParts[] = trim($validated['notes']);
+            }
+
+            $account->update(['current_balance' => $newBalance]);
+
+            BaTransaction::create([
+                'company_id'       => $companyId,
+                'bank_account_id'  => $account->id,
+                'type'             => $type,
+                'source_module'    => $sourceModule,
+                'reference_id'     => null,
+                'amount'           => $amount,
+                'balance_after'    => $newBalance,
+                'transaction_date' => $validated['transaction_date'],
+                'payment_mode'     => $modeId,
+                'reference_no'     => !empty($validated['reference_no']) ? trim($validated['reference_no']) : null,
+                'notes'            => implode(' | ', $noteParts),
+                'created_by'       => auth()->id(),
+            ]);
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Bank transaction recorded successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to record bank transaction.',
+            ], 500);
+        }
+    }
+
     public function update(Request $request, int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         if ($request->filled('ifsc_code')) {
@@ -298,7 +443,7 @@ class CompanyAccountController extends Controller
 
     public function updatePaymentModes(Request $request, int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         $validated = $request->validate([
@@ -340,7 +485,7 @@ class CompanyAccountController extends Controller
 
     public function updateStatus(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         $request->validate([
             'id' => [
@@ -363,7 +508,7 @@ class CompanyAccountController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         try {
@@ -395,7 +540,7 @@ class CompanyAccountController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $accounts = BaCompanyAccount::with('paymentModes')->forCompany($companyId)->latest()->get();
         $company = Company::find($companyId);
 
