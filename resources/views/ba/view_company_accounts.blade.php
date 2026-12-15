@@ -72,37 +72,44 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Bank Name*</label>
-                            <input type="text" class="form-control" id="bank_name" name="bank_name" placeholder="e.g. HDFC Bank, SBI" required>
+                            <label class="form-label fw-semibold small" for="bank_name">Bank Name*</label>
+                            <select class="form-select" id="bank_name" name="bank_name" required>
+                                <option value="">Select bank...</option>
+                                @foreach($masterBanks ?? [] as $mbank)
+                                <option value="{{ $mbank->name }}" data-ifsc-prefix="{{ $mbank->ifsc_prefix ?? '' }}">
+                                    {{ $mbank->name }}{{ $mbank->short_code ? ' (' . $mbank->short_code . ')' : '' }}
+                                </option>
+                                @endforeach
+                            </select>
                             <small class="text-danger error" id="bank_name_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Account Holder Name*</label>
+                            <label class="form-label fw-semibold small" for="account_holder_name">Account Holder Name*</label>
                             <input type="text" class="form-control" id="account_holder_name" name="account_holder_name" placeholder="Company or holder name" required>
                             <small class="text-danger error" id="account_holder_name_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Account Number*</label>
+                            <label class="form-label fw-semibold small" for="account_number">Account Number*</label>
                             <input type="text" class="form-control" id="account_number" name="account_number" placeholder="Enter account number" required>
                             <small class="text-danger error" id="account_number_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">IFSC Code</label>
-                            <input type="text" class="form-control" id="ifsc_code" name="ifsc_code" placeholder="e.g. HDFC0001234">
+                            <label class="form-label fw-semibold small" for="ifsc_code">IFSC Code</label>
+                            <input type="text" class="form-control text-uppercase" id="ifsc_code" name="ifsc_code" placeholder="e.g. HDFC0001234" maxlength="11">
                             <small class="text-danger error" id="ifsc_code_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Branch Name</label>
+                            <label class="form-label fw-semibold small" for="branch_name">Branch Name</label>
                             <input type="text" class="form-control" id="branch_name" name="branch_name" placeholder="Branch location">
                             <small class="text-danger error" id="branch_name_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Account Type</label>
+                            <label class="form-label fw-semibold small" for="account_type">Account Type</label>
                             <select class="form-select" id="account_type" name="account_type">
                                 <option value="">Select type...</option>
                                 <option value="1">Current</option>
@@ -113,13 +120,13 @@
                         </div>
 
                         <div class="col-md-6" id="openingBalanceWrap">
-                            <label class="form-label fw-semibold small">Opening Balance (₹)</label>
+                            <label class="form-label fw-semibold small" for="opening_balance">Opening Balance (₹)</label>
                             <input type="number" step="0.01" min="0" class="form-control" id="opening_balance" name="opening_balance" value="0.00">
                             <small class="text-danger error" id="opening_balance_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Status*</label>
+                            <label class="form-label fw-semibold small" for="status">Status*</label>
                             <select class="form-select" id="status" name="status">
                                 <option value="1">Active</option>
                                 <option value="0">Inactive</option>
@@ -137,7 +144,7 @@
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label fw-semibold small">Notes / Remarks</label>
+                            <label class="form-label fw-semibold small" for="notes">Notes / Remarks</label>
                             <textarea class="form-control" id="notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
                             <small class="text-danger error" id="notes_error"></small>
                         </div>
@@ -247,12 +254,25 @@
             window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
         });
 
+        $(document).on('change', '#bank_name', function() {
+            const prefix = String($(this).find('option:selected').data('ifsc-prefix') || '').trim().toUpperCase();
+            const $ifscInput = $('#ifsc_code');
+            const currentIfsc = String($ifscInput.val() || '').trim().toUpperCase();
+
+            if (prefix && (!currentIfsc || currentIfsc.length <= 5 || !currentIfsc.startsWith(prefix))) {
+                $ifscInput.val(prefix).removeClass('is-invalid');
+                $('#ifsc_code_error').html('');
+            }
+        });
+
         function clearAccountForm() {
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
+            $('#bank_name').find('option[data-custom-bank="1"]').remove();
             $('#bankAccountForm')[0].reset();
             $('#account_id').val('');
             $('#form_method').val('POST');
+            $('#bank_name').val('');
             $('#account_type').val('');
             $('#status').val('1');
             $('#is_default').prop('checked', false);
@@ -269,12 +289,22 @@
         $(document).on('click', '.editAccountBtn', function() {
             clearAccountForm();
             let btn = $(this);
+            const bankName = String(btn.data('bank_name') || '');
+            const $bankSelect = $('#bank_name');
+
+            if (bankName && !$bankSelect.find('option').toArray().some(opt => opt.value === bankName)) {
+                $bankSelect.append($('<option>', {
+                    value: bankName,
+                    text: bankName,
+                    'data-custom-bank': '1'
+                }));
+            }
 
             $('#bankAccountModalTitle').text('Edit Bank Account');
             $('#saveAccountBtn').text('Update Account');
             $('#form_method').val('PUT');
             $('#account_id').val(btn.data('id'));
-            $('#bank_name').val(btn.data('bank_name'));
+            $bankSelect.val(bankName);
             $('#account_holder_name').val(btn.data('account_holder_name'));
             $('#account_number').val(btn.data('account_number'));
             $('#ifsc_code').val(btn.data('ifsc_code'));

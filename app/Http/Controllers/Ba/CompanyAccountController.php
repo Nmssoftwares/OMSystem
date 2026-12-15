@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\BaCompanyAccount;
 use App\Models\BaTransaction;
 use App\Models\Company;
+use App\Models\MasterBank;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -17,7 +18,15 @@ class CompanyAccountController extends Controller
 {
     public function index(Request $request)
     {
+        $companyId = auth()->user()->company_id;
         $data['title'] = 'Bank Accounts - Manage Accounts';
+        $data['masterBanks'] = MasterBank::where('is_active', true)
+            ->where(function ($q) use ($companyId) {
+                $q->where('company_id', MasterBank::GLOBAL_COMPANY_ID)
+                    ->orWhere('company_id', $companyId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
 
         return view('ba.view_company_accounts', $data);
     }
@@ -77,10 +86,10 @@ class CompanyAccountController extends Controller
                     . 'data-is_default="' . ($row->is_default ? 1 : 0) . '" '
                     . 'data-status="' . (int) $row->status . '" '
                     . 'data-notes="' . e($row->notes ?? '') . '" '
-                    . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
+                    . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAccountBtn" '
                     . 'data-id="' . $row->id . '" '
-                    . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                    . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
 
                 return $html;

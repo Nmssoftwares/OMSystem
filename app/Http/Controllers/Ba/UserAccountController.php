@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Ba;
 use App\Http\Controllers\Controller;
 use App\Models\BaUserAccount;
 use App\Models\Company;
+use App\Models\MasterBank;
 use App\Models\User;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
@@ -23,6 +24,14 @@ class UserAccountController extends Controller
             ->orderBy('first_name', 'asc')
             ->get();
 
+        $data['masterBanks'] = MasterBank::where('is_active', true)
+            ->where(function ($q) use ($companyId) {
+                $q->where('company_id', MasterBank::GLOBAL_COMPANY_ID)
+                    ->orWhere('company_id', $companyId);
+            })
+            ->orderBy('name', 'asc')
+            ->get();
+
         return view('ba.view_user_account', $data);
     }
 
@@ -37,7 +46,7 @@ class UserAccountController extends Controller
                 $phone = $row->user->phone ?? 'No Phone';
 
                 return '<div class="fw-bold text-dark">' . e($userName) . '</div>
-                        <small class="text-muted"><i class="bi bi-telephone me-1"></i>' . e($phone) . '</small>';
+                        <small class="text-muted"><i class="bi bi-telephone me-1" aria-hidden="true"></i>' . e($phone) . '</small>';
             })
             ->addColumn('holder_name', fn($row) => e($row->account_holder_name ?: 'NA'))
             ->addColumn('bank_info', function ($row) {
@@ -54,7 +63,7 @@ class UserAccountController extends Controller
                     $url = asset('storage/' . $row->bank_proof);
 
                     return '<div class="d-flex justify-content-center align-items-center">
-                                <a href="' . e($url) . '" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" title="View Proof" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-eye fs-6"></i></a>
+                                <a href="' . e($url) . '" target="_blank" class="btn btn-sm btn-outline-secondary rounded-circle" title="View Proof" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-eye fs-6" aria-hidden="true"></i></a>
                             </div>';
                 }
 
@@ -64,7 +73,7 @@ class UserAccountController extends Controller
                 $checked = (int) $row->is_verified === 1 ? 'checked' : '';
 
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input verify-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;" title="Toggle Verification">
+                    <input class="form-check-input verify-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle verification status" style="cursor:pointer; width:38px; height:20px;" title="Toggle Verification">
                 </div>';
             })
             ->addColumn('action', function ($row) {
@@ -73,8 +82,8 @@ class UserAccountController extends Controller
                     . 'data-id="' . $row->id . '" data-user_id="' . $row->user_id . '" data-subtype="' . (int) $row->submission_type . '" '
                     . 'data-holder="' . e($row->account_holder_name ?? '') . '" data-bank="' . e($row->bank_name ?? '') . '" data-account="' . e($row->account_number ?? '') . '" '
                     . 'data-ifsc="' . e($row->ifsc_code ?? '') . '" data-branch="' . e($row->branch_name ?? '') . '" data-upino="' . e($row->upi_number ?? '') . '" '
-                    . 'data-upiid="' . e($row->upi_id ?? '') . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteBankBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                    . 'data-upiid="' . e($row->upi_id ?? '') . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteBankBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
 
                 return $html;

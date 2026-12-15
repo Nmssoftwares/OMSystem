@@ -32,7 +32,7 @@
                             </button>
                         </div>
                     </div>
-                    <button type="button" title="Add Bank Details" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addBankModal">
+                    <button type="button" title="Add Bank Details" class="btn view-page-action" id="openAddBankModalBtn" data-bs-toggle="modal" data-bs-target="#addBankModal">
                         <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Bank Details
                     </button>
                 </div>
@@ -115,7 +115,14 @@
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control bank-req" name="bank_name" id="add_bank_name" placeholder=" ">
+                                <select name="bank_name" id="add_bank_name" class="form-select bank-req master-bank-select" data-ifsc-target="#add_ifsc_code">
+                                    <option value="">Select Bank</option>
+                                    @foreach($masterBanks ?? [] as $mbank)
+                                    <option value="{{ $mbank->name }}" data-ifsc-prefix="{{ $mbank->ifsc_prefix ?? '' }}">
+                                        {{ $mbank->name }}{{ $mbank->short_code ? ' (' . $mbank->short_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
                                 <label class="form-label-joint" for="add_bank_name">Bank Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_bank_name_error"></small>
@@ -129,7 +136,7 @@
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control bank-req" name="ifsc_code" id="add_ifsc_code" placeholder=" " maxlength="11">
+                                <input type="text" class="form-control bank-req text-uppercase" name="ifsc_code" id="add_ifsc_code" placeholder=" " maxlength="11">
                                 <label class="form-label-joint" for="add_ifsc_code">IFSC Code <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_ifsc_code_error"></small>
@@ -160,9 +167,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="saveBankBtn">Save Details</button>
+                    <button type="submit" class="btn" id="saveBankBtn" style="background-color: #334e68; color: #fff; border: none;">Save Details</button>
                 </div>
             </form>
         </div>
@@ -227,7 +234,14 @@
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control bank-req" name="bank_name" id="edit_bank_name" placeholder=" ">
+                                <select name="bank_name" id="edit_bank_name" class="form-select bank-req master-bank-select" data-ifsc-target="#edit_ifsc_code">
+                                    <option value="">Select Bank</option>
+                                    @foreach($masterBanks ?? [] as $mbank)
+                                    <option value="{{ $mbank->name }}" data-ifsc-prefix="{{ $mbank->ifsc_prefix ?? '' }}">
+                                        {{ $mbank->name }}{{ $mbank->short_code ? ' (' . $mbank->short_code . ')' : '' }}
+                                    </option>
+                                    @endforeach
+                                </select>
                                 <label class="form-label-joint" for="edit_bank_name">Bank Name <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_bank_name_error"></small>
@@ -241,7 +255,7 @@
                         </div>
                         <div class="col-md-6 bank-field-wrap">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control bank-req" name="ifsc_code" id="edit_ifsc_code" placeholder=" " maxlength="11">
+                                <input type="text" class="form-control bank-req text-uppercase" name="ifsc_code" id="edit_ifsc_code" placeholder=" " maxlength="11">
                                 <label class="form-label-joint" for="edit_ifsc_code">IFSC Code <span class="bank-star">*</span></label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_ifsc_code_error"></small>
@@ -272,9 +286,9 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light py-2">
+                <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="updateBankBtn">Update Details</button>
+                    <button type="submit" class="btn" id="updateBankBtn" style="background-color: #334e68; color: #fff; border: none;">Update Details</button>
                 </div>
             </form>
         </div>
@@ -327,9 +341,12 @@
                 text: 'Excel',
                 className: 'buttons-excel dt-button',
                 exportOptions: {
-                    columns: [0, 1, 2, 3],
+                    columns: [0, 1, 2, 3, 5],
                     format: {
-                        body: function(data, row, column, node) {
+                        body: function(data, row, column) {
+                            if (column === 5) {
+                                return /checked/i.test(data || '') ? 'Verified' : 'Unverified';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -392,6 +409,20 @@
             window.location.href = "{{ route('ba.user-accounts.export.pdf') }}";
         });
 
+        $(document).on('change', '.master-bank-select', function() {
+            const prefix = String($(this).find('option:selected').data('ifsc-prefix') || '').trim().toUpperCase();
+            const ifscTarget = $(this).data('ifsc-target');
+            if (!ifscTarget) return;
+
+            const $ifscInput = $(ifscTarget);
+            const currentIfsc = String($ifscInput.val() || '').trim().toUpperCase();
+
+            if (prefix && (!currentIfsc || currentIfsc.length <= 5 || !currentIfsc.startsWith(prefix))) {
+                $ifscInput.val(prefix).removeClass('is-invalid');
+                $('#' + $ifscInput.attr('id') + '_error').html('');
+            }
+        });
+
         $(document).on('change', '#add_user_id', function() {
             const selectedOption = $(this).find('option:selected');
             const holderName = String(selectedOption.attr('data-holder-name') || '').trim();
@@ -444,6 +475,18 @@
             handleSubmissionTypeChange('edit');
         });
 
+        $('#openAddBankModalBtn').on('click', function() {
+            const form = document.getElementById('addBankForm');
+            form.reset();
+            $('#add_submission_type').val('3');
+            handleSubmissionTypeChange('add');
+            $('.error').html('');
+            $('.form-control, .form-select').removeClass('is-invalid');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(form);
+            }
+        });
+
         $('#addBankForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -479,11 +522,29 @@
         });
 
         $(document).on('click', '.editBankBtn', function() {
+            const form = document.getElementById('editBankForm');
+            $('.error').html('');
+            $('.form-control, .form-select').removeClass('is-invalid');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(form);
+            }
+
+            const bankName = String($(this).data('bank') || '');
+            const $bankSelect = $('#edit_bank_name');
+            $bankSelect.find('option[data-custom-bank="1"]').remove();
+            if (bankName && !$bankSelect.find('option').toArray().some(opt => opt.value === bankName)) {
+                $bankSelect.append($('<option>', {
+                    value: bankName,
+                    text: bankName,
+                    'data-custom-bank': '1'
+                }));
+            }
+
             $('#edit_bank_id').val($(this).data('id'));
             $('#edit_user_id').val($(this).data('user_id'));
             $('#edit_submission_type').val($(this).data('subtype') || 3).trigger('change');
             $('#edit_account_holder_name').val($(this).data('holder'));
-            $('#edit_bank_name').val($(this).data('bank'));
+            $bankSelect.val(bankName);
             $('#edit_account_number').val($(this).data('account'));
             $('#edit_ifsc_code').val($(this).data('ifsc'));
             $('#edit_branch_name').val($(this).data('branch'));
