@@ -269,28 +269,28 @@
 
                 <div class="modal-body">
                     <div class="row g-3">
-                        <!-- Always Visible Core Fields -->
-                        <div class="col-md-6" id="rtxPaymentModeWrap">
-                            <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode*</label>
-                            <select class="form-select" id="rtx_payment_mode" name="payment_mode" required>
-                                <option value="">Select Payment Mode...</option>
-                                <option value="1">Cash</option>
-                                <option value="2">UPI</option>
-                                <option value="3">Bank Transfer</option>
-                                <option value="4">Cheque</option>
-                            </select>
-                            <small class="text-danger error" id="payment_mode_error"></small>
-                        </div>
-
+                        <!-- Step 1: Entry Type First -->
                         <div class="col-md-6" id="rtxTypeWrap">
                             <label class="form-label fw-semibold small" for="rtx_type">Entry Type*</label>
                             <select class="form-select" id="rtx_type" name="type" required>
+                                <option value="">Select Entry Type...</option>
                                 <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+ Money In)</option>
                                 <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (- Money Out / Withdraw)</option>
                             </select>
                             <small class="text-danger error" id="type_error"></small>
                         </div>
 
+                        <!-- Step 2: Payment Mode (All for Credit, Saved Account Modes for Debit, Blank if none saved for Debit) -->
+                        <div class="col-md-6" id="rtxPaymentModeWrap">
+                            <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode*</label>
+                            <select class="form-select" id="rtx_payment_mode" name="payment_mode" required>
+                                <option value="">Select Payment Mode...</option>
+                            </select>
+                            <small class="text-muted d-block mt-1" id="rtx_mode_hint"></small>
+                            <small class="text-danger error" id="payment_mode_error"></small>
+                        </div>
+
+                        <!-- Always Visible Core Fields -->
                         <div class="col-md-6" id="rtxPurposeWrap">
                             <label class="form-label fw-semibold small" for="rtx_purpose">Category / Purpose*</label>
                             <input type="text" class="form-control" id="rtx_purpose" name="purpose" list="rtxPurposeSuggestions" maxlength="150" placeholder="e.g. PS Receipt, Temporary Udhaar, Cash Deposit..." required>
@@ -415,10 +415,18 @@
 @section('scripts')
 <script>
     let bankAccountsTable;
+    let currentAccountSavedModes = [];
     const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
     const TODAY_DATE_STR = "{{ now()->toDateString() }}";
     const CREDIT_TYPE_VAL = "{{ \App\Models\BaTransaction::TYPE_CREDIT }}";
     const DEBIT_TYPE_VAL = "{{ \App\Models\BaTransaction::TYPE_DEBIT }}";
+
+    const ALL_RTX_MODES = {
+        '1': 'Cash',
+        '2': 'UPI',
+        '3': 'Bank Transfer',
+        '4': 'Cheque'
+    };
 
     const RTX_PURPOSES_BY_TYPE = {
         [String(CREDIT_TYPE_VAL)]: [
@@ -491,6 +499,63 @@
         return true;
     }
 
+    function populateRtxPaymentModesByType() {
+        const typeVal = String($('#rtx_type').val() || '').trim();
+        const $select = $('#rtx_payment_mode');
+        const $hint = $('#rtx_mode_hint');
+        const prevSelected = String($select.val() || '').trim();
+
+        $select.empty();
+
+        if (!typeVal) {
+            $select.append('<option value="">Select Payment Mode...</option>');
+            $hint.text('Select Entry Type first.');
+            syncRtxFieldsByPaymentMode();
+            return;
+        }
+
+        const isDebit = typeVal === String(DEBIT_TYPE_VAL);
+        const normalizedSaved = Array.isArray(currentAccountSavedModes) ?
+            currentAccountSavedModes.map(m => String(m).trim().toLowerCase()).filter(Boolean) : [];
+
+        if (isDebit && normalizedSaved.length === 0) {
+            $select.append('<option value=""></option>');
+            $select.val('');
+            $hint.text('No payment modes saved for this account. Configure them in Manage Payment Modes.');
+            syncRtxFieldsByPaymentMode();
+            return;
+        }
+
+        $select.append('<option value="">Select Payment Mode...</option>');
+
+        let availableEntries = Object.entries(ALL_RTX_MODES);
+
+        if (isDebit) {
+            availableEntries = availableEntries.filter(([key, label]) => {
+                return normalizedSaved.includes(String(key).toLowerCase()) ||
+                    normalizedSaved.includes(String(label).toLowerCase());
+            });
+            $hint.text('Showing payment modes saved for this account.');
+        } else {
+            $hint.text('All payment modes available for incoming credit.');
+        }
+
+        availableEntries.forEach(([key, label]) => {
+            $select.append($('<option>', {
+                value: key,
+                text: label
+            }));
+        });
+
+        if (prevSelected && availableEntries.some(([k]) => String(k) === prevSelected)) {
+            $select.val(prevSelected);
+        } else {
+            $select.val('');
+        }
+
+        syncRtxFieldsByPaymentMode();
+    }
+
     function syncRtxPurposeByType(resetCurrentValue = false) {
         const typeVal = String($('#rtx_type').val() || CREDIT_TYPE_VAL);
         const list = RTX_PURPOSES_BY_TYPE[typeVal] || RTX_PURPOSES_BY_TYPE[String(CREDIT_TYPE_VAL)];
@@ -517,7 +582,7 @@
             }
         }
 
-        syncRtxFieldsByPaymentMode();
+        populateRtxPaymentModesByType();
     }
 
     function syncRtxFieldsByPaymentMode() {
@@ -541,17 +606,14 @@
         }
 
         if (modeVal === '2') {
-            // UPI
             $('#rtx_date_label').text('Transaction Date*');
             $('#rtx_reference_label').text('UPI Ref / Transaction ID');
             $('#rtx_reference_no').attr('placeholder', 'Enter UPI Ref ID');
         } else if (modeVal === '4') {
-            // Cheque
             $('#rtx_date_label').text('Cheque Date*');
             $('#rtx_reference_label').text('Cheque No');
             $('#rtx_reference_no').attr('placeholder', 'Enter Cheque number');
         } else {
-            // Bank Transfer
             $('#rtx_date_label').text('Transaction Date*');
             $('#rtx_reference_label').text('UTR / Reference No');
             $('#rtx_reference_no').attr('placeholder', 'Enter UTR / Reference number');
@@ -658,15 +720,25 @@
             const accountId = btn.data('id');
             const label = btn.data('label') || '';
             const balance = parseFloat(btn.data('balance') || 0).toFixed(2);
+            let modes = [];
+
+            try {
+                const raw = btn.attr('data-modes');
+                modes = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
+            } catch (_) {
+                modes = [];
+            }
+
+            currentAccountSavedModes = modes;
 
             $('#recordAccountTxForm')[0].reset();
             $('#recordAccountTxForm .error').html('');
             $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
             $('#rtx_account_id').val(accountId);
             $('#rtx_account_subtitle').text(`${label} — Balance: ₹ ${balance}`);
-            $('#rtx_payment_mode').val('');
             $('#rtx_transaction_date').val(TODAY_DATE_STR);
-            $('#rtx_type').val(CREDIT_TYPE_VAL);
+            $('#rtx_type').val('');
+            $('#rtx_payment_mode').val('');
 
             syncRtxPurposeByType(false);
 
@@ -698,10 +770,23 @@
             $('#recordAccountTxForm .error').html('');
             $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
 
+            const typeVal = String($('#rtx_type').val() || '').trim();
+            if (!typeVal) {
+                $('#rtx_type').addClass('is-invalid');
+                $('#type_error').text('Please select an entry type.');
+                return;
+            }
+
             const paymentModeVal = String($('#rtx_payment_mode').val() || '').trim();
             if (!paymentModeVal) {
                 $('#rtx_payment_mode').addClass('is-invalid');
-                $('#payment_mode_error').text('Please select a payment mode.');
+                const isDebitWithoutModes = typeVal === String(DEBIT_TYPE_VAL) &&
+                    (!Array.isArray(currentAccountSavedModes) || currentAccountSavedModes.length === 0);
+                $('#payment_mode_error').text(
+                    isDebitWithoutModes ?
+                    'No payment modes configured for this account for Debit.' :
+                    'Please select a payment mode.'
+                );
                 return;
             }
 
@@ -725,8 +810,8 @@
                 type: 'POST',
                 data: {
                     _token: $('meta[name="csrf-token"]').attr('content'),
+                    type: typeVal,
                     payment_mode: paymentModeVal,
-                    type: $('#rtx_type').val(),
                     purpose: purposeVal,
                     amount: $('#rtx_amount').val(),
                     transaction_date: $('#rtx_transaction_date').val() || TODAY_DATE_STR,

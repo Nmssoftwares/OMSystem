@@ -57,6 +57,20 @@ class CompanyAccountController extends Controller
         return $fallbackId;
     }
 
+    private static function isModeAllowedForAccount(BaCompanyAccount $account, int $modeId): bool
+    {
+        $savedModes = $account->paymentModes->pluck('payment_mode')->filter()->values()->all();
+        if (empty($savedModes)) {
+            return true;
+        }
+
+        $modeLabel = strtolower((string) (self::RTX_PAYMENT_MODES[$modeId] ?? BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
+        $normalizedSaved = array_map(fn($m) => strtolower(trim((string) $m)), $savedModes);
+
+        return in_array(strtolower((string) $modeId), $normalizedSaved, true)
+            || ($modeLabel !== '' && in_array($modeLabel, $normalizedSaved, true));
+    }
+
     public function index(Request $request)
     {
         $companyId = (int) auth()->user()->company_id;
@@ -283,8 +297,8 @@ class CompanyAccountController extends Controller
         ));
 
         $validated = $request->validate([
-            'payment_mode'     => ['required', Rule::in($allowedModeKeys)],
             'type'             => ['required', 'integer', Rule::in([BaTransaction::TYPE_CREDIT, BaTransaction::TYPE_DEBIT])],
+            'payment_mode'     => ['required', Rule::in($allowedModeKeys)],
             'purpose'          => 'required|string|max:150',
             'amount'           => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
@@ -293,6 +307,7 @@ class CompanyAccountController extends Controller
             'reference_no'     => 'nullable|string|max:100',
             'notes'            => 'nullable|string|max:1000',
         ], [
+            'type.required'         => 'Please select an entry type.',
             'payment_mode.required' => 'Please select a payment mode.',
             'purpose.required'      => 'Category / Purpose is required.',
         ]);
@@ -314,9 +329,20 @@ class CompanyAccountController extends Controller
                 ], 422);
             }
 
-            $type = (int) $validated['type'];
-            $amount = round((float) $validated['amount'], 2);
-            $currentBalance = round((float) $account->current_balance, 2);
+            $type = (int)$validated['type'];
+            $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], 1);
+
+            if ($type === BaTransaction::TYPE_DEBIT && !self::isModeAllowedForAccount($account, $modeId)) {
+                DB::rollBack();
+
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Selected payment mode is not enabled for this bank account.',
+                ], 422);
+            }
+
+            $amount = round((float)$validated['amount'], 2);
+            $currentBalance = round((float)$account->current_balance, 2);
 
             if ($type === BaTransaction::TYPE_CREDIT) {
                 $newBalance = round($currentBalance + $amount, 2);
@@ -332,7 +358,6 @@ class CompanyAccountController extends Controller
                 $newBalance = round($currentBalance - $amount, 2);
             }
 
-            $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], 1);
             $modeLabel = strtolower((string) (self::RTX_PAYMENT_MODES[$modeId] ?? BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
             $isCashMode = $modeId === 1 || str_contains($modeLabel, 'cash');
 
@@ -432,7 +457,7 @@ class CompanyAccountController extends Controller
         DB::beginTransaction();
         try {
             $isDefault = $request->boolean('is_default');
-            $accountType = !empty($validated['account_type']) ? (int) $validated['account_type'] : null;
+            $accountType = !empty($validated['account_type']) ? (int)$validated['account_type'] : null;
 
             if ($isDefault) {
                 BaCompanyAccount::forCompany($companyId)
@@ -523,8 +548,8 @@ class CompanyAccountController extends Controller
             'status' => 'required|in:0,1',
         ]);
 
-        $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int) $request->id);
-        $account->status = (int) $request->status;
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int)$request->id);
+        $account->status = (int)$request->status;
         $account->save();
 
         return response()->json([
