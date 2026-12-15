@@ -133,46 +133,6 @@
       gap: 8px;
    }
 
-   .pc-table thead th {
-      padding: 10px 14px;
-      background: #f8fafc;
-      border-bottom: 1px solid #e2e8f0;
-      color: #64748b;
-      font-size: 0.69rem;
-      font-weight: 700;
-      letter-spacing: 0.35px;
-      text-transform: uppercase;
-      white-space: nowrap;
-   }
-
-   .pc-table tbody td {
-      padding: 10px 14px;
-      border-bottom: 1px solid #f1f5f9;
-      font-size: 0.83rem;
-   }
-
-   .pc-table tbody tr:last-child td {
-      border-bottom: 0;
-   }
-
-   .pc-empty-state {
-      padding: 24px 14px !important;
-      text-align: center;
-      color: #64748b;
-   }
-
-   .pc-empty-icon {
-      width: 42px;
-      height: 42px;
-      border-radius: 12px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      background: #edf4ff;
-      color: #1d3557;
-      font-size: 19px;
-   }
-
    [data-theme="dark"] .pc-metric-card,
    [data-theme="dark"] .pc-chart-card {
       background: var(--bs-body-bg) !important;
@@ -180,13 +140,11 @@
    }
 
    [data-theme="dark"] .pc-metric-val,
-   [data-theme="dark"] .pc-panel-title,
-   [data-theme="dark"] .pc-table .text-dark {
+   [data-theme="dark"] .pc-panel-title {
       color: #f8fafc !important;
    }
 
-   [data-theme="dark"] .pc-metric-lbl,
-   [data-theme="dark"] .pc-empty-state {
+   [data-theme="dark"] .pc-metric-lbl {
       color: #94a3b8;
    }
 
@@ -198,22 +156,6 @@
    [data-theme="dark"] .pc-mini-stat {
       background: rgba(255, 255, 255, 0.04);
       border-color: rgba(255, 255, 255, 0.1);
-   }
-
-   [data-theme="dark"] .pc-table thead th {
-      background: rgba(255, 255, 255, 0.04);
-      border-color: rgba(255, 255, 255, 0.12);
-      color: #cbd5e1;
-   }
-
-   [data-theme="dark"] .pc-table tbody td {
-      border-color: rgba(255, 255, 255, 0.08);
-      color: #e2e8f0;
-   }
-
-   [data-theme="dark"] .pc-empty-icon {
-      background: rgba(96, 165, 250, 0.14);
-      color: #93c5fd;
    }
 </style>
 @endsection
@@ -273,7 +215,7 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
    </div>
 
    <!-- Analytics Charts Row -->
-   <div class="row g-3 mb-3">
+   <div class="row g-3 mb-4">
       <div class="col-lg-5">
          <div class="pc-chart-card">
             <div class="pc-panel-header">
@@ -332,72 +274,7 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
          </div>
       </div>
    </div>
-
-   <!-- Recent Entries Table Card -->
-   <div class="pc-chart-card">
-      <div class="pc-panel-header">
-         <h2 class="pc-panel-title">
-            <i class="bi bi-clock-history text-primary" aria-hidden="true"></i>Recent Petty Cash Entries
-         </h2>
-         <a href="{{ route('pc.transactions.create') }}" class="btn btn-sm fw-semibold" style="background-color: #334e68; color: #fff; border: none;">
-            <i class="bi bi-plus-circle me-1" aria-hidden="true"></i>Add Entry
-         </a>
-      </div>
-
-      <div class="table-responsive">
-         <table class="table table-hover align-middle mb-0 pc-table">
-            <thead>
-               <tr>
-                  <th>Worker</th>
-                  <th>Type</th>
-                  <th>Paid From</th>
-                  <th>Date</th>
-                  <th class="text-end">Amount</th>
-               </tr>
-            </thead>
-            <tbody>
-               @forelse($recentTransactions ?? [] as $tx)
-               <tr>
-                  <td class="fw-semibold text-dark">
-                     {{ $tx->user ? trim($tx->user->first_name . ' ' . ($tx->user->last_name ?? '')) : 'General Expense' }}
-                  </td>
-                  <td>
-                     @if($tx->transactionType)
-                     <span class="badge {{ $tx->transactionType->is_deduct_from_salary ? 'bg-danger-subtle text-danger border' : 'bg-primary-subtle text-primary border' }}">
-                        {{ $tx->transactionType->type_name }}
-                     </span>
-                     @else
-                     <span class="badge bg-light text-dark border">Labour Expense</span>
-                     @endif
-                  </td>
-                  <td>
-                     @if($tx->payment_mode === 'bank' && $tx->bankAccount)
-                     <span class="fw-medium text-dark">{{ $tx->bankAccount->bank_name }}</span>
-                     <small class="text-muted">({{ $tx->bankAccount->account_number }})</small>
-                     @else
-                     <span class="badge bg-light text-dark border">Cash</span>
-                     @endif
-                  </td>
-                  <td>{{ $tx->transaction_date ? \Carbon\Carbon::parse($tx->transaction_date)->format('d-M-Y') : '-' }}</td>
-                  <td class="text-end fw-bold text-success">₹ {{ number_format((float) ($tx->amount ?? 0), 2) }}</td>
-               </tr>
-               @empty
-               <tr>
-                  <td colspan="5" class="pc-empty-state">
-                     <span class="pc-empty-icon"><i class="bi bi-wallet2" aria-hidden="true"></i></span>
-                     <div class="mt-2 fw-semibold">No recent petty cash entries found.</div>
-                  </td>
-               </tr>
-               @endforelse
-            </tbody>
-         </table>
-      </div>
-   </div>
 </section>
-
-<a href="{{ route('pc.transactions.create') }}" title="Add Entry" aria-label="Add Entry" class="floating-action-btn">
-   <i class="bi bi-plus-lg" aria-hidden="true"></i>
-</a>
 @endsection
 
 @section('scripts')

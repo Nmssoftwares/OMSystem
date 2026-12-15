@@ -32,13 +32,6 @@ class DashboardController extends Controller
             ->where('payment_mode', 'bank')
             ->sum('amount') ?? 0);
 
-        $data['recentTransactions'] = PettyCashTransaction::with(['user', 'transactionType', 'bankAccount'])
-            ->where('company_id', $companyId)
-            ->orderByDesc('transaction_date')
-            ->orderByDesc('id')
-            ->take(5)
-            ->get();
-
         return view('pc.dashboard', $data);
     }
 }

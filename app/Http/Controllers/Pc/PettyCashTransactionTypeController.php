@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
+use App\Models\Company;
 use App\Models\PettyCashTransactionType;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Yajra\DataTables\Facades\DataTables;
@@ -29,19 +31,19 @@ class PettyCashTransactionTypeController extends Controller
             ->addColumn('deduct_badge', function ($row) {
                 $checked = (int) $row->is_deduct_from_salary === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input deduction-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input deduction-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle salary deduction" style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('status_badge', function ($row) {
                 $checked = (int) $row->status === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle transaction type status" style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editTypeBtn" data-id="' . $row->id . '" data-name="' . e($row->type_name) . '" data-deduct="' . (int) $row->is_deduct_from_salary . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTypeBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editTypeBtn" data-id="' . $row->id . '" data-name="' . e($row->type_name) . '" data-deduct="' . (int) $row->is_deduct_from_salary . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTypeBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
                 return $html;
             })
@@ -71,9 +73,11 @@ class PettyCashTransactionTypeController extends Controller
                 'message' => 'Transaction type added successfully.',
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to add transaction type: ' . $e->getMessage(),
+                'message' => 'Failed to add transaction type.',
             ], 500);
         }
     }
@@ -99,9 +103,11 @@ class PettyCashTransactionTypeController extends Controller
                 'message' => 'Transaction type updated successfully.',
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to update transaction type: ' . $e->getMessage(),
+                'message' => 'Failed to update transaction type.',
             ], 500);
         }
     }
@@ -157,9 +163,11 @@ class PettyCashTransactionTypeController extends Controller
                 'message' => 'Transaction type deleted successfully.',
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status' => 'error',
-                'message' => 'Failed to delete transaction type: ' . $e->getMessage(),
+                'message' => 'Failed to delete transaction type.',
             ], 500);
         }
     }
@@ -168,7 +176,7 @@ class PettyCashTransactionTypeController extends Controller
     {
         $companyId = auth()->user()->company_id;
         $types = PettyCashTransactionType::where('company_id', $companyId)->latest()->get();
-        $company = \App\Models\Company::find($companyId);
+        $company = Company::find($companyId);
 
         $data = [
             'types'        => $types,
@@ -176,7 +184,7 @@ class PettyCashTransactionTypeController extends Controller
             'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ];
 
-        $pdf = \Barryvdh\DomPDF\Facade\Pdf::loadView('pc.pdf.transaction_types_list', $data);
+        $pdf = Pdf::loadView('pc.pdf.transaction_types_list', $data);
         return $pdf->download('Transaction_Types_' . date('Ymd_His') . '.pdf');
     }
 }
