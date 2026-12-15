@@ -4,11 +4,12 @@ namespace App\Http\Controllers\Ps;
 
 use App\Http\Controllers\Controller;
 use App\Models\ProjectType;
+use App\Models\Project;
+use App\Models\Company;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
-use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
 
 class ProjectTypeController extends Controller
@@ -35,15 +36,15 @@ class ProjectTypeController extends Controller
                 return '<div class="fw-bold text-dark">' . e($row->type_name) . '</div>';
             })
             ->addColumn('status_badge', function ($row) {
-                $checked = (int)$row->status === 1 ? 'checked' : '';
+                $checked = (int) $row->status === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle project type status" style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editTypeBtn" data-id="' . $row->id . '" data-name="' . e($row->type_name) . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTypeBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editTypeBtn" data-id="' . $row->id . '" data-name="' . e($row->type_name) . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTypeBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
                 return $html;
             })
@@ -88,7 +89,7 @@ class ProjectTypeController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to add project type: ' . $e->getMessage()
+                'message' => 'Failed to add project type: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -131,7 +132,7 @@ class ProjectTypeController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to update project type: ' . $e->getMessage()
+                'message' => 'Failed to update project type: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -149,7 +150,7 @@ class ProjectTypeController extends Controller
         $companyId = auth()->user()->company_id;
         $projectType = ProjectType::where('company_id', $companyId)->findOrFail($request->id);
 
-        $projectType->status = (int)$request->status;
+        $projectType->status = (int) $request->status;
         $projectType->save();
 
         return response()->json([
@@ -168,7 +169,7 @@ class ProjectTypeController extends Controller
 
         $hasProjects = method_exists($projectType, 'projects')
             ? $projectType->projects()->exists()
-            : \App\Models\Project::where('company_id', $companyId)
+            : Project::where('company_id', $companyId)
             ->where('project_type_id', $projectType->id)
             ->exists();
 
@@ -189,7 +190,7 @@ class ProjectTypeController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to delete project type: ' . $e->getMessage()
+                'message' => 'Failed to delete project type: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -207,7 +208,7 @@ class ProjectTypeController extends Controller
         $data = [
             'projectTypes' => $projectTypes,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
-            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png'
+            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ];
 
         $pdf = Pdf::loadView('ps.pdf.project_types_list', $data);

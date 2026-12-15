@@ -95,7 +95,7 @@
          <div class="ps-pay-summary">
             <div class="ps-pay-stat">
                <span class="ps-pay-stat-label">Total Contract Value</span>
-               <span class="ps-pay-stat-val">₹{{ number_format((float) ($totalContract ?? 0), 2) }}</span>
+               <span class="ps-pay-stat-val" id="summaryTotalContract">₹{{ number_format((float) ($totalContract ?? 0), 2) }}</span>
             </div>
             <div class="ps-pay-stat">
                <span class="ps-pay-stat-label">Total Received (Clients)</span>
@@ -276,7 +276,7 @@
             </div>
             <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn" id="savePaymentBtn" style="background-color: #1d3557; color: #fff; font-weight: 600;">Save Receipt</button>
+               <button type="submit" class="btn" id="savePaymentBtn" style="background-color: #334e68; color: #fff; border: none; font-weight: 600;">Save Receipt</button>
             </div>
          </form>
       </div>
@@ -385,7 +385,7 @@
             </div>
             <div class="modal-footer bg-light">
                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-               <button type="submit" class="btn" id="updatePaymentBtn" style="background-color: #1d3557; color: #fff;">Update Receipt</button>
+               <button type="submit" class="btn" id="updatePaymentBtn" style="background-color: #334e68; color: #fff; border: none; font-weight: 600;">Update Receipt</button>
             </div>
          </form>
       </div>
@@ -460,6 +460,19 @@ $metaPayload = isset($projectsMeta)
       box.removeClass('d-none');
    }
 
+   function refreshSummaryStrip(json) {
+      if (!json || !json.summary) return;
+      if (json.summary.total_contract !== undefined) {
+         $('#summaryTotalContract').text('₹' + json.summary.total_contract);
+      }
+      if (json.summary.total_received !== undefined) {
+         $('#summaryTotalReceived').text('₹' + json.summary.total_received);
+      }
+      if (json.summary.total_pending !== undefined) {
+         $('#summaryTotalPending').text('₹' + json.summary.total_pending);
+      }
+   }
+
    $(document).ready(function() {
       renderSelectedProjectSummary();
 
@@ -484,6 +497,9 @@ $metaPayload = isset($projectsMeta)
             data: function(d) {
                d.project_id = $('#project_id').val();
             }
+         },
+         drawCallback: function(settings) {
+            refreshSummaryStrip(settings.json);
          },
          dom: 'Bfrtip',
          buttons: [{
@@ -554,6 +570,16 @@ $metaPayload = isset($projectsMeta)
          window.location.href = url;
       });
 
+      $('#openAddPaymentModalBtn').on('click', function() {
+         const form = document.getElementById('addPaymentForm');
+         if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+            formValidation.clear(form);
+         }
+         $('#addPaymentForm .error').html('');
+         $('#addPaymentForm .form-control, #addPaymentForm .form-select').removeClass('is-invalid');
+         renderSelectedProjectSummary();
+      });
+
       // Store Payment
       $('#addPaymentForm').on('submit', function(e) {
          e.preventDefault();
@@ -571,7 +597,7 @@ $metaPayload = isset($projectsMeta)
                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
             },
             success: function(response) {
-               btn.prop('disabled', false).html('<i class="bi bi-check-circle me-1"></i>Save Receipt');
+               btn.prop('disabled', false).text('Save Receipt');
                if (response.status === 'success') {
                   $('#addPaymentModal').modal('hide');
                   if (typeof showAlert === 'function') {
@@ -596,7 +622,7 @@ $metaPayload = isset($projectsMeta)
                }
             },
             error: function(xhr) {
-               btn.prop('disabled', false).html('<i class="bi bi-check-circle me-1"></i>Save Receipt');
+               btn.prop('disabled', false).text('Save Receipt');
                if (typeof formValidation !== 'undefined') {
                   formValidation.requestError(form, xhr, 'Error saving payment.');
                }
@@ -606,6 +632,10 @@ $metaPayload = isset($projectsMeta)
 
       // Open Edit Modal
       $(document).on('click', '.editPaymentBtn', function() {
+         const modalEl = document.getElementById('editPaymentModal');
+         if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+            formValidation.clear(modalEl);
+         }
          const raw = $(this).attr('data-payment');
          if (!raw) return;
          const p = JSON.parse(raw);
@@ -626,6 +656,7 @@ $metaPayload = isset($projectsMeta)
       // Submit Edit Modal
       $('#editPaymentForm').on('submit', function(e) {
          e.preventDefault();
+         const modalEl = document.getElementById('editPaymentModal');
          const id = $('#edit_payment_id').val();
          const btn = $('#updatePaymentBtn');
          btn.prop('disabled', true).text('Updating...');
@@ -651,7 +682,7 @@ $metaPayload = isset($projectsMeta)
             error: function(xhr) {
                btn.prop('disabled', false).text('Update Receipt');
                if (typeof formValidation !== 'undefined') {
-                  formValidation.requestError(document.getElementById('editPaymentModal'), xhr, 'Error updating payment.');
+                  formValidation.requestError(modalEl, xhr, 'Error updating payment.');
                }
             }
          });
@@ -659,12 +690,18 @@ $metaPayload = isset($projectsMeta)
 
       // Open Delete Modal
       $(document).on('click', '.deletePaymentBtn', function() {
+         const modalEl = document.getElementById('deletePaymentModal');
+         if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+            formValidation.clear(modalEl);
+         }
          $('#delete_payment_id').val($(this).data('id'));
+         $('#confirmDeletePaymentBtn').prop('disabled', false).text('Yes, Delete');
          $('#deletePaymentModal').modal('show');
       });
 
       // Confirm Delete
       $('#confirmDeletePaymentBtn').on('click', function() {
+         const modalEl = document.getElementById('deletePaymentModal');
          const id = $('#delete_payment_id').val();
          const btn = $(this);
          btn.prop('disabled', true).text('Deleting...');
@@ -687,7 +724,7 @@ $metaPayload = isset($projectsMeta)
             error: function(xhr) {
                btn.prop('disabled', false).text('Yes, Delete');
                if (typeof formValidation !== 'undefined') {
-                  formValidation.requestError(document.getElementById('deletePaymentModal'), xhr, 'Error deleting payment.');
+                  formValidation.requestError(modalEl, xhr, 'Error deleting payment.');
                }
             }
          });

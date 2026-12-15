@@ -55,9 +55,9 @@
                     @csrf
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center ps-project-form-heading" style="font-size: 15px;">
-                        <span><i class="bi bi-kanban text-primary me-1"></i>Add Project / Site</span>
+                        <span><i class="bi bi-kanban text-primary me-1" aria-hidden="true"></i>Add Project / Site</span>
                         <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1"></i>View Projects
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Projects
                         </a>
                     </div>
 
@@ -251,10 +251,8 @@
             }
 
             const btn = $('#saveBtn');
-            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Saving...');
-            if (typeof $('#nms-loader-overlay').addClass === 'function') {
-                $('#nms-loader-overlay').addClass('active');
-            }
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>SAVING...');
+            $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
                 url: "{{ route('ps.projects.store') }}",
@@ -264,9 +262,7 @@
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
                 success: function(response) {
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
@@ -275,12 +271,12 @@
                             window.location.href = "{{ route('ps.projects.index') }}";
                         }, 1000);
                     } else {
-                        btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>SAVE PROJECT');
+                        btn.prop('disabled', false).text('SAVE');
                         formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>SAVE PROJECT');
+                    btn.prop('disabled', false).text('SAVE');
                     $('#nms-loader-overlay').removeClass('active');
                     formValidation.requestError(form, xhr, 'Error creating project.');
                 }
@@ -288,10 +284,14 @@
         });
 
         $('#clearBtn').on('click', function() {
-            $('#addProjectForm')[0].reset();
+            const form = document.getElementById('addProjectForm');
+            form.reset();
             syncEndDateMin();
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(form);
+            }
         });
     });
 </script>

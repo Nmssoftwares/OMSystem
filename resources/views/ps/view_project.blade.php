@@ -108,9 +108,12 @@
                 text: 'Excel',
                 className: 'buttons-excel dt-button',
                 exportOptions: {
-                    columns: [0, 1, 2, 3, 4, 5, 6],
+                    columns: [0, 1, 2, 3, 4, 5, 6, 7],
                     format: {
-                        body: function(data) {
+                        body: function(data, row, column) {
+                            if (column === 7) {
+                                return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -184,15 +187,25 @@
 
         // 1. Open Delete Modal on Delete Button Click
         $(document).on('click', '.deleteProjectBtn', function() {
+            const modalEl = document.getElementById('deleteProjectModal');
             let projectId = $(this).data('id');
             $('#delete_project_id').val(projectId);
+            $('#confirmDeleteBtn').prop('disabled', false).text('Yes, Delete');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(modalEl);
+            }
             $('#deleteProjectModal').modal('show');
         });
 
         // 2. Confirm Delete AJAX Request
         $('#confirmDeleteBtn').on('click', function() {
+            const modalEl = document.getElementById('deleteProjectModal');
             let projectId = $('#delete_project_id').val();
             let btn = $(this);
+
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(modalEl);
+            }
 
             btn.prop('disabled', true).text('Deleting...');
             $('#nms-loader-overlay').addClass('active');
@@ -214,14 +227,16 @@
                             showAlert('success', response.message);
                         }
                         projectsTable.ajax.reload(null, false);
-                    } else {
+                    } else if (typeof formValidation !== 'undefined') {
                         formValidation.formError(document.getElementById('projectsTable').closest('.card-soft'), response.message);
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
                     $('#nms-loader-overlay').removeClass('active');
-                    formValidation.requestError(document.getElementById('deleteProjectModal'), xhr, 'Error deleting project.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(modalEl, xhr, 'Error deleting project.');
+                    }
                 }
             });
         });
@@ -254,7 +269,9 @@
                 error: function(xhr) {
                     $('#nms-loader-overlay').removeClass('active');
                     toggle.prop('checked', !status);
-                    formValidation.requestError(document.getElementById('projectsTable').closest('.card-soft'), xhr, 'Error updating status.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('projectsTable').closest('.card-soft'), xhr, 'Error updating status.');
+                    }
                 }
             });
         });

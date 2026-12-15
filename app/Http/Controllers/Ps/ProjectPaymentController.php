@@ -88,6 +88,10 @@ class ProjectPaymentController extends Controller
          $query->where('payment_mode', $request->string('payment_mode')->trim());
       }
 
+      $totalContract = (float) Project::where('company_id', $companyId)->sum('contract_value');
+      $totalReceived = (float) ProjectPayment::where('company_id', $companyId)->sum('amount');
+      $totalPending = max(0.0, $totalContract - $totalReceived);
+
       return DataTables::of($query)
          ->addColumn('receipt_col', function ($row) {
             $ref = $row->reference_no ? '<br><small class="text-muted">Ref: ' . e($row->reference_no) . '</small>' : '';
@@ -132,11 +136,18 @@ class ProjectPaymentController extends Controller
             ]));
 
             $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-            $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editPaymentBtn" data-payment="' . $payload . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></button>';
-            $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deletePaymentBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+            $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editPaymentBtn" data-payment="' . $payload . '" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
+            $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deletePaymentBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
             $html .= '</div>';
             return $html;
          })
+         ->with([
+            'summary' => [
+               'total_contract' => number_format($totalContract, 2),
+               'total_received' => number_format($totalReceived, 2),
+               'total_pending'  => number_format($totalPending, 2),
+            ],
+         ])
          ->rawColumns(['receipt_col', 'project_col', 'date_col', 'account_col', 'amount_col', 'action'])
          ->make(true);
    }

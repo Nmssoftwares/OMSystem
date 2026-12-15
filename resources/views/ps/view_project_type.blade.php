@@ -46,7 +46,7 @@
                             </div>
                         </div>
 
-                        <button type="button" class="btn view-page-action" data-bs-toggle="modal" data-bs-target="#addTypeModal">
+                        <button type="button" class="btn view-page-action" id="openAddTypeModalBtn" data-bs-toggle="modal" data-bs-target="#addTypeModal">
                             <i class="bi bi-plus-circle-fill me-1" aria-hidden="true"></i>Add Type
                         </button>
                     </div>
@@ -99,7 +99,7 @@
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="saveTypeBtn" style="background-color: #1d3557; color: #fff;">Save Type</button>
+                    <button type="submit" class="btn" id="saveTypeBtn" style="background-color: #334e68; color: #fff; border: none;">Save Type</button>
                 </div>
             </form>
         </div>
@@ -135,7 +135,7 @@
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="updateTypeBtn" style="background-color: #1d3557; color: #fff;">Update Type</button>
+                    <button type="submit" class="btn" id="updateTypeBtn" style="background-color: #334e68; color: #fff; border: none;">Update Type</button>
                 </div>
             </form>
         </div>
@@ -190,7 +190,10 @@
                 exportOptions: {
                     columns: [0, 1],
                     format: {
-                        body: function(data) {
+                        body: function(data, row, column) {
+                            if (column === 1) {
+                                return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -240,6 +243,16 @@
             });
         }
 
+        $('#openAddTypeModalBtn').on('click', function() {
+            const form = document.getElementById('addTypeForm');
+            form.reset();
+            $('#add_type_name_error').text('');
+            $('#add_type_name').removeClass('is-invalid');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(form);
+            }
+        });
+
         // 1. Add Type Form Submit
         $('#addTypeForm').on('submit', function(e) {
             e.preventDefault();
@@ -248,6 +261,7 @@
             let btn = $('#saveTypeBtn');
             btn.prop('disabled', true).text('Saving...');
             $('#add_type_name_error').text('');
+            $('#add_type_name').removeClass('is-invalid');
 
             $.ajax({
                 url: "{{ route('ps.project-types.store') }}",
@@ -272,11 +286,15 @@
 
         // 2. Open Edit Modal & Populate Data
         $(document).on('click', '.editTypeBtn', function() {
+            const form = document.getElementById('editTypeForm');
             let id = $(this).data('id');
             let name = $(this).data('name');
             $('#edit_type_id').val(id);
-            $('#edit_type_name').val(name);
+            $('#edit_type_name').val(name).removeClass('is-invalid');
             $('#edit_type_name_error').text('');
+            if (typeof formValidation !== 'undefined' && typeof formValidation.clear === 'function') {
+                formValidation.clear(form);
+            }
             $('#editTypeModal').modal('show');
         });
 
@@ -289,6 +307,7 @@
             let btn = $('#updateTypeBtn');
             btn.prop('disabled', true).text('Updating...');
             $('#edit_type_name_error').text('');
+            $('#edit_type_name').removeClass('is-invalid');
 
             $.ajax({
                 url: "{{ url('ps/project-types/update') }}/" + id,

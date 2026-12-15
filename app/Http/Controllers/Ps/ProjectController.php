@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 
 class ProjectController extends Controller
 {
@@ -70,7 +71,7 @@ class ProjectController extends Controller
                     return '<span class="text-muted">NA</span>';
                 }
                 $name = e($this->formatUserDisplayName($row->siteIncharge));
-                $phone = !empty($row->siteIncharge->phone) ? '<br><small class="text-muted"><i class="bi bi-telephone me-1"></i>' . e($row->siteIncharge->phone) . '</small>' : '';
+                $phone = !empty($row->siteIncharge->phone) ? '<br><small class="text-muted"><i class="bi bi-telephone me-1" aria-hidden="true"></i>' . e($row->siteIncharge->phone) . '</small>' : '';
                 return '<div><span class="fw-semibold text-dark">' . $name . '</span>' . $phone . '</div>';
             })
             ->addColumn('contract_value_col', function ($row) {
@@ -81,20 +82,20 @@ class ProjectController extends Controller
             })
             ->addColumn('address_col', fn($row) => e($row->project_address ?? 'NA'))
             ->addColumn('timeline', function ($row) {
-                $start = $row->start_date ? \Carbon\Carbon::parse($row->start_date)->format('d-m-Y') : '-';
-                $end = $row->end_date ? \Carbon\Carbon::parse($row->end_date)->format('d-m-Y') : '-';
+                $start = $row->start_date ? Carbon::parse($row->start_date)->format('d-m-Y') : '-';
+                $end = $row->end_date ? Carbon::parse($row->end_date)->format('d-m-Y') : '-';
                 return '<small class="text-muted">' . $start . ' <br>to ' . $end . '</small>';
             })
             ->addColumn('status_badge', function ($row) {
-                $checked = (int)$row->status === 1 ? 'checked' : '';
+                $checked = (int) $row->status === 1 ? 'checked' : '';
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
-                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
+                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle project status" style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<a href="' . route('ps.projects.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></a>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteProjectBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                $html .= '<a href="' . route('ps.projects.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></a>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteProjectBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
                 return $html;
             })
@@ -172,15 +173,15 @@ class ProjectController extends Controller
             'end_date'        => 'nullable|date|after_or_equal:start_date',
             'status'          => 'required|in:0,1',
         ], [
-            'project_name.required'       => 'Project name is required.',
-            'project_name.unique'         => 'A project with this name already exists in your company.',
-            'project_label.unique'        => 'This project code / label is already in use.',
-            'project_type_id.exists'      => 'Selected project type does not belong to your company.',
-            'site_incharge_id.exists'     => 'Selected site incharge does not belong to your company.',
-            'contract_value.numeric'      => 'Contract value must be a valid number.',
-            'contract_value.min'          => 'Contract value cannot be negative.',
-            'start_date.required_with'    => 'Start date is required when an end date is specified.',
-            'end_date.after_or_equal'     => 'End date must be a date after or equal to start date.',
+            'project_name.required'    => 'Project name is required.',
+            'project_name.unique'      => 'A project with this name already exists in your company.',
+            'project_label.unique'     => 'This project code / label is already in use.',
+            'project_type_id.exists'   => 'Selected project type does not belong to your company.',
+            'site_incharge_id.exists'  => 'Selected site incharge does not belong to your company.',
+            'contract_value.numeric'   => 'Contract value must be a valid number.',
+            'contract_value.min'       => 'Contract value cannot be negative.',
+            'start_date.required_with' => 'Start date is required when an end date is specified.',
+            'end_date.after_or_equal'  => 'End date must be a date after or equal to start date.',
         ]);
 
         try {
@@ -206,7 +207,7 @@ class ProjectController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to create project: ' . $e->getMessage()
+                'message' => 'Failed to create project: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -287,15 +288,15 @@ class ProjectController extends Controller
             'end_date'        => 'nullable|date|after_or_equal:start_date',
             'status'          => 'required|in:0,1',
         ], [
-            'project_name.required'       => 'Project name is required.',
-            'project_name.unique'         => 'A project with this name already exists in your company.',
-            'project_label.unique'        => 'This project code / label is already in use.',
-            'project_type_id.exists'      => 'Selected project type does not belong to your company.',
-            'site_incharge_id.exists'     => 'Selected site incharge does not belong to your company.',
-            'contract_value.numeric'      => 'Contract value must be a valid number.',
-            'contract_value.min'          => 'Contract value cannot be negative.',
-            'start_date.required_with'    => 'Start date is required when an end date is specified.',
-            'end_date.after_or_equal'     => 'End date must be a date after or equal to start date.',
+            'project_name.required'    => 'Project name is required.',
+            'project_name.unique'      => 'A project with this name already exists in your company.',
+            'project_label.unique'     => 'This project code / label is already in use.',
+            'project_type_id.exists'   => 'Selected project type does not belong to your company.',
+            'site_incharge_id.exists'  => 'Selected site incharge does not belong to your company.',
+            'contract_value.numeric'   => 'Contract value must be a valid number.',
+            'contract_value.min'       => 'Contract value cannot be negative.',
+            'start_date.required_with' => 'Start date is required when an end date is specified.',
+            'end_date.after_or_equal'  => 'End date must be a date after or equal to start date.',
         ]);
 
         try {
@@ -320,7 +321,7 @@ class ProjectController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to update project: ' . $e->getMessage()
+                'message' => 'Failed to update project: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -366,7 +367,7 @@ class ProjectController extends Controller
         } catch (\Throwable $e) {
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to delete project: ' . $e->getMessage()
+                'message' => 'Failed to delete project: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -384,12 +385,12 @@ class ProjectController extends Controller
         $companyId = auth()->user()->company_id;
         $project = Project::where('company_id', $companyId)->findOrFail($request->id);
 
-        $project->status = (int)$request->status;
+        $project->status = (int) $request->status;
         $project->save();
 
         return response()->json([
             'status'  => 'success',
-            'message' => "Project status updated successfully.",
+            'message' => 'Project status updated successfully.',
         ]);
     }
 
@@ -406,7 +407,7 @@ class ProjectController extends Controller
         $data = [
             'projects'     => $projects,
             'company_name' => $company ? $company->company_name : 'OMSystem Portal',
-            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png'
+            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png',
         ];
 
         $pdf = Pdf::loadView('ps.pdf.projects_list', $data);

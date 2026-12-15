@@ -47,6 +47,11 @@
 @endsection
 
 @section('content')
+@php
+$startDateValue = $project->start_date ? \Carbon\Carbon::parse($project->start_date)->format('Y-m-d') : '';
+$endDateValue = $project->end_date ? \Carbon\Carbon::parse($project->end_date)->format('Y-m-d') : '';
+@endphp
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
@@ -56,9 +61,9 @@
                     @method('PUT')
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center ps-project-form-heading" style="font-size: 15px;">
-                        <span><i class="bi bi-kanban text-primary me-1"></i>Edit Project / Site</span>
+                        <span><i class="bi bi-kanban text-primary me-1" aria-hidden="true"></i>Edit Project / Site</span>
                         <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
-                            <i class="bi bi-arrow-left me-1"></i>View Projects
+                            <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Projects
                         </a>
                     </div>
 
@@ -121,8 +126,8 @@
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
                                 <select name="status" id="status" class="form-select" required>
-                                    <option value="1" @selected($project->status == 1)>Active</option>
-                                    <option value="0" @selected($project->status == 0)>Inactive / On Hold</option>
+                                    <option value="1" @selected((int) $project->status === 1)>Active</option>
+                                    <option value="0" @selected((int) $project->status === 0)>Inactive / On Hold</option>
                                 </select>
                                 <label class="form-label-joint" for="status">Status*</label>
                             </div>
@@ -147,7 +152,7 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="date" class="form-control no-type-date" id="start_date" name="start_date" placeholder=" " value="{{ $project->start_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
+                                <input type="date" class="form-control no-type-date" id="start_date" name="start_date" placeholder=" " value="{{ $startDateValue }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
                                 <label class="form-label-joint" for="start_date">Start Date</label>
                             </div>
                             <small class="text-danger error ps-err-msg d-block mt-1" id="start_date_error"></small>
@@ -155,7 +160,7 @@
 
                         <div class="col-md-4">
                             <div class="input-floating-wrap">
-                                <input type="date" class="form-control no-type-date" id="end_date" name="end_date" placeholder=" " value="{{ $project->end_date }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
+                                <input type="date" class="form-control no-type-date" id="end_date" name="end_date" placeholder=" " value="{{ $endDateValue }}" onkeydown="return false;" onpaste="return false" autocomplete="off">
                                 <label class="form-label-joint" for="end_date">Estimated End Date</label>
                             </div>
                             <small class="text-danger error ps-err-msg d-block mt-1" id="end_date_error"></small>
@@ -252,10 +257,8 @@
             }
 
             const btn = $('#updateBtn');
-            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>Updating...');
-            if (typeof $('#nms-loader-overlay').addClass === 'function') {
-                $('#nms-loader-overlay').addClass('active');
-            }
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1"></span>UPDATING...');
+            $('#nms-loader-overlay').addClass('active');
 
             $.ajax({
                 url: "{{ route('ps.projects.update', $project->id) }}",
@@ -265,9 +268,7 @@
                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                 },
                 success: function(response) {
-                    if (typeof $('#nms-loader-overlay').removeClass === 'function') {
-                        $('#nms-loader-overlay').removeClass('active');
-                    }
+                    $('#nms-loader-overlay').removeClass('active');
                     if (response.status === 'success') {
                         if (typeof showAlert === 'function') {
                             showAlert('success', response.message);
@@ -276,12 +277,12 @@
                             window.location.href = "{{ route('ps.projects.index') }}";
                         }, 1000);
                     } else {
-                        btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>Update Project');
+                        btn.prop('disabled', false).text('UPDATE');
                         formValidation.formError(form, response.message || 'Something went wrong.');
                     }
                 },
                 error: function(xhr) {
-                    btn.prop('disabled', false).html('<i class="bi bi-check-circle-fill me-1"></i>Update Project');
+                    btn.prop('disabled', false).text('UPDATE');
                     $('#nms-loader-overlay').removeClass('active');
                     formValidation.requestError(form, xhr, 'Error updating project.');
                 }
