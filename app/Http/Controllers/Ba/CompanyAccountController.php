@@ -19,22 +19,34 @@ class CompanyAccountController extends Controller
 {
     private const IFSC_REGEX = '/^[A-Z]{4}0[A-Z0-9]{6}$/';
 
+    private const RTX_PAYMENT_MODES = [
+        1 => 'Cash',
+        2 => 'UPI',
+        3 => 'Bank Transfer',
+        4 => 'Cheque',
+    ];
+
     private static function resolveLedgerPaymentModeId(mixed $modeValue, int $fallbackId): int
     {
         if (is_numeric($modeValue)) {
             $intVal = (int) $modeValue;
+            if (array_key_exists($intVal, self::RTX_PAYMENT_MODES)) {
+                return $intVal;
+            }
             if (array_key_exists($intVal, BaTransaction::PAYMENT_MODES)) {
                 return $intVal;
             }
         }
 
         if (is_string($modeValue) && trim($modeValue) !== '') {
-            $flipped = array_flip(BaTransaction::PAYMENT_MODES);
-            if (isset($flipped[trim($modeValue)])) {
-                return (int) $flipped[trim($modeValue)];
+            $normalized = strtolower(trim($modeValue));
+
+            foreach (self::RTX_PAYMENT_MODES as $code => $label) {
+                if (strtolower($label) === $normalized) {
+                    return (int) $code;
+                }
             }
 
-            $normalized = strtolower(trim($modeValue));
             foreach (BaTransaction::PAYMENT_MODES as $code => $label) {
                 if (strtolower($label) === $normalized) {
                     return (int) $code;
@@ -58,7 +70,7 @@ class CompanyAccountController extends Controller
             ->get();
 
         $data['availablePaymentModes'] = BaPaymentMode::AVAILABLE_MODES;
-        $data['ledgerPaymentModes'] = BaTransaction::PAYMENT_MODES;
+        $data['ledgerPaymentModes'] = self::RTX_PAYMENT_MODES;
 
         return view('ba.view_company_accounts', $data);
     }
@@ -265,8 +277,13 @@ class CompanyAccountController extends Controller
             $request->merge(['transaction_date' => now()->toDateString()]);
         }
 
+        $allowedModeKeys = array_unique(array_merge(
+            array_keys(self::RTX_PAYMENT_MODES),
+            array_keys(BaTransaction::PAYMENT_MODES)
+        ));
+
         $validated = $request->validate([
-            'payment_mode'     => ['required', Rule::in(array_keys(BaTransaction::PAYMENT_MODES))],
+            'payment_mode'     => ['required', Rule::in($allowedModeKeys)],
             'type'             => ['required', 'integer', Rule::in([BaTransaction::TYPE_CREDIT, BaTransaction::TYPE_DEBIT])],
             'purpose'          => 'required|string|max:150',
             'amount'           => 'required|numeric|min:0.01',
@@ -315,10 +332,9 @@ class CompanyAccountController extends Controller
                 $newBalance = round($currentBalance - $amount, 2);
             }
 
-            $defaultModeId = array_key_first(BaTransaction::PAYMENT_MODES) ?? 1;
-            $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], (int) $defaultModeId);
-            $modeLabel = strtolower((string) (BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
-            $isCashMode = str_contains($modeLabel, 'cash');
+            $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], 1);
+            $modeLabel = strtolower((string) (self::RTX_PAYMENT_MODES[$modeId] ?? BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
+            $isCashMode = $modeId === 1 || str_contains($modeLabel, 'cash');
 
             $purposeText = trim($validated['purpose']);
             $normalizedPurpose = strtolower($purposeText);
