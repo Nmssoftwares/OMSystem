@@ -10,11 +10,13 @@
         border-radius: 14px;
         box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
     }
+
     .pc-nav-search {
         position: relative;
         width: 215px;
         max-width: 100%;
     }
+
     .pc-nav-search i {
         position: absolute;
         top: 50%;
@@ -24,6 +26,7 @@
         font-size: 0.8rem;
         pointer-events: none;
     }
+
     .pc-nav-search input {
         height: 32px;
         padding: 4px 10px 4px 30px;
@@ -32,11 +35,13 @@
         background: #f8fafc;
         font-size: 0.8rem;
     }
+
     .pc-nav-search input:focus {
         border-color: #1d3557;
         background: #ffffff;
         box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
     }
+
     .pc-export-group .btn {
         display: inline-flex;
         height: 32px;
@@ -50,41 +55,51 @@
         font-size: 0.76rem;
         font-weight: 600;
     }
+
     .pc-export-group .btn:first-child {
         border-radius: 8px 0 0 8px;
     }
+
     .pc-export-group .btn:last-child {
         border-radius: 0 8px 8px 0;
     }
+
     .pc-export-group .btn:hover {
         background: #f1f5f9;
         color: #0f172a;
     }
+
     #transactionsTable_wrapper .dt-buttons,
     #transactionsTable_wrapper .dataTables_filter {
         display: none !important;
     }
+
     [data-theme="dark"] .pc-slim-bar {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
     }
+
     [data-theme="dark"] .pc-slim-bar .text-dark {
         color: #f1f5f9 !important;
     }
+
     [data-theme="dark"] .pc-nav-search input,
     [data-theme="dark"] .pc-export-group .btn {
         border-color: rgba(255, 255, 255, 0.16);
         background: rgba(255, 255, 255, 0.06);
         color: #f1f5f9;
     }
+
     [data-theme="dark"] .pc-nav-search input::placeholder {
         color: #94a3b8;
     }
+
     [data-theme="dark"] .pc-nav-search input:focus {
         border-color: #6b8eb5;
         background: #1e293b;
         box-shadow: 0 0 0 3px rgba(107, 142, 181, 0.2);
     }
+
     [data-theme="dark"] .pc-export-group .btn:hover {
         background: #334155;
         color: #ffffff;
@@ -97,7 +112,7 @@
             <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h1 class="view-page-title mb-0">
-                        <i class="bi bi-wallet2 text-primary me-1"></i>Petty Cash Entries
+                        <i class="bi bi-wallet2 text-primary me-1" aria-hidden="true"></i>Petty Cash Entries
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
@@ -107,11 +122,11 @@
                             </div>
                             <div class="btn-group btn-group-sm view-page-exports" role="group" aria-label="Export transactions">
                                 <button type="button" class="btn" id="customTransactionExcelBtn" title="Download Excel">
-                                    <i class="bi bi-file-earmark-excel text-success"></i>
+                                    <i class="bi bi-file-earmark-excel text-success" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">Excel</span>
                                 </button>
                                 <button type="button" class="btn" id="customTransactionPdfBtn" title="Download PDF">
-                                    <i class="bi bi-file-earmark-pdf text-danger"></i>
+                                    <i class="bi bi-file-earmark-pdf text-danger" aria-hidden="true"></i>
                                     <span class="d-none d-sm-inline">PDF</span>
                                 </button>
                             </div>
@@ -141,8 +156,6 @@
         </div>
     </div>
 </section>
-
-<!-- Floating Add Button -->
 
 <!-- Delete Modal -->
 <div class="modal fade" id="deleteTxModal" tabindex="-1" aria-labelledby="deleteTxModalTitle" aria-hidden="true">
@@ -259,10 +272,11 @@
         $('#confirmDeleteTxBtn').on('click', function() {
             let id = $('#delete_tx_id').val();
             let btn = $(this);
+            const deleteUrl = "{{ route('pc.transactions.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id));
             btn.prop('disabled', true).text('Deleting...');
 
             $.ajax({
-                url: "{{ url('pc/transactions/delete') }}/" + id,
+                url: deleteUrl,
                 type: "POST",
                 data: {
                     _method: 'DELETE',
@@ -276,7 +290,9 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    formValidation.requestError(document.getElementById('deleteTxModal'), xhr, 'Error deleting entry.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('deleteTxModal'), xhr, 'Error deleting entry.');
+                    }
                 }
             });
         });

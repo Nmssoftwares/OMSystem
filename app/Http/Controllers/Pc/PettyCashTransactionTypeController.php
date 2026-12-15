@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
 use App\Models\Company;
+use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 use Yajra\DataTables\Facades\DataTables;
 
 class PettyCashTransactionTypeController extends Controller
@@ -20,7 +22,7 @@ class PettyCashTransactionTypeController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $types = PettyCashTransactionType::where('company_id', $companyId);
 
         return DataTables::of($types)
@@ -53,12 +55,24 @@ class PettyCashTransactionTypeController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $request->validate([
-            'type_name' => 'required|string|max:150',
-            'is_deduct_from_salary' => 'nullable|boolean',
-        ]);
+        $companyId = (int) auth()->user()->company_id;
 
-        $companyId = auth()->user()->company_id;
+        if ($request->filled('type_name')) {
+            $request->merge(['type_name' => trim((string) $request->type_name)]);
+        }
+
+        $request->validate([
+            'type_name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('petty_cash_transaction_types', 'type_name')
+                    ->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
+            'is_deduct_from_salary' => 'nullable|boolean',
+        ], [
+            'type_name.unique' => 'This transaction type already exists.',
+        ]);
 
         try {
             PettyCashTransactionType::create([
@@ -84,13 +98,26 @@ class PettyCashTransactionTypeController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $request->validate([
-            'type_name' => 'required|string|max:150',
-            'is_deduct_from_salary' => 'nullable|boolean',
-        ]);
-
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail($id);
+
+        if ($request->filled('type_name')) {
+            $request->merge(['type_name' => trim((string) $request->type_name)]);
+        }
+
+        $request->validate([
+            'type_name' => [
+                'required',
+                'string',
+                'max:150',
+                Rule::unique('petty_cash_transaction_types', 'type_name')
+                    ->where(fn($q) => $q->where('company_id', $companyId))
+                    ->ignore($type->id),
+            ],
+            'is_deduct_from_salary' => 'nullable|boolean',
+        ], [
+            'type_name.unique' => 'This transaction type already exists.',
+        ]);
 
         try {
             $type->update([
@@ -114,14 +141,19 @@ class PettyCashTransactionTypeController extends Controller
 
     public function toggleDeduction(Request $request): JsonResponse
     {
+        $companyId = (int) auth()->user()->company_id;
+
         $request->validate([
-            'id' => 'required|integer|exists:petty_cash_transaction_types,id',
+            'id' => [
+                'required',
+                'integer',
+                Rule::exists('petty_cash_transaction_types', 'id')
+                    ->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
             'is_deduct_from_salary' => 'required|in:0,1',
         ]);
 
-        $companyId = auth()->user()->company_id;
-        $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail($request->id);
-
+        $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail((int) $request->id);
         $type->is_deduct_from_salary = (int) $request->is_deduct_from_salary;
         $type->save();
 
@@ -133,14 +165,19 @@ class PettyCashTransactionTypeController extends Controller
 
     public function updateStatus(Request $request): JsonResponse
     {
+        $companyId = (int) auth()->user()->company_id;
+
         $request->validate([
-            'id' => 'required|integer|exists:petty_cash_transaction_types,id',
+            'id' => [
+                'required',
+                'integer',
+                Rule::exists('petty_cash_transaction_types', 'id')
+                    ->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
             'status' => 'required|in:0,1',
         ]);
 
-        $companyId = auth()->user()->company_id;
-        $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail($request->id);
-
+        $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail((int) $request->id);
         $type->status = (int) $request->status;
         $type->save();
 
@@ -152,10 +189,21 @@ class PettyCashTransactionTypeController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $type = PettyCashTransactionType::where('company_id', $companyId)->findOrFail($id);
 
         try {
+            $inUse = PettyCashTransaction::where('company_id', $companyId)
+                ->where('transaction_type', $type->id)
+                ->exists();
+
+            if ($inUse) {
+                return response()->json([
+                    'status' => 'error',
+                    'message' => 'Cannot delete transaction type because it is used in existing entries. Mark it inactive instead.',
+                ], 422);
+            }
+
             $type->delete();
 
             return response()->json([
@@ -174,7 +222,7 @@ class PettyCashTransactionTypeController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $types = PettyCashTransactionType::where('company_id', $companyId)->latest()->get();
         $company = Company::find($companyId);
 

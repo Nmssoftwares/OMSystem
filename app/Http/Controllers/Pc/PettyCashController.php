@@ -3,7 +3,8 @@
 namespace App\Http\Controllers\Pc;
 
 use App\Http\Controllers\Controller;
-use App\Models\BankAccount;
+use App\Models\BaCompanyAccount;
+use App\Models\BaPaymentMode;
 use App\Models\BaTransaction;
 use App\Models\Company;
 use App\Models\PettyCashTransaction;
@@ -38,18 +39,49 @@ class PettyCashController extends Controller
             ->exists();
     }
 
-    /**
-     * Calculate live cash on hand balance for a company:
-     * Bank debit entries with payment_mode = 'Cash' (or source_module = 'cash_withdrawal')
-     * minus Petty Cash entries paid via 'cash'.
-     */
+    private static function resolveLedgerPaymentModeId(mixed $modeValue, int $fallbackId): int
+    {
+        if (is_numeric($modeValue)) {
+            $intVal = (int) $modeValue;
+            if (array_key_exists($intVal, BaTransaction::PAYMENT_MODES)) {
+                return $intVal;
+            }
+        }
+
+        if (is_string($modeValue) && trim($modeValue) !== '') {
+            $flipped = array_flip(BaTransaction::PAYMENT_MODES);
+            if (isset($flipped[trim($modeValue)])) {
+                return (int) $flipped[trim($modeValue)];
+            }
+
+            $normalized = strtolower(trim($modeValue));
+            foreach (BaTransaction::PAYMENT_MODES as $code => $label) {
+                if (strtolower($label) === $normalized) {
+                    return (int) $code;
+                }
+            }
+        }
+
+        return $fallbackId;
+    }
+
     public static function getCashInHandBalance(int $companyId): float
     {
-        $cashInFromBank = (float) BaTransaction::where('company_id', $companyId)
-            ->where('type', 'debit')
-            ->where(function ($q) {
-                $q->where('payment_mode', 'Cash')
-                    ->orWhere('source_module', 'cash_withdrawal');
+        $cashModeIds = collect(BaTransaction::PAYMENT_MODES)
+            ->filter(fn($label) => stripos((string) $label, 'cash') !== false)
+            ->keys()
+            ->map(fn($k) => (int) $k)
+            ->all();
+
+        $cashInFromBank = (float) BaTransaction::forCompany($companyId)
+            ->where('type', BaTransaction::TYPE_DEBIT)
+            ->where(function ($q) use ($cashModeIds) {
+                if (!empty($cashModeIds)) {
+                    $q->whereIn('payment_mode', $cashModeIds)
+                        ->orWhere('source_module', 'cash_withdrawal');
+                } else {
+                    $q->where('source_module', 'cash_withdrawal');
+                }
             })
             ->sum('amount');
 
@@ -64,6 +96,7 @@ class PettyCashController extends Controller
     {
         $data['title'] = 'Petty Cash - Labour Advances & Expenses';
         $data['cashInHandBalance'] = self::getCashInHandBalance((int) auth()->user()->company_id);
+
         return view('pc.view_transaction', $data);
     }
 
@@ -101,20 +134,25 @@ class PettyCashController extends Controller
             ->addColumn('given_by_admin', function ($row) {
                 return $row->admin ? e($row->admin->first_name) : 'System';
             })
+            ->addColumn('notes', function ($row) {
+                return $row->notes
+                    ? '<span class="small text-dark">' . e($row->notes) . '</span>'
+                    : '<span class="text-muted small">-</span>';
+            })
             ->addColumn('action', function ($row) {
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<a href="' . route('pc.transactions.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></a>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTxBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6"></i></button>';
+                $html .= '<a href="' . route('pc.transactions.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></a>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTxBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
                 return $html;
             })
-            ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'paid_from', 'formatted_date', 'given_by_admin', 'action'])
+            ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'paid_from', 'formatted_date', 'given_by_admin', 'notes', 'action'])
             ->make(true);
     }
 
     public function create()
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $data['title'] = 'Record Petty Cash / Advance';
 
         $data['workers'] = User::where('company_id', $companyId)
@@ -127,13 +165,15 @@ class PettyCashController extends Controller
             ->orderBy('type_name')
             ->get();
 
-        $data['bankAccounts'] = BankAccount::where('company_id', $companyId)
-            ->where('status', 1)
+        $data['bankAccounts'] = BaCompanyAccount::with('paymentModes')
+            ->forCompany($companyId)
+            ->active()
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
 
-        $data['cashInHandBalance'] = self::getCashInHandBalance((int) $companyId);
+        $data['availablePaymentModes'] = BaPaymentMode::AVAILABLE_MODES;
+        $data['cashInHandBalance'] = self::getCashInHandBalance($companyId);
 
         return view('pc.add_transaction', $data);
     }
@@ -146,13 +186,14 @@ class PettyCashController extends Controller
             'entries.*.user_id'            => 'required|integer|distinct|exists:users,id',
             'entries.*.transaction_type'   => 'required|integer|exists:petty_cash_transaction_types,id',
             'entries.*.payment_source'     => 'required|string',
+            'entries.*.payment_mode'       => 'nullable',
             'entries.*.amount'             => 'required|numeric|min:1',
             'entries.*.notes'              => 'nullable|string|max:500',
         ], [
             'entries.*.user_id.distinct' => 'Duplicate worker selected in the form. Please select each worker only once.',
         ]);
 
-        $companyId  = auth()->user()->company_id;
+        $companyId  = (int) auth()->user()->company_id;
         $commonDate = $request->common_transaction_date;
 
         $userIds = collect($request->entries)->pluck('user_id')->toArray();
@@ -173,13 +214,14 @@ class PettyCashController extends Controller
             ], 422);
         }
 
+        $defaultBankModeId = array_key_first(BaTransaction::PAYMENT_MODES) ?? 1;
+
         DB::beginTransaction();
         try {
-            // Lock cash-in-hand related rows for consistent cash balance check across batch entries
-            $runningCashInHand = self::getCashInHandBalance((int) $companyId);
+            $runningCashInHand = self::getCashInHandBalance($companyId);
 
             foreach ($request->entries as $entry) {
-                $amount        = (float) $entry['amount'];
+                $amount        = round((float) $entry['amount'], 2);
                 $paymentSource = $entry['payment_source'];
                 $isBank        = $paymentSource !== 'cash';
                 $bankAccountId = $isBank ? (int) $paymentSource : null;
@@ -192,7 +234,7 @@ class PettyCashController extends Controller
                             'message' => 'Insufficient cash on hand. Available cash: ₹ ' . number_format($runningCashInHand, 2),
                         ], 422);
                     }
-                    $runningCashInHand -= $amount;
+                    $runningCashInHand = round($runningCashInHand - $amount, 2);
                 }
 
                 $pcTx = PettyCashTransaction::create([
@@ -208,12 +250,13 @@ class PettyCashController extends Controller
                 ]);
 
                 if ($isBank) {
-                    $account = BankAccount::where('company_id', $companyId)
-                        ->where('status', 1)
+                    $account = BaCompanyAccount::with('paymentModes')
+                        ->forCompany($companyId)
+                        ->active()
                         ->lockForUpdate()
                         ->findOrFail($bankAccountId);
 
-                    $currentBalance = (float) $account->current_balance;
+                    $currentBalance = round((float) $account->current_balance, 2);
                     if ($amount > $currentBalance) {
                         DB::rollBack();
                         return response()->json([
@@ -222,7 +265,10 @@ class PettyCashController extends Controller
                         ], 422);
                     }
 
-                    $newBalance = $currentBalance - $amount;
+                    $configuredMode = $entry['payment_mode'] ?? $account->paymentModes->pluck('payment_mode')->first();
+                    $ledgerModeId = self::resolveLedgerPaymentModeId($configuredMode, (int) $defaultBankModeId);
+
+                    $newBalance = round($currentBalance - $amount, 2);
                     $account->update(['current_balance' => $newBalance]);
 
                     $worker = User::find($entry['user_id']);
@@ -232,13 +278,13 @@ class PettyCashController extends Controller
                     BaTransaction::create([
                         'company_id'       => $companyId,
                         'bank_account_id'  => $account->id,
-                        'type'             => 'debit',
+                        'type'             => BaTransaction::TYPE_DEBIT,
                         'source_module'    => 'petty_cash',
                         'reference_id'     => $pcTx->id,
                         'amount'           => $amount,
                         'balance_after'    => $newBalance,
                         'transaction_date' => $commonDate,
-                        'payment_mode'     => 'Bank Transfer',
+                        'payment_mode'     => $ledgerModeId,
                         'reference_no'     => null,
                         'notes'            => $ledgerNote,
                         'created_by'       => auth()->id(),
@@ -254,6 +300,8 @@ class PettyCashController extends Controller
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to record transactions: ' . $e->getMessage()
@@ -263,7 +311,7 @@ class PettyCashController extends Controller
 
     public function edit(int $id)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
         $data['title'] = 'Edit Petty Cash / Advance';
@@ -282,7 +330,8 @@ class PettyCashController extends Controller
             ->orderBy('type_name')
             ->get();
 
-        $data['bankAccounts'] = BankAccount::where('company_id', $companyId)
+        $data['bankAccounts'] = BaCompanyAccount::with('paymentModes')
+            ->forCompany($companyId)
             ->where(function ($q) use ($transaction) {
                 $q->where('status', 1)
                     ->orWhere('id', $transaction->bank_account_id);
@@ -291,7 +340,8 @@ class PettyCashController extends Controller
             ->orderBy('bank_name')
             ->get();
 
-        $data['cashInHandBalance'] = self::getCashInHandBalance((int) $companyId);
+        $data['availablePaymentModes'] = BaPaymentMode::AVAILABLE_MODES;
+        $data['cashInHandBalance'] = self::getCashInHandBalance($companyId);
 
         return view('pc.edit_transaction', $data);
     }
@@ -303,11 +353,12 @@ class PettyCashController extends Controller
             'amount'           => 'required|numeric|min:1',
             'transaction_type' => 'required|integer|exists:petty_cash_transaction_types,id',
             'payment_source'   => 'required|string',
+            'payment_mode'     => 'nullable',
             'transaction_date' => 'required|date',
             'notes'            => 'nullable|string|max:500',
         ]);
 
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
         if (
@@ -320,36 +371,36 @@ class PettyCashController extends Controller
             ], 422);
         }
 
+        $defaultBankModeId = array_key_first(BaTransaction::PAYMENT_MODES) ?? 1;
+
         DB::beginTransaction();
         try {
-            // 1. Revert previous bank deduction if any
             if ($transaction->payment_mode === 'bank' && $transaction->bank_account_id) {
-                $oldAccount = BankAccount::where('company_id', $companyId)
+                $oldAccount = BaCompanyAccount::forCompany($companyId)
                     ->lockForUpdate()
                     ->find($transaction->bank_account_id);
 
                 if ($oldAccount) {
                     $oldAccount->update([
-                        'current_balance' => (float) $oldAccount->current_balance + (float) $transaction->amount,
+                        'current_balance' => round((float) $oldAccount->current_balance + (float) $transaction->amount, 2),
                     ]);
                 }
 
-                BaTransaction::where('company_id', $companyId)
+                BaTransaction::forCompany($companyId)
                     ->where('source_module', 'petty_cash')
                     ->where('reference_id', $transaction->id)
                     ->delete();
             }
 
-            // 2. Apply new payment source
-            $newAmount     = (float) $request->amount;
+            $newAmount     = round((float) $request->amount, 2);
             $paymentSource = $request->payment_source;
             $isBank        = $paymentSource !== 'cash';
             $bankAccountId = $isBank ? (int) $paymentSource : null;
 
             if (!$isBank) {
-                $currentCashInHand = self::getCashInHandBalance((int) $companyId);
+                $currentCashInHand = self::getCashInHandBalance($companyId);
                 if ($transaction->payment_mode === 'cash') {
-                    $currentCashInHand += (float) $transaction->amount;
+                    $currentCashInHand = round($currentCashInHand + (float) $transaction->amount, 2);
                 }
 
                 if ($newAmount > $currentCashInHand) {
@@ -362,11 +413,12 @@ class PettyCashController extends Controller
             }
 
             if ($isBank) {
-                $newAccount = BankAccount::where('company_id', $companyId)
+                $newAccount = BaCompanyAccount::with('paymentModes')
+                    ->forCompany($companyId)
                     ->lockForUpdate()
                     ->findOrFail($bankAccountId);
 
-                $currentBalance = (float) $newAccount->current_balance;
+                $currentBalance = round((float) $newAccount->current_balance, 2);
                 if ($newAmount > $currentBalance) {
                     DB::rollBack();
                     return response()->json([
@@ -375,7 +427,10 @@ class PettyCashController extends Controller
                     ], 422);
                 }
 
-                $updatedBalance = $currentBalance - $newAmount;
+                $configuredMode = $request->input('payment_mode') ?? $newAccount->paymentModes->pluck('payment_mode')->first();
+                $ledgerModeId = self::resolveLedgerPaymentModeId($configuredMode, (int) $defaultBankModeId);
+
+                $updatedBalance = round($currentBalance - $newAmount, 2);
                 $newAccount->update(['current_balance' => $updatedBalance]);
 
                 $worker = User::find($request->user_id);
@@ -385,13 +440,13 @@ class PettyCashController extends Controller
                 BaTransaction::create([
                     'company_id'       => $companyId,
                     'bank_account_id'  => $newAccount->id,
-                    'type'             => 'debit',
+                    'type'             => BaTransaction::TYPE_DEBIT,
                     'source_module'    => 'petty_cash',
                     'reference_id'     => $transaction->id,
                     'amount'           => $newAmount,
                     'balance_after'    => $updatedBalance,
                     'transaction_date' => $request->transaction_date,
-                    'payment_mode'     => 'Bank Transfer',
+                    'payment_mode'     => $ledgerModeId,
                     'reference_no'     => null,
                     'notes'            => $ledgerNote,
                     'created_by'       => auth()->id(),
@@ -416,6 +471,8 @@ class PettyCashController extends Controller
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to update transaction: ' . $e->getMessage()
@@ -425,7 +482,7 @@ class PettyCashController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $transaction = PettyCashTransaction::where('company_id', $companyId)->findOrFail($id);
 
         if ($this->isMonthPayrollPaid($companyId, (int) $transaction->user_id, (string) $transaction->transaction_date)) {
@@ -438,17 +495,17 @@ class PettyCashController extends Controller
         DB::beginTransaction();
         try {
             if ($transaction->payment_mode === 'bank' && $transaction->bank_account_id) {
-                $account = BankAccount::where('company_id', $companyId)
+                $account = BaCompanyAccount::forCompany($companyId)
                     ->lockForUpdate()
                     ->find($transaction->bank_account_id);
 
                 if ($account) {
                     $account->update([
-                        'current_balance' => (float) $account->current_balance + (float) $transaction->amount,
+                        'current_balance' => round((float) $account->current_balance + (float) $transaction->amount, 2),
                     ]);
                 }
 
-                BaTransaction::where('company_id', $companyId)
+                BaTransaction::forCompany($companyId)
                     ->where('source_module', 'petty_cash')
                     ->where('reference_id', $transaction->id)
                     ->delete();
@@ -464,6 +521,8 @@ class PettyCashController extends Controller
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
                 'message' => 'Failed to delete entry: ' . $e->getMessage()
@@ -473,7 +532,7 @@ class PettyCashController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId)
             ->latest()

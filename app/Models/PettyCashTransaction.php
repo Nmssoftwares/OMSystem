@@ -49,6 +49,6 @@ class PettyCashTransaction extends Model
     // Relationship with Bank Account
     public function bankAccount()
     {
-        return $this->belongsTo(BankAccount::class, 'bank_account_id');
+        return $this->belongsTo(BaCompanyAccount::class, 'bank_account_id');
     }
 }
