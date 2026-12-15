@@ -98,8 +98,9 @@
 
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small" for="ifsc_code">IFSC Code</label>
-                            <input type="text" class="form-control text-uppercase" id="ifsc_code" name="ifsc_code" placeholder="e.g. HDFC0001234" maxlength="11">
-                            <small class="text-danger error" id="ifsc_code_error"></small>
+                            <input type="text" class="form-control text-uppercase" id="ifsc_code" name="ifsc_code" maxlength="11">
+                            <small class="form-text text-muted d-block mt-1">11 characters; 5th character must be 0.</small>
+                            <small class="text-danger error d-block" id="ifsc_code_error"></small>
                         </div>
 
                         <div class="col-md-6">
@@ -185,6 +186,32 @@
 @section('scripts')
 <script>
     let bankAccountsTable;
+    const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+
+    function validateIfscInput(showError = true) {
+        const $input = $('#ifsc_code');
+        const $error = $('#ifsc_code_error');
+        const cleaned = String($input.val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 11);
+        $input.val(cleaned);
+
+        if (!cleaned) {
+            $input.removeClass('is-invalid');
+            if (showError) $error.text('');
+            return true;
+        }
+
+        if (!IFSC_PATTERN.test(cleaned)) {
+            if (showError) {
+                $input.addClass('is-invalid');
+                $error.text('IFSC must be 11 characters with 5th character as 0.');
+            }
+            return false;
+        }
+
+        $input.removeClass('is-invalid');
+        $error.text('');
+        return true;
+    }
 
     $(document).ready(function() {
         bankAccountsTable = $('#bankAccountsTable').DataTable({
@@ -254,6 +281,17 @@
             window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
         });
 
+        $('#ifsc_code').on('input', function() {
+            const cleaned = String($(this).val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 11);
+            $(this).val(cleaned);
+            $(this).removeClass('is-invalid');
+            $('#ifsc_code_error').text('');
+        });
+
+        $('#ifsc_code').on('blur', function() {
+            validateIfscInput(true);
+        });
+
         $(document).on('change', '#bank_name', function() {
             const prefix = String($(this).find('option:selected').data('ifsc-prefix') || '').trim().toUpperCase();
             const $ifscInput = $('#ifsc_code');
@@ -261,7 +299,7 @@
 
             if (prefix && (!currentIfsc || currentIfsc.length <= 5 || !currentIfsc.startsWith(prefix))) {
                 $ifscInput.val(prefix).removeClass('is-invalid');
-                $('#ifsc_code_error').html('');
+                $('#ifsc_code_error').text('');
             }
         });
 
@@ -321,6 +359,7 @@
         $('#bankAccountForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
+            if (!validateIfscInput(true)) return;
             if (!formValidation.validate(form)) return;
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');

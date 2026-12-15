@@ -16,6 +16,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class CompanyAccountController extends Controller
 {
+    private const IFSC_REGEX = '/^[A-Z]{4}0[A-Z0-9]{6}$/';
+
     public function index(Request $request)
     {
         $companyId = auth()->user()->company_id;
@@ -102,6 +104,12 @@ class CompanyAccountController extends Controller
     {
         $companyId = auth()->user()->company_id;
 
+        if ($request->filled('ifsc_code')) {
+            $request->merge([
+                'ifsc_code' => strtoupper(preg_replace('/\s+/', '', (string) $request->ifsc_code)),
+            ]);
+        }
+
         $validated = $request->validate([
             'bank_name'           => 'required|string|max:150',
             'account_holder_name' => 'required|string|max:150',
@@ -113,7 +121,7 @@ class CompanyAccountController extends Controller
                     return $query->where('company_id', $companyId);
                 }),
             ],
-            'ifsc_code'           => 'nullable|string|max:30',
+            'ifsc_code'           => ['nullable', 'string', 'size:11', 'regex:' . self::IFSC_REGEX],
             'branch_name'         => 'nullable|string|max:150',
             'account_type'        => ['nullable', 'integer', Rule::in([
                 BaCompanyAccount::TYPE_CURRENT,
@@ -124,6 +132,9 @@ class CompanyAccountController extends Controller
             'is_default'          => 'nullable|boolean',
             'status'              => 'nullable|integer|in:0,1',
             'notes'               => 'nullable|string|max:1000',
+        ], [
+            'ifsc_code.size'  => 'IFSC code must be exactly 11 characters.',
+            'ifsc_code.regex' => 'Invalid IFSC code. 5th character must be 0.',
         ]);
 
         DB::beginTransaction();
@@ -142,7 +153,7 @@ class CompanyAccountController extends Controller
                 'bank_name'           => trim($validated['bank_name']),
                 'account_holder_name' => trim($validated['account_holder_name']),
                 'account_number'      => trim($validated['account_number']),
-                'ifsc_code'           => !empty($validated['ifsc_code']) ? strtoupper(trim($validated['ifsc_code'])) : null,
+                'ifsc_code'           => !empty($validated['ifsc_code']) ? $validated['ifsc_code'] : null,
                 'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
                 'account_type'        => $accountType,
                 'opening_balance'     => $openingBalance,
@@ -191,6 +202,12 @@ class CompanyAccountController extends Controller
         $companyId = auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
+        if ($request->filled('ifsc_code')) {
+            $request->merge([
+                'ifsc_code' => strtoupper(preg_replace('/\s+/', '', (string) $request->ifsc_code)),
+            ]);
+        }
+
         $validated = $request->validate([
             'bank_name'           => 'required|string|max:150',
             'account_holder_name' => 'required|string|max:150',
@@ -204,7 +221,7 @@ class CompanyAccountController extends Controller
                     })
                     ->ignore($account->id),
             ],
-            'ifsc_code'           => 'nullable|string|max:30',
+            'ifsc_code'           => ['nullable', 'string', 'size:11', 'regex:' . self::IFSC_REGEX],
             'branch_name'         => 'nullable|string|max:150',
             'account_type'        => ['nullable', 'integer', Rule::in([
                 BaCompanyAccount::TYPE_CURRENT,
@@ -214,6 +231,9 @@ class CompanyAccountController extends Controller
             'is_default'          => 'nullable|boolean',
             'status'              => 'required|integer|in:0,1',
             'notes'               => 'nullable|string|max:1000',
+        ], [
+            'ifsc_code.size'  => 'IFSC code must be exactly 11 characters.',
+            'ifsc_code.regex' => 'Invalid IFSC code. 5th character must be 0.',
         ]);
 
         DB::beginTransaction();
@@ -231,7 +251,7 @@ class CompanyAccountController extends Controller
                 'bank_name'           => trim($validated['bank_name']),
                 'account_holder_name' => trim($validated['account_holder_name']),
                 'account_number'      => trim($validated['account_number']),
-                'ifsc_code'           => !empty($validated['ifsc_code']) ? strtoupper(trim($validated['ifsc_code'])) : null,
+                'ifsc_code'           => !empty($validated['ifsc_code']) ? $validated['ifsc_code'] : null,
                 'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
                 'account_type'        => $accountType,
                 'is_default'          => $isDefault,
