@@ -18,7 +18,7 @@
                     <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">
                         <div class="card-edge-filter-wrap">
                             <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Transactions">
-                                <i class="bi bi-funnel-fill fs-5"></i>
+                                <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
                             </button>
                             <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
                                 <div class="mb-2">
@@ -108,7 +108,7 @@
                 <div class="modal-body">
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Bank Account*</label>
+                            <label class="form-label fw-semibold small" for="tx_bank_account_id">Bank Account*</label>
                             <select class="form-select" id="tx_bank_account_id" name="bank_account_id" required>
                                 <option value="">Select Account...</option>
                                 @foreach($accounts as $acc)
@@ -119,7 +119,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Transaction Type*</label>
+                            <label class="form-label fw-semibold small" for="tx_type">Transaction Type*</label>
                             <select class="form-select" id="tx_type" name="type" required>
                                 <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+)</option>
                                 <option value="{{ \App\Models\BaTransaction::TYPE_DEBIT }}">Debit (-)</option>
@@ -128,20 +128,20 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Amount (₹)*</label>
+                            <label class="form-label fw-semibold small" for="tx_amount">Amount (₹)*</label>
                             <input type="number" step="0.01" min="0.01" class="form-control" id="tx_amount" name="amount" required>
                             <small class="text-danger error" id="amount_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Transaction Date*</label>
+                            <label class="form-label fw-semibold small" for="tx_transaction_date">Transaction Date*</label>
                             <input type="date" class="form-control" id="tx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}" required>
                             <small class="text-danger error" id="transaction_date_error"></small>
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Payment Mode</label>
-                            <select class="form-select" id="tx_payment_mode" name="payment_mode">
+                            <label class="form-label fw-semibold small" for="tx_payment_mode">Payment Mode*</label>
+                            <select class="form-select" id="tx_payment_mode" name="payment_mode" required>
                                 <option value="">Select Mode...</option>
                                 @foreach(($paymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES) as $modeKey => $modeLabel)
                                 <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
@@ -151,7 +151,7 @@
                         </div>
 
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small">Project</label>
+                            <label class="form-label fw-semibold small" for="tx_project_id">Project</label>
                             <select class="form-select" id="tx_project_id" name="project_id">
                                 <option value="">Optional Project...</option>
                                 @foreach($projects as $proj)
@@ -165,13 +165,13 @@
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label fw-semibold small">Reference No</label>
+                            <label class="form-label fw-semibold small" for="tx_reference_no">Reference No</label>
                             <input type="text" class="form-control" id="tx_reference_no" name="reference_no" placeholder="UTR / Cheque / Receipt no">
                             <small class="text-danger error" id="reference_no_error"></small>
                         </div>
 
                         <div class="col-md-12">
-                            <label class="form-label fw-semibold small">Notes / Remarks</label>
+                            <label class="form-label fw-semibold small" for="tx_notes">Notes / Remarks</label>
                             <textarea class="form-control" id="tx_notes" name="notes" rows="2" placeholder="Optional notes..."></textarea>
                             <small class="text-danger error" id="notes_error"></small>
                         </div>
@@ -179,7 +179,7 @@
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="saveTransactionBtn">Save Transaction</button>
+                    <button type="submit" class="btn" id="saveTransactionBtn" style="background-color: #334e68; color: #fff; border: none;">Save Transaction</button>
                 </div>
             </form>
         </div>
@@ -208,8 +208,42 @@
 @endsection
 
 @section('scripts')
+@php
+$allPaymentModes = $paymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES;
+$allowedModesMap = $accountAllowedModes ?? [];
+@endphp
+<div id="txModesHolder" data-modes="{{ json_encode($allPaymentModes) }}" data-account-modes="{{ json_encode($allowedModesMap) }}" class="d-none"></div>
+
 <script>
     let transactionsTable;
+    const txModesHolder = document.getElementById('txModesHolder');
+    const allPaymentModesMap = JSON.parse((txModesHolder && txModesHolder.dataset.modes) ? txModesHolder.dataset.modes : '{}');
+    const accountAllowedModesMap = JSON.parse((txModesHolder && txModesHolder.dataset.accountModes) ? txModesHolder.dataset.accountModes : '{}');
+
+    function populateTransactionPaymentModes(accountId, selectedValue = '') {
+        const $modeSelect = $('#tx_payment_mode');
+        const accKey = String(accountId || '');
+        const allowedList = (accKey && Array.isArray(accountAllowedModesMap[accKey]) && accountAllowedModesMap[accKey].length > 0) ?
+            accountAllowedModesMap[accKey].map(String) :
+            Object.keys(allPaymentModesMap);
+
+        $modeSelect.empty().append('<option value="">Select Mode...</option>');
+
+        allowedList.forEach(function(modeKey) {
+            if (Object.prototype.hasOwnProperty.call(allPaymentModesMap, modeKey)) {
+                $modeSelect.append($('<option>', {
+                    value: modeKey,
+                    text: allPaymentModesMap[modeKey]
+                }));
+            }
+        });
+
+        if (selectedValue && allowedList.includes(String(selectedValue))) {
+            $modeSelect.val(String(selectedValue));
+        } else {
+            $modeSelect.val('');
+        }
+    }
 
     $(document).ready(function() {
         function buildPdfExportUrl() {
@@ -320,22 +354,40 @@
             transactionsTable.ajax.reload();
         });
 
+        $('#tx_bank_account_id').on('change', function() {
+            populateTransactionPaymentModes($(this).val(), $('#tx_payment_mode').val());
+            $('#tx_payment_mode').removeClass('is-invalid');
+            $('#payment_mode_error').text('');
+        });
+
+        $('#tx_payment_mode').on('change', function() {
+            $(this).removeClass('is-invalid');
+            $('#payment_mode_error').text('');
+        });
+
         $('#openAddTransactionModalBtn').on('click', function() {
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
             $('#addTransactionForm')[0].reset();
             $('#tx_transaction_date').val("{{ now()->toDateString() }}");
             $('#tx_type').val("{{ \App\Models\BaTransaction::TYPE_CREDIT }}");
+            populateTransactionPaymentModes('', '');
             $('#addTransactionModal').modal('show');
         });
 
         $('#addTransactionForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
-            if (!formValidation.validate(form)) return;
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
 
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
+
+            if (!$('#tx_payment_mode').val()) {
+                $('#tx_payment_mode').addClass('is-invalid');
+                $('#payment_mode_error').text('Please select a payment mode.');
+                return;
+            }
 
             let btn = $('#saveTransactionBtn');
             btn.prop('disabled', true).text('Saving...');
@@ -360,13 +412,15 @@
                         $('#addTransactionModal').modal('hide');
                         if (typeof showAlert === 'function') showAlert('success', response.message);
                         transactionsTable.ajax.reload(null, false);
-                    } else {
+                    } else if (typeof formValidation !== 'undefined') {
                         formValidation.formError(form, response.message || 'Failed to record transaction.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Save Transaction');
-                    formValidation.requestError(form, xhr, 'Error recording transaction.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(form, xhr, 'Error recording transaction.');
+                    }
                 }
             });
         });
@@ -391,16 +445,14 @@
                 success: function(response) {
                     btn.prop('disabled', false).text('Yes, Delete');
                     $('#deleteTransactionModal').modal('hide');
-                    if (response.status === 'success') {
-                        if (typeof showAlert === 'function') showAlert('success', response.message);
-                        transactionsTable.ajax.reload(null, false);
-                    } else {
-                        formValidation.formError(document.getElementById('transactionsTable').closest('.card-soft'), response.message);
-                    }
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
+                    transactionsTable.ajax.reload(null, false);
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Yes, Delete');
-                    formValidation.requestError(document.getElementById('deleteTransactionModal'), xhr, 'Error deleting transaction.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('deleteTransactionModal'), xhr, 'Error deleting transaction.');
+                    }
                 }
             });
         });

@@ -87,23 +87,24 @@
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="short_code" id="add_short_code" maxlength="30" placeholder=" ">
+                                <input type="text" class="form-control text-uppercase" name="short_code" id="add_short_code" maxlength="30" placeholder=" ">
                                 <label class="form-label-joint" for="add_short_code">Short Code</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="add_short_code_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="ifsc_prefix" id="add_ifsc_prefix" maxlength="20" placeholder=" ">
+                                <input type="text" class="form-control text-uppercase ifsc-prefix-input" name="ifsc_prefix" id="add_ifsc_prefix" maxlength="5" placeholder=" ">
                                 <label class="form-label-joint" for="add_ifsc_prefix">IFSC Prefix</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="add_ifsc_prefix_error"></small>
+                            <small class="form-text text-muted d-block mt-1">5 characters: 4 letters + 5th character 0.</small>
+                            <small class="text-danger error d-block" id="add_ifsc_prefix_error"></small>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="saveMasterBankBtn">Save Bank</button>
+                    <button type="submit" class="btn" id="saveMasterBankBtn" style="background-color: #334e68; color: #fff; border: none;">Save Bank</button>
                 </div>
             </form>
         </div>
@@ -141,23 +142,24 @@
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="short_code" id="edit_short_code" maxlength="30" placeholder=" ">
+                                <input type="text" class="form-control text-uppercase" name="short_code" id="edit_short_code" maxlength="30" placeholder=" ">
                                 <label class="form-label-joint" for="edit_short_code">Short Code</label>
                             </div>
                             <small class="text-danger error mt-1 d-block" id="edit_short_code_error"></small>
                         </div>
                         <div class="col-md-6">
                             <div class="input-floating-wrap">
-                                <input type="text" class="form-control" name="ifsc_prefix" id="edit_ifsc_prefix" maxlength="20" placeholder=" ">
+                                <input type="text" class="form-control text-uppercase ifsc-prefix-input" name="ifsc_prefix" id="edit_ifsc_prefix" maxlength="5" placeholder=" ">
                                 <label class="form-label-joint" for="edit_ifsc_prefix">IFSC Prefix</label>
                             </div>
-                            <small class="text-danger error mt-1 d-block" id="edit_ifsc_prefix_error"></small>
+                            <small class="form-text text-muted d-block mt-1">5 characters: 4 letters + 5th character 0.</small>
+                            <small class="text-danger error d-block" id="edit_ifsc_prefix_error"></small>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer bg-light">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary" id="updateMasterBankBtn">Update Bank</button>
+                    <button type="submit" class="btn" id="updateMasterBankBtn" style="background-color: #334e68; color: #fff; border: none;">Update Bank</button>
                 </div>
             </form>
         </div>
@@ -196,6 +198,32 @@
 @section('scripts')
 <script>
     let masterBanksTable;
+    const IFSC_PREFIX_PATTERN = /^[A-Z]{4}0$/;
+
+    function validateIfscPrefixInput(selector, errorSelector, showError = true) {
+        const $input = $(selector);
+        const $error = $(errorSelector);
+        const cleaned = String($input.val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 5);
+        $input.val(cleaned);
+
+        if (!cleaned) {
+            $input.removeClass('is-invalid');
+            if (showError) $error.text('');
+            return true;
+        }
+
+        if (!IFSC_PREFIX_PATTERN.test(cleaned)) {
+            if (showError) {
+                $input.addClass('is-invalid');
+                $error.text('IFSC prefix must be 5 characters with 5th character as 0.');
+            }
+            return false;
+        }
+
+        $input.removeClass('is-invalid');
+        $error.text('');
+        return true;
+    }
 
     $(document).ready(function() {
         masterBanksTable = $('#masterBanksTable').DataTable({
@@ -272,10 +300,30 @@
             $('.form-control, .form-select').removeClass('is-invalid');
         });
 
+        $('#add_short_code, #edit_short_code').on('input', function() {
+            $(this).val(String($(this).val() || '').toUpperCase());
+        });
+
+        $('.ifsc-prefix-input').on('input', function() {
+            const cleaned = String($(this).val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 5);
+            $(this).val(cleaned);
+            $(this).removeClass('is-invalid');
+            const errId = $(this).attr('id') === 'add_ifsc_prefix' ? '#add_ifsc_prefix_error' : '#edit_ifsc_prefix_error';
+            $(errId).text('');
+        });
+
+        $('#add_ifsc_prefix').on('blur', function() {
+            validateIfscPrefixInput('#add_ifsc_prefix', '#add_ifsc_prefix_error', true);
+        });
+
+        $('#edit_ifsc_prefix').on('blur', function() {
+            validateIfscPrefixInput('#edit_ifsc_prefix', '#edit_ifsc_prefix_error', true);
+        });
+
         $('input, select').on('input change', function() {
             $(this).removeClass('is-invalid');
             const nameAttr = $(this).attr('name');
-            if (nameAttr) {
+            if (nameAttr && nameAttr !== 'ifsc_prefix') {
                 $('#add_' + nameAttr + '_error').html('');
                 $('#edit_' + nameAttr + '_error').html('');
             }
@@ -284,6 +332,7 @@
         $('#addMasterBankForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
+            if (!validateIfscPrefixInput('#add_ifsc_prefix', '#add_ifsc_prefix_error', true)) return;
             if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
 
             const btn = $('#saveMasterBankBtn');
@@ -318,7 +367,7 @@
             $('#edit_master_bank_id').val($(this).data('id'));
             $('#edit_bank_name').val($(this).data('name'));
             $('#edit_short_code').val($(this).data('short_code'));
-            $('#edit_ifsc_prefix').val($(this).data('ifsc_prefix'));
+            $('#edit_ifsc_prefix').val(String($(this).data('ifsc_prefix') || '').toUpperCase());
             $('.error').html('');
             $('.form-control, .form-select').removeClass('is-invalid');
             $('#editMasterBankModal').modal('show');
@@ -327,6 +376,7 @@
         $('#editMasterBankForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
+            if (!validateIfscPrefixInput('#edit_ifsc_prefix', '#edit_ifsc_prefix_error', true)) return;
             if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
 
             const id = $('#edit_master_bank_id').val();

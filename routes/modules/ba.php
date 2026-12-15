@@ -40,6 +40,8 @@ Route::controller(CompanyAccountController::class)->prefix('company-accounts')->
    Route::get('/datatable', 'datatable')->name('datatable');
    Route::post('/store', 'store')->name('store');
    Route::put('/update/{id}', 'update')->name('update');
+   Route::post('/update-status', 'updateStatus')->name('update-status');
+   Route::post('/{id}/payment-modes', 'updatePaymentModes')->name('payment-modes.update');
    Route::delete('/delete/{id}', 'destroy')->name('destroy');
    Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
 });

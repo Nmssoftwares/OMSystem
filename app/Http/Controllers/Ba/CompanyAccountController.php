@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ba;
 
 use App\Http\Controllers\Controller;
 use App\Models\BaCompanyAccount;
+use App\Models\BaPaymentMode;
 use App\Models\BaTransaction;
 use App\Models\Company;
 use App\Models\MasterBank;
@@ -30,13 +31,15 @@ class CompanyAccountController extends Controller
             ->orderBy('name', 'asc')
             ->get();
 
+        $data['availablePaymentModes'] = BaPaymentMode::AVAILABLE_MODES;
+
         return view('ba.view_company_accounts', $data);
     }
 
     public function datatable(Request $request): JsonResponse
     {
         $companyId = auth()->user()->company_id;
-        $accounts = BaCompanyAccount::forCompany($companyId);
+        $accounts = BaCompanyAccount::with('paymentModes')->forCompany($companyId);
 
         return DataTables::of($accounts)
             ->addColumn('bank_details', function ($row) {
@@ -47,7 +50,19 @@ class CompanyAccountController extends Controller
                     ? '<div class="text-muted small">Branch: ' . e($row->branch_name) . '</div>'
                     : '';
 
-                return '<div class="fw-bold text-dark">' . e($row->bank_name) . $defaultBadge . '</div>' . $branch;
+                $modes = $row->paymentModes->pluck('payment_mode')->filter()->values();
+                $modesHtml = '';
+                if ($modes->isNotEmpty()) {
+                    $badges = $modes->map(function ($m) {
+                        $label = BaPaymentMode::AVAILABLE_MODES[$m] ?? $m;
+                        return '<span class="badge bg-light text-dark border fw-normal">' . e($label) . '</span>';
+                    })->implode(' ');
+                    $modesHtml = '<div class="d-flex flex-wrap gap-1 mt-1">' . $badges . '</div>';
+                } else {
+                    $modesHtml = '<div class="text-muted small mt-1">No payment modes set</div>';
+                }
+
+                return '<div class="fw-bold text-dark">' . e($row->bank_name) . $defaultBadge . '</div>' . $branch . $modesHtml;
             })
             ->addColumn('account_info', function ($row) {
                 $holder = '<div class="fw-semibold text-dark">' . e($row->account_holder_name) . '</div>';
@@ -71,12 +86,22 @@ class CompanyAccountController extends Controller
                 return '<span class="fw-bold text-success">₹ ' . number_format((float) ($row->current_balance ?? 0), 2) . '</span>';
             })
             ->addColumn('status_badge', function ($row) {
-                return (int) $row->status === 1
-                    ? '<span class="badge bg-success">Active</span>'
-                    : '<span class="badge bg-secondary">Inactive</span>';
+                $checked = (int) $row->status === 1 ? 'checked' : '';
+
+                return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
+                    <input class="form-check-input status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' aria-label="Toggle bank account status" style="cursor:pointer; width:38px; height:20px;">
+                </div>';
             })
             ->addColumn('action', function ($row) {
+                $modesJson = e(json_encode($row->paymentModes->pluck('payment_mode')->filter()->values()->all()));
+                $accountLabel = e($row->bank_name . ' - ' . $row->account_number);
+
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle paymentModeBtn" '
+                    . 'data-id="' . $row->id . '" '
+                    . 'data-label="' . $accountLabel . '" '
+                    . 'data-modes="' . $modesJson . '" '
+                    . 'title="Payment Modes" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-wallet2 fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editAccountBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-bank_name="' . e($row->bank_name) . '" '
@@ -86,7 +111,6 @@ class CompanyAccountController extends Controller
                     . 'data-branch_name="' . e($row->branch_name ?? '') . '" '
                     . 'data-account_type="' . ($row->account_type ?? '') . '" '
                     . 'data-is_default="' . ($row->is_default ? 1 : 0) . '" '
-                    . 'data-status="' . (int) $row->status . '" '
                     . 'data-notes="' . e($row->notes ?? '') . '" '
                     . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAccountBtn" '
@@ -130,7 +154,6 @@ class CompanyAccountController extends Controller
             ])],
             'opening_balance'     => 'nullable|numeric|min:0',
             'is_default'          => 'nullable|boolean',
-            'status'              => 'nullable|integer|in:0,1',
             'notes'               => 'nullable|string|max:1000',
         ], [
             'ifsc_code.size'  => 'IFSC code must be exactly 11 characters.',
@@ -140,7 +163,6 @@ class CompanyAccountController extends Controller
         DB::beginTransaction();
         try {
             $isDefault = $request->boolean('is_default');
-            $status = $request->has('status') ? (int) $request->status : 1;
             $openingBalance = (float) ($validated['opening_balance'] ?? 0);
             $accountType = !empty($validated['account_type']) ? (int) $validated['account_type'] : null;
 
@@ -159,7 +181,7 @@ class CompanyAccountController extends Controller
                 'opening_balance'     => $openingBalance,
                 'current_balance'     => $openingBalance,
                 'is_default'          => $isDefault,
-                'status'              => $status,
+                'status'              => 1,
                 'notes'               => $validated['notes'] ?? null,
             ]);
 
@@ -229,7 +251,6 @@ class CompanyAccountController extends Controller
                 BaCompanyAccount::TYPE_OD,
             ])],
             'is_default'          => 'nullable|boolean',
-            'status'              => 'required|integer|in:0,1',
             'notes'               => 'nullable|string|max:1000',
         ], [
             'ifsc_code.size'  => 'IFSC code must be exactly 11 characters.',
@@ -255,7 +276,6 @@ class CompanyAccountController extends Controller
                 'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
                 'account_type'        => $accountType,
                 'is_default'          => $isDefault,
-                'status'              => (int) $validated['status'],
                 'notes'               => $validated['notes'] ?? null,
             ]);
 
@@ -274,6 +294,71 @@ class CompanyAccountController extends Controller
                 'message' => 'Failed to update bank account.',
             ], 500);
         }
+    }
+
+    public function updatePaymentModes(Request $request, int $id): JsonResponse
+    {
+        $companyId = auth()->user()->company_id;
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
+
+        $validated = $request->validate([
+            'payment_modes'   => 'nullable|array',
+            'payment_modes.*' => ['required', 'string', Rule::in(array_keys(BaPaymentMode::AVAILABLE_MODES))],
+        ]);
+
+        $selectedModes = array_values(array_unique(array_map('trim', $validated['payment_modes'] ?? [])));
+
+        DB::beginTransaction();
+        try {
+            $account->paymentModes()
+                ->whereNotIn('payment_mode', $selectedModes)
+                ->delete();
+
+            foreach ($selectedModes as $mode) {
+                $account->paymentModes()->firstOrCreate([
+                    'company_id'   => $companyId,
+                    'payment_mode' => $mode,
+                ]);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'status'  => 'success',
+                'message' => 'Payment modes updated successfully.',
+            ]);
+        } catch (\Throwable $e) {
+            DB::rollBack();
+            report($e);
+
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Failed to update payment modes.',
+            ], 500);
+        }
+    }
+
+    public function updateStatus(Request $request): JsonResponse
+    {
+        $companyId = auth()->user()->company_id;
+
+        $request->validate([
+            'id' => [
+                'required',
+                'integer',
+                Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
+            ],
+            'status' => 'required|in:0,1',
+        ]);
+
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int) $request->id);
+        $account->status = (int) $request->status;
+        $account->save();
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Status updated successfully.',
+        ]);
     }
 
     public function destroy(int $id): JsonResponse
@@ -311,7 +396,7 @@ class CompanyAccountController extends Controller
     public function exportPdf(Request $request)
     {
         $companyId = auth()->user()->company_id;
-        $accounts = BaCompanyAccount::forCompany($companyId)->latest()->get();
+        $accounts = BaCompanyAccount::with('paymentModes')->forCompany($companyId)->latest()->get();
         $company = Company::find($companyId);
 
         $data = [

@@ -69,4 +69,9 @@ class BaCompanyAccount extends Model
     {
         return $this->hasMany(AmVendorPayment::class, 'bank_account_id');
     }
+
+    public function paymentModes()
+    {
+        return $this->hasMany(BaPaymentMode::class, 'company_account_id');
+    }
 }

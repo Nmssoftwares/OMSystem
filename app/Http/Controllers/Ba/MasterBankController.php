@@ -13,6 +13,8 @@ use Yajra\DataTables\Facades\DataTables;
 
 class MasterBankController extends Controller
 {
+    private const IFSC_PREFIX_REGEX = '/^[A-Z]{4}0$/';
+
     public function index()
     {
         return view('ba.view_bank_list', [
@@ -42,7 +44,6 @@ class MasterBankController extends Controller
             ->addColumn('ifsc_prefix_col', fn($row) => $row->ifsc_prefix ? e($row->ifsc_prefix) : '<span class="text-muted">-</span>')
             ->addColumn('status_badge', function ($row) use ($companyId) {
                 $checked = $row->is_active ? 'checked' : '';
-                $label = $row->is_active ? 'Active' : 'Inactive';
 
                 if (!$row->canManageByCompany($companyId)) {
                     return $row->is_active
@@ -81,6 +82,12 @@ class MasterBankController extends Controller
     {
         $companyId = (int) auth()->user()->company_id;
 
+        if ($request->filled('ifsc_prefix')) {
+            $request->merge([
+                'ifsc_prefix' => strtoupper(preg_replace('/\s+/', '', (string) $request->ifsc_prefix)),
+            ]);
+        }
+
         $validated = $request->validate([
             'name'        => [
                 'required',
@@ -89,10 +96,12 @@ class MasterBankController extends Controller
                 Rule::unique('master_banks', 'name')->where(fn($q) => $q->where('company_id', $companyId)),
             ],
             'short_code'  => ['nullable', 'string', 'max:30'],
-            'ifsc_prefix' => ['nullable', 'string', 'max:20'],
+            'ifsc_prefix' => ['nullable', 'string', 'size:5', 'regex:' . self::IFSC_PREFIX_REGEX],
         ], [
-            'name.required' => 'Please enter a bank name.',
-            'name.unique'   => 'This bank name already exists in your company list.',
+            'name.required'      => 'Please enter a bank name.',
+            'name.unique'        => 'This bank name already exists in your company list.',
+            'ifsc_prefix.size'   => 'IFSC prefix must be 5 characters (4 letters + 0).',
+            'ifsc_prefix.regex'  => 'Invalid IFSC prefix. 5th character must be 0.',
         ]);
 
         $clean = fn($val) => ($val !== null && trim((string) $val) !== '') ? trim((string) $val) : null;
@@ -132,6 +141,12 @@ class MasterBankController extends Controller
             ], 403);
         }
 
+        if ($request->filled('ifsc_prefix')) {
+            $request->merge([
+                'ifsc_prefix' => strtoupper(preg_replace('/\s+/', '', (string) $request->ifsc_prefix)),
+            ]);
+        }
+
         $validated = $request->validate([
             'name'        => [
                 'required',
@@ -142,10 +157,12 @@ class MasterBankController extends Controller
                     ->ignore($bank->id),
             ],
             'short_code'  => ['nullable', 'string', 'max:30'],
-            'ifsc_prefix' => ['nullable', 'string', 'max:20'],
+            'ifsc_prefix' => ['nullable', 'string', 'size:5', 'regex:' . self::IFSC_PREFIX_REGEX],
         ], [
-            'name.required' => 'Please enter a bank name.',
-            'name.unique'   => 'This bank name already exists in your company list.',
+            'name.required'      => 'Please enter a bank name.',
+            'name.unique'        => 'This bank name already exists in your company list.',
+            'ifsc_prefix.size'   => 'IFSC prefix must be 5 characters (4 letters + 0).',
+            'ifsc_prefix.regex'  => 'Invalid IFSC prefix. 5th character must be 0.',
         ]);
 
         $clean = fn($val) => ($val !== null && trim((string) $val) !== '') ? trim((string) $val) : null;

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Ba;
 
 use App\Http\Controllers\Controller;
 use App\Models\BaCompanyAccount;
+use App\Models\BaPaymentMode;
 use App\Models\BaTransaction;
 use App\Models\Company;
 use App\Models\Project;
@@ -21,10 +22,32 @@ class BankTransactionController extends Controller
         $companyId = auth()->user()->company_id;
 
         $data['title'] = 'Bank Transactions / Ledger';
-        $data['accounts'] = BaCompanyAccount::forCompany($companyId)
+        $accounts = BaCompanyAccount::with('paymentModes')
+            ->forCompany($companyId)
             ->active()
             ->orderBy('bank_name')
             ->get();
+
+        $modeLabelToId = array_flip(BaTransaction::PAYMENT_MODES);
+
+        $data['accounts'] = $accounts;
+        $data['accountAllowedModes'] = $accounts->mapWithKeys(function ($acc) use ($modeLabelToId) {
+            $ids = $acc->paymentModes
+                ->pluck('payment_mode')
+                ->map(function ($modeName) use ($modeLabelToId) {
+                    if (is_numeric($modeName)) {
+                        return (int) $modeName;
+                    }
+                    return $modeLabelToId[$modeName] ?? null;
+                })
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
+            return [(string) $acc->id => $ids];
+        });
+
         $data['projects'] = Project::where('company_id', $companyId)
             ->orderBy('id', 'desc')
             ->get();
@@ -41,15 +64,15 @@ class BankTransactionController extends Controller
             ->forCompany($companyId);
 
         if ($request->filled('bank_account_id')) {
-            $query->where('bank_account_id', (int) $request->bank_account_id);
+            $query->where('bank_account_id', (int)$request->bank_account_id);
         }
 
         if ($request->filled('project_id')) {
-            $query->where('project_id', (int) $request->project_id);
+            $query->where('project_id', (int)$request->project_id);
         }
 
         if ($request->filled('type')) {
-            $query->where('type', (int) $request->type);
+            $query->where('type', (int)$request->type);
         }
 
         return DataTables::of($query)
@@ -69,8 +92,7 @@ class BankTransactionController extends Controller
                     . '<div class="small text-muted">A/C: ' . e($row->bankAccount->account_number) . '</div>';
             })
             ->addColumn('type_badge', function ($row) {
-                $isCredit = (int) $row->type === BaTransaction::TYPE_CREDIT;
-                $label = BaTransaction::TYPE_LABELS[(int) $row->type] ?? 'Unknown';
+                $isCredit = (int)$row->type === BaTransaction::TYPE_CREDIT;
 
                 if ($isCredit) {
                     return '<span class="badge bg-success">Credit (+)</span>';
@@ -79,7 +101,7 @@ class BankTransactionController extends Controller
                 return '<span class="badge bg-danger">Debit (-)</span>';
             })
             ->addColumn('amount_formatted', function ($row) {
-                $isCredit = (int) $row->type === BaTransaction::TYPE_CREDIT;
+                $isCredit = (int)$row->type === BaTransaction::TYPE_CREDIT;
                 $sign = $isCredit ? '+' : '-';
                 $cls = $isCredit ? 'text-success' : 'text-danger';
 
@@ -122,7 +144,7 @@ class BankTransactionController extends Controller
                     . '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteTransactionBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-trash fs-6"></i></button>'
+                    . '<i class="bi bi-trash fs-6" aria-hidden="true"></i></button>'
                     . '</div>';
             })
             ->rawColumns(['date_formatted', 'account_info', 'type_badge', 'amount_formatted', 'balance_after_formatted', 'project_info', 'details_info', 'action'])
@@ -154,14 +176,17 @@ class BankTransactionController extends Controller
             ])],
             'amount'           => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
-            'payment_mode'     => ['nullable', 'integer', Rule::in(array_keys(BaTransaction::PAYMENT_MODES))],
+            'payment_mode'     => ['required', 'integer', Rule::in(array_keys(BaTransaction::PAYMENT_MODES))],
             'reference_no'     => 'nullable|string|max:100',
             'notes'            => 'nullable|string|max:1000',
+        ], [
+            'payment_mode.required' => 'Please select a payment mode.',
         ]);
 
         DB::beginTransaction();
         try {
-            $account = BaCompanyAccount::forCompany($companyId)
+            $account = BaCompanyAccount::with('paymentModes')
+                ->forCompany($companyId)
                 ->where('id', (int) $validated['bank_account_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
@@ -175,9 +200,33 @@ class BankTransactionController extends Controller
                 ], 422);
             }
 
-            $type = (int) $validated['type'];
-            $amount = round((float) $validated['amount'], 2);
-            $currentBalance = round((float) $account->current_balance, 2);
+            $selectedPaymentMode = (int)$validated['payment_mode'];
+            if ($account->paymentModes->isNotEmpty()) {
+                $modeLabelToId = array_flip(BaTransaction::PAYMENT_MODES);
+                $allowedIds = $account->paymentModes
+                    ->pluck('payment_mode')
+                    ->map(function ($modeName) use ($modeLabelToId) {
+                        if (is_numeric($modeName)) {
+                            return (int) $modeName;
+                        }
+                        return $modeLabelToId[$modeName] ?? null;
+                    })
+                    ->filter()
+                    ->all();
+
+                if (!in_array($selectedPaymentMode, $allowedIds, true)) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => 'Selected payment mode is not allowed for this bank account.',
+                    ], 422);
+                }
+            }
+
+            $type = (int)$validated['type'];
+            $amount = round((float)$validated['amount'], 2);
+            $currentBalance = round((float)$account->current_balance, 2);
 
             if ($type === BaTransaction::TYPE_CREDIT) {
                 $newBalance = round($currentBalance + $amount, 2);
@@ -200,14 +249,14 @@ class BankTransactionController extends Controller
             BaTransaction::create([
                 'company_id'       => $companyId,
                 'bank_account_id'  => $account->id,
-                'project_id'       => !empty($validated['project_id']) ? (int) $validated['project_id'] : null,
+                'project_id'       => !empty($validated['project_id']) ? (int)$validated['project_id'] : null,
                 'type'             => $type,
                 'source_module'    => BaTransaction::SOURCE_MANUAL,
                 'reference_id'     => null,
                 'amount'           => $amount,
                 'balance_after'    => $newBalance,
                 'transaction_date' => $validated['transaction_date'],
-                'payment_mode'     => !empty($validated['payment_mode']) ? (int) $validated['payment_mode'] : null,
+                'payment_mode'     => $selectedPaymentMode,
                 'reference_no'     => !empty($validated['reference_no']) ? trim($validated['reference_no']) : null,
                 'notes'            => !empty($validated['notes']) ? trim($validated['notes']) : null,
                 'created_by'       => auth()->id(),
@@ -255,8 +304,8 @@ class BankTransactionController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            $amount = round((float) $transaction->amount, 2);
-            $currentBalance = round((float) $account->current_balance, 2);
+            $amount = round((float)$transaction->amount, 2);
+            $currentBalance = round((float)$account->current_balance, 2);
 
             if ((int) $transaction->type === BaTransaction::TYPE_CREDIT) {
                 if ($amount > $currentBalance) {
@@ -303,15 +352,15 @@ class BankTransactionController extends Controller
             ->forCompany($companyId);
 
         if ($request->filled('bank_account_id')) {
-            $query->where('bank_account_id', (int) $request->bank_account_id);
+            $query->where('bank_account_id', (int)$request->bank_account_id);
         }
 
         if ($request->filled('project_id')) {
-            $query->where('project_id', (int) $request->project_id);
+            $query->where('project_id', (int)$request->project_id);
         }
 
         if ($request->filled('type')) {
-            $query->where('type', (int) $request->type);
+            $query->where('type', (int)$request->type);
         }
 
         $transactions = $query->orderByDesc('transaction_date')->orderByDesc('id')->get();

@@ -7,6 +7,95 @@
     #bankAccountsTable_wrapper .dataTables_filter {
         display: none !important;
     }
+
+    /* Default Bank Account Switch Card */
+    .ba-default-switch-card {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: 0.75rem 1rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: 10px;
+        background: var(--bs-tertiary-bg);
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ba-default-switch-card:hover {
+        border-color: #334e68;
+        background: var(--bs-body-bg);
+    }
+
+    .ba-default-switch-card .form-check-input {
+        width: 2.5rem;
+        height: 1.25rem;
+        margin: 0;
+        cursor: pointer;
+    }
+
+    .ba-default-switch-card .form-check-input:checked {
+        background-color: #334e68;
+        border-color: #334e68;
+    }
+
+    /* Payment Mode Option Cards inside Payment Mode Modal */
+    .ba-mode-option {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.65rem 0.9rem;
+        border: 1px solid var(--bs-border-color);
+        border-radius: 10px;
+        background: var(--bs-tertiary-bg);
+        cursor: pointer;
+        transition: border-color 0.15s ease, background-color 0.15s ease;
+    }
+
+    .ba-mode-option:hover {
+        border-color: #334e68;
+        background: var(--bs-body-bg);
+    }
+
+    .ba-mode-option .form-check-input:checked {
+        background-color: #334e68;
+        border-color: #334e68;
+    }
+
+    /* Keep Select2 aligned with Bootstrap 5 form-select inside modal */
+    #bankAccountModal .select2-container {
+        width: 100% !important;
+    }
+
+    #bankAccountModal .select2-container--default .select2-selection--single {
+        height: 38px;
+        border: 1px solid var(--bs-border-color);
+        border-radius: var(--bs-border-radius);
+        display: flex;
+        align-items: center;
+        background-color: var(--bs-body-bg);
+    }
+
+    #bankAccountModal .select2-container--default .select2-selection--single .select2-selection__rendered {
+        color: var(--bs-body-color);
+        line-height: normal;
+        padding-left: 0.75rem;
+        padding-right: 1.75rem;
+        font-size: 0.875rem;
+    }
+
+    #bankAccountModal .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+        right: 8px;
+    }
+
+    #bankAccountModal .is-invalid+.select2-container--default .select2-selection--single {
+        border-color: var(--bs-danger);
+    }
+
+    #bankAccountModal .select2-dropdown {
+        z-index: 1065;
+    }
 </style>
 
 <section class="section">
@@ -40,11 +129,11 @@
                     <table class="table table-hover align-middle w-100" id="bankAccountsTable">
                         <thead>
                             <tr>
-                                <th>Bank & Branch</th>
+                                <th>Bank &amp; Branch</th>
                                 <th>Account Details</th>
                                 <th>Opening Balance</th>
                                 <th>Current Balance</th>
-                                <th>Status</th>
+                                <th class="text-center">Status</th>
                                 <th class="text-center">Action</th>
                             </tr>
                         </thead>
@@ -55,8 +144,8 @@
     </div>
 </section>
 
-<!-- Add / Edit Bank Account Modal -->
-<div class="modal fade" id="bankAccountModal" tabindex="-1" aria-labelledby="bankAccountModalTitle" aria-hidden="true">
+<!-- Add / Edit Bank Account Modal (data-bs-focus="false" prevents Bootstrap 5 from stealing Select2 search focus) -->
+<div class="modal fade" id="bankAccountModal" tabindex="-1" data-bs-focus="false" aria-labelledby="bankAccountModalTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <form id="bankAccountForm" novalidate>
@@ -73,8 +162,8 @@
                     <div class="row g-3">
                         <div class="col-md-6">
                             <label class="form-label fw-semibold small" for="bank_name">Bank Name*</label>
-                            <select class="form-select" id="bank_name" name="bank_name" required>
-                                <option value="">Select bank...</option>
+                            <select class="form-select" id="bank_name" name="bank_name" data-placeholder="Search &amp; select bank..." required>
+                                <option value="">Search &amp; select bank...</option>
                                 @foreach($masterBanks ?? [] as $mbank)
                                 <option value="{{ $mbank->name }}" data-ifsc-prefix="{{ $mbank->ifsc_prefix ?? '' }}">
                                     {{ $mbank->name }}{{ $mbank->short_code ? ' (' . $mbank->short_code . ')' : '' }}
@@ -120,28 +209,27 @@
                             <small class="text-danger error" id="account_type_error"></small>
                         </div>
 
-                        <div class="col-md-6" id="openingBalanceWrap">
+                        <div class="col-md-12" id="openingBalanceWrap">
                             <label class="form-label fw-semibold small" for="opening_balance">Opening Balance (₹)</label>
                             <input type="number" step="0.01" min="0" class="form-control" id="opening_balance" name="opening_balance" value="0.00">
                             <small class="text-danger error" id="opening_balance_error"></small>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="status">Status*</label>
-                            <select class="form-select" id="status" name="status">
-                                <option value="1">Active</option>
-                                <option value="0">Inactive</option>
-                            </select>
-                            <small class="text-danger error" id="status_error"></small>
-                        </div>
-
                         <div class="col-md-12">
-                            <div class="form-check mt-1">
-                                <input class="form-check-input" type="checkbox" id="is_default" name="is_default" value="1">
-                                <label class="form-check-label fw-semibold small" for="is_default">
-                                    Set as Default Bank Account for this company
-                                </label>
-                            </div>
+                            <label class="ba-default-switch-card" for="is_default">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="rounded bg-primary-subtle text-primary p-2 d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-star-fill" aria-hidden="true"></i>
+                                    </span>
+                                    <span>
+                                        <span class="d-block fw-semibold small text-dark">Set as Default Bank Account for this company</span>
+                                        <small class="text-muted d-block">Used as the primary account for receipts and settlements.</small>
+                                    </span>
+                                </span>
+                                <span class="form-check form-switch m-0 p-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="is_default" name="is_default" value="1">
+                                </span>
+                            </label>
                         </div>
 
                         <div class="col-md-12">
@@ -155,6 +243,49 @@
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn" id="saveAccountBtn" style="background-color: #334e68; color: #fff; border: none;">Save Account</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Separate Payment Mode Modal -->
+<div class="modal fade" id="paymentModeModal" tabindex="-1" aria-labelledby="paymentModeModalTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="paymentModeForm" novalidate>
+                @csrf
+                <input type="hidden" id="pm_account_id" name="account_id">
+
+                <div class="modal-header">
+                    <div>
+                        <h5 class="modal-title mb-0" id="paymentModeModalTitle">
+                            <i class="bi bi-wallet2 text-primary me-1" aria-hidden="true"></i>Manage Payment Modes
+                        </h5>
+                        <small class="text-muted" id="pm_account_subtitle"></small>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+
+                <div class="modal-body">
+                    <p class="text-muted small mb-3">Select which payment modes are allowed for this bank account.</p>
+
+                    <div class="d-flex flex-column gap-2">
+                        @foreach($availablePaymentModes ?? \App\Models\BaPaymentMode::AVAILABLE_MODES as $modeKey => $modeLabel)
+                        @php $modeSlug = \Illuminate\Support\Str::slug($modeKey); @endphp
+                        <label class="ba-mode-option" for="pm_opt_{{ $modeSlug }}">
+                            <span class="fw-semibold small text-dark">{{ $modeLabel }}</span>
+                            <input class="form-check-input m-0 pm-mode-checkbox" type="checkbox" name="payment_modes[]" id="pm_opt_{{ $modeSlug }}" value="{{ $modeKey }}">
+                        </label>
+                        @endforeach
+                    </div>
+
+                    <small class="text-danger error d-block mt-2" id="payment_modes_error"></small>
+                </div>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn" id="savePaymentModesBtn" style="background-color: #334e68; color: #fff; border: none;">Save Modes</button>
                 </div>
             </form>
         </div>
@@ -188,6 +319,30 @@
     let bankAccountsTable;
     const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
 
+    function initBankSelectSearch() {
+        const $bankSelect = $('#bank_name');
+        if (typeof $.fn.select2 !== 'function') return;
+
+        if ($bankSelect.hasClass('select2-hidden-accessible')) {
+            $bankSelect.select2('destroy');
+        }
+
+        $bankSelect.select2({
+            dropdownParent: $('#bankAccountModal .modal-content'),
+            placeholder: $bankSelect.data('placeholder') || 'Search & select bank...',
+            allowClear: true,
+            width: '100%'
+        });
+    }
+
+    function setBankSelectValue(value) {
+        const $bankSelect = $('#bank_name');
+        $bankSelect.val(value || '');
+        if (typeof $.fn.select2 === 'function' && $bankSelect.hasClass('select2-hidden-accessible')) {
+            $bankSelect.trigger('change.select2');
+        }
+    }
+
     function validateIfscInput(showError = true) {
         const $input = $('#ifsc_code');
         const $error = $('#ifsc_code_error');
@@ -214,6 +369,16 @@
     }
 
     $(document).ready(function() {
+        initBankSelectSearch();
+
+        // Keep Select2 search input focused when opened inside Bootstrap 5 modal
+        $(document).on('select2:open', '#bank_name', function() {
+            const searchField = document.querySelector('#bankAccountModal .select2-search__field');
+            if (searchField) {
+                searchField.focus();
+            }
+        });
+
         bankAccountsTable = $('#bankAccountsTable').DataTable({
             processing: true,
             serverSide: true,
@@ -229,6 +394,9 @@
                     columns: [0, 1, 2, 3, 4],
                     format: {
                         body: function(data, row, column, node) {
+                            if (column === 4) {
+                                return /checked/i.test(data || '') ? 'Active' : 'Inactive';
+                            }
                             return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
                         }
                     }
@@ -252,7 +420,8 @@
                 },
                 {
                     data: 'status_badge',
-                    name: 'status'
+                    name: 'status',
+                    className: 'text-center'
                 },
                 {
                     data: 'action',
@@ -281,6 +450,112 @@
             window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
         });
 
+        // Open Payment Modes Modal
+        $(document).on('click', '.paymentModeBtn', function() {
+            const btn = $(this);
+            const accountId = btn.data('id');
+            const label = btn.data('label') || '';
+            let modes = [];
+
+            try {
+                const raw = btn.attr('data-modes');
+                modes = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
+            } catch (_) {
+                modes = [];
+            }
+
+            $('#payment_modes_error').text('');
+            $('#pm_account_id').val(accountId);
+            $('#pm_account_subtitle').text(label);
+            $('.pm-mode-checkbox').prop('checked', false);
+
+            modes.forEach(function(mode) {
+                $('.pm-mode-checkbox').filter(function() {
+                    return $(this).val() === mode;
+                }).prop('checked', true);
+            });
+
+            $('#paymentModeModal').modal('show');
+        });
+
+        // Save Payment Modes via AJAX
+        $('#paymentModeForm').on('submit', function(e) {
+            e.preventDefault();
+            const form = this;
+            const accountId = $('#pm_account_id').val();
+            const selectedModes = $('.pm-mode-checkbox:checked').map(function() {
+                return $(this).val();
+            }).get();
+
+            $('#payment_modes_error').text('');
+            const btn = $('#savePaymentModesBtn');
+            btn.prop('disabled', true).text('Saving...');
+            $('#nms-loader-overlay').addClass('active');
+
+            const url = "{{ route('ba.company-accounts.payment-modes.update', ['id' => '__id__']) }}"
+                .replace('__id__', encodeURIComponent(accountId));
+
+            $.ajax({
+                url: url,
+                type: 'POST',
+                data: {
+                    _token: $('meta[name="csrf-token"]').attr('content'),
+                    payment_modes: selectedModes
+                },
+                success: function(response) {
+                    btn.prop('disabled', false).text('Save Modes');
+                    $('#nms-loader-overlay').removeClass('active');
+
+                    if (response.status === 'success') {
+                        $('#paymentModeModal').modal('hide');
+                        if (typeof showAlert === 'function') {
+                            showAlert('success', response.message);
+                        }
+                        bankAccountsTable.ajax.reload(null, false);
+                    } else if (typeof formValidation !== 'undefined') {
+                        formValidation.formError(form, response.message || 'Could not update payment modes.');
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false).text('Save Modes');
+                    $('#nms-loader-overlay').removeClass('active');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(form, xhr, 'Error updating payment modes.');
+                    }
+                }
+            });
+        });
+
+        // Status Toggle AJAX
+        $(document).on('change', '.status-toggle', function() {
+            const toggle = $(this);
+            const id = toggle.data('id');
+            const status = toggle.is(':checked') ? 1 : 0;
+            $('#nms-loader-overlay').addClass('active');
+
+            $.ajax({
+                url: "{{ route('ba.company-accounts.update-status') }}",
+                type: 'POST',
+                data: {
+                    id: id,
+                    status: status,
+                    _token: '{{ csrf_token() }}'
+                },
+                success: function(response) {
+                    $('#nms-loader-overlay').removeClass('active');
+                    if (typeof showAlert === 'function') showAlert('success', response.message);
+                    bankAccountsTable.ajax.reload(null, false);
+                },
+                error: function(xhr) {
+                    toggle.prop('checked', !status);
+                    $('#nms-loader-overlay').removeClass('active');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('bankAccountsTable').closest('.card-soft'), xhr, 'Error updating status.');
+                    }
+                }
+            });
+        });
+
         $('#ifsc_code').on('input', function() {
             const cleaned = String($(this).val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 11);
             $(this).val(cleaned);
@@ -293,6 +568,9 @@
         });
 
         $(document).on('change', '#bank_name', function() {
+            $(this).removeClass('is-invalid');
+            $('#bank_name_error').text('');
+
             const prefix = String($(this).find('option:selected').data('ifsc-prefix') || '').trim().toUpperCase();
             const $ifscInput = $('#ifsc_code');
             const currentIfsc = String($ifscInput.val() || '').trim().toUpperCase();
@@ -310,9 +588,8 @@
             $('#bankAccountForm')[0].reset();
             $('#account_id').val('');
             $('#form_method').val('POST');
-            $('#bank_name').val('');
+            setBankSelectValue('');
             $('#account_type').val('');
-            $('#status').val('1');
             $('#is_default').prop('checked', false);
         }
 
@@ -342,13 +619,12 @@
             $('#saveAccountBtn').text('Update Account');
             $('#form_method').val('PUT');
             $('#account_id').val(btn.data('id'));
-            $bankSelect.val(bankName);
+            setBankSelectValue(bankName);
             $('#account_holder_name').val(btn.data('account_holder_name'));
             $('#account_number').val(btn.data('account_number'));
             $('#ifsc_code').val(btn.data('ifsc_code'));
             $('#branch_name').val(btn.data('branch_name'));
             $('#account_type').val(btn.data('account_type') ? String(btn.data('account_type')) : '');
-            $('#status').val(btn.data('status'));
             $('#notes').val(btn.data('notes'));
             $('#is_default').prop('checked', Number(btn.data('is_default')) === 1);
 
@@ -380,7 +656,6 @@
                 ifsc_code: $('#ifsc_code').val(),
                 branch_name: $('#branch_name').val(),
                 account_type: accountTypeVal !== '' ? Number(accountTypeVal) : '',
-                status: $('#status').val(),
                 is_default: $('#is_default').is(':checked') ? 1 : 0,
                 notes: $('#notes').val()
             };
