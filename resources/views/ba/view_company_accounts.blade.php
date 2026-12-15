@@ -269,7 +269,21 @@
 
                 <div class="modal-body">
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <!-- Always Visible Core Fields -->
+                        <div class="col-md-6" id="rtxPaymentModeWrap">
+                            <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode*</label>
+                            <select class="form-select" id="rtx_payment_mode" name="payment_mode" required>
+                                <option value="">Select Payment Mode...</option>
+                                <option value="1">Cash</option>
+                                <option value="2">UPI</option>
+                                <option value="3">NEFT / RTGS</option>
+                                <option value="4">IMPS</option>
+                                <option value="5">Cheque</option>
+                            </select>
+                            <small class="text-danger error" id="payment_mode_error"></small>
+                        </div>
+
+                        <div class="col-md-6" id="rtxTypeWrap">
                             <label class="form-label fw-semibold small" for="rtx_type">Entry Type*</label>
                             <select class="form-select" id="rtx_type" name="type" required>
                                 <option value="{{ \App\Models\BaTransaction::TYPE_CREDIT }}">Credit (+ Money In)</option>
@@ -278,7 +292,7 @@
                             <small class="text-danger error" id="type_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="rtxPurposeWrap">
                             <label class="form-label fw-semibold small" for="rtx_purpose">Category / Purpose*</label>
                             <input type="text" class="form-control" id="rtx_purpose" name="purpose" list="rtxPurposeSuggestions" maxlength="150" placeholder="e.g. PS Receipt, Udhaar, Cash Withdrawal, Petrol..." required>
                             <datalist id="rtxPurposeSuggestions">
@@ -289,52 +303,49 @@
                                 <option value="Petrol / Site Expense">
                                 <option value="Personal Use">
                                 <option value="Udhaar Repaid">
+                                <option value="Owner Capital Added">
+                                <option value="Internal Account Transfer">
+                                <option value="Material / Local Purchase">
+                                <option value="Vehicle / Machinery Maintenance">
+                                <option value="Office / Utility Bill">
+                                <option value="Bank Charges / EMI">
                             </datalist>
                             <small class="text-danger error" id="purpose_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="rtxAmountWrap">
                             <label class="form-label fw-semibold small" for="rtx_amount">Amount (₹)*</label>
                             <input type="number" step="0.01" min="0.01" class="form-control" id="rtx_amount" name="amount" required>
                             <small class="text-danger error" id="amount_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <!-- Mode-Dependent Extra Fields (Hidden in Cash Mode) -->
+                        <div class="col-md-6 rtx-extra-field d-none" id="rtxDateWrap">
                             <label class="form-label fw-semibold small" for="rtx_transaction_date">Transaction Date*</label>
-                            <input type="date" class="form-control" id="rtx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}" required>
+                            <input type="date" class="form-control" id="rtx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}">
                             <small class="text-danger error" id="transaction_date_error"></small>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode</label>
-                            <select class="form-select" id="rtx_payment_mode" name="payment_mode">
-                                <option value="">Auto / Default Mode</option>
-                                @foreach(($ledgerPaymentModes ?? \App\Models\BaTransaction::PAYMENT_MODES) as $modeKey => $modeLabel)
-                                <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
-                                @endforeach
-                            </select>
-                            <small class="text-danger error" id="payment_mode_error"></small>
-                        </div>
-
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="rtx_reference_no">Reference No</label>
+                        <div class="col-md-6 rtx-extra-field d-none" id="rtxRefWrap">
+                            <label class="form-label fw-semibold small" for="rtx_reference_no" id="rtx_reference_label">Reference No</label>
                             <input type="text" class="form-control" id="rtx_reference_no" name="reference_no" placeholder="UTR / Cheque / Slip no">
                             <small class="text-danger error" id="reference_no_error"></small>
                         </div>
 
-                        <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="rtx_party_name">Person / Lender Name</label>
+                        <div class="col-md-6 rtx-extra-field d-none" id="rtxPartyWrap">
+                            <label class="form-label fw-semibold small" for="rtx_party_name" id="rtx_party_label">Person / Lender Name</label>
                             <input type="text" class="form-control" id="rtx_party_name" name="party_name" placeholder="Optional party / lender name">
                             <small class="text-danger error" id="party_name_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6 rtx-extra-field d-none" id="rtxDueDateWrap">
                             <label class="form-label fw-semibold small" for="rtx_due_date">Return / Due Date</label>
                             <input type="date" class="form-control" id="rtx_due_date" name="due_date">
                             <small class="text-danger error" id="due_date_error"></small>
                         </div>
 
-                        <div class="col-md-12">
+                        <!-- Always Visible Notes -->
+                        <div class="col-md-12" id="rtxNotesWrap">
                             <label class="form-label fw-semibold small" for="rtx_notes">Notes / Remarks</label>
                             <textarea class="form-control" id="rtx_notes" name="notes" rows="2" placeholder="Optional details..."></textarea>
                             <small class="text-danger error" id="notes_error"></small>
@@ -344,7 +355,7 @@
 
                 <div class="modal-footer">
                     <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn" id="saveAccountTxBtn" style="background-color: #334e68; color: #fff; border: none;">Save Transaction</button>
+                    <button type="submit" class="btn" id="saveAccountTxBtn" style="background-color: #334e68; color: #fff; border: none;" disabled>Save Transaction</button>
                 </div>
             </form>
         </div>
@@ -420,6 +431,14 @@
 <script>
     let bankAccountsTable;
     const IFSC_PATTERN = /^[A-Z]{4}0[A-Z0-9]{6}$/;
+    const DEFAULT_RTX_MODES = {
+        '1': 'Cash',
+        '2': 'UPI',
+        '3': 'NEFT / RTGS',
+        '4': 'IMPS',
+        '5': 'Cheque'
+    };
+    const TODAY_DATE_STR = "{{ now()->toDateString() }}";
 
     function initBankSelectSearch() {
         const $bankSelect = $('#bank_name');
@@ -468,6 +487,89 @@
         $input.removeClass('is-invalid');
         $error.text('');
         return true;
+    }
+
+    function populateRtxPaymentModes(allowedModes) {
+        const $select = $('#rtx_payment_mode');
+        $select.empty().append('<option value="">Select Payment Mode...</option>');
+
+        const normalizedAllowed = Array.isArray(allowedModes) ?
+            allowedModes.map(m => String(m).trim().toLowerCase()) : [];
+
+        Object.entries(DEFAULT_RTX_MODES).forEach(([key, label]) => {
+            const keyLower = String(key).toLowerCase();
+            const labelLower = String(label).toLowerCase();
+
+            if (
+                normalizedAllowed.length === 0 ||
+                normalizedAllowed.includes(keyLower) ||
+                normalizedAllowed.includes(labelLower)
+            ) {
+                $select.append($('<option>', {
+                    value: key,
+                    text: label
+                }));
+            }
+        });
+    }
+
+    function syncRtxFieldsByPaymentMode() {
+        const modeVal = String($('#rtx_payment_mode').val() || '').trim();
+        const modeText = String($('#rtx_payment_mode option:selected').text() || '').toLowerCase();
+        const purposeText = String($('#rtx_purpose').val() || '').toLowerCase();
+
+        if (!modeVal) {
+            $('.rtx-field-group').addClass('d-none');
+            $('#saveAccountTxBtn').prop('disabled', true);
+            return;
+        }
+
+        // Core fields shown once a mode is selected
+        $('#rtxTypeWrap, #rtxPurposeWrap, #rtxAmountWrap, #rtxNotesWrap').removeClass('d-none');
+        $('#saveAccountTxBtn').prop('disabled', false);
+
+        const isCashMode = modeVal === '1' || modeText.includes('cash');
+
+        if (isCashMode) {
+            // Cash mode: hide Transaction Date, Reference No, Person/Lender Name, and Return/Due Date
+            $('#rtxDateWrap, #rtxRefWrap, #rtxPartyWrap, #rtxDueDateWrap').addClass('d-none');
+            $('#rtx_transaction_date').val(TODAY_DATE_STR);
+            $('#rtx_reference_no').val('');
+            $('#rtx_party_name').val('');
+            $('#rtx_due_date').val('');
+        } else {
+            // Non-cash modes (UPI / NEFT / RTGS / IMPS / Cheque)
+            $('#rtxDateWrap, #rtxRefWrap, #rtxPartyWrap').removeClass('d-none');
+            if (!$('#rtx_transaction_date').val()) {
+                $('#rtx_transaction_date').val(TODAY_DATE_STR);
+            }
+
+            const isChequeMode = modeVal === '5' || modeText.includes('cheque') || modeText.includes('dd');
+            const isUpiMode = modeVal === '2' || modeText.includes('upi');
+
+            if (isChequeMode) {
+                $('#rtx_reference_label').text('Cheque / DD No');
+                $('#rtx_reference_no').attr('placeholder', 'Enter Cheque or DD number');
+            } else if (isUpiMode) {
+                $('#rtx_reference_label').text('UPI Transaction / Ref ID');
+                $('#rtx_reference_no').attr('placeholder', 'Enter UPI Ref ID');
+            } else {
+                $('#rtx_reference_label').text('UTR / Reference No');
+                $('#rtx_reference_no').attr('placeholder', 'UTR / Cheque / Slip no');
+            }
+
+            const isUdhaar = purposeText.includes('udhaar') || purposeText.includes('loan');
+            if (isUdhaar) {
+                $('#rtx_party_label').text('Lender / Person Name');
+                $('#rtx_party_name').attr('placeholder', 'Person / lender name');
+                $('#rtxDueDateWrap').removeClass('d-none');
+            } else {
+                $('#rtx_party_label').text('Person / Party Name');
+                $('#rtx_party_name').attr('placeholder', 'Optional party / lender name');
+                $('#rtxDueDateWrap').addClass('d-none');
+                $('#rtx_due_date').val('');
+            }
+        }
     }
 
     $(document).ready(function() {
@@ -558,17 +660,37 @@
             const accountId = btn.data('id');
             const label = btn.data('label') || '';
             const balance = parseFloat(btn.data('balance') || 0).toFixed(2);
+            let modes = [];
+
+            try {
+                const raw = btn.attr('data-modes');
+                modes = Array.isArray(raw) ? raw : JSON.parse(raw || '[]');
+            } catch (_) {
+                modes = [];
+            }
 
             $('#recordAccountTxForm')[0].reset();
             $('#recordAccountTxForm .error').html('');
             $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
             $('#rtx_account_id').val(accountId);
             $('#rtx_account_subtitle').text(`${label} — Balance: ₹ ${balance}`);
-            $('#rtx_transaction_date').val("{{ now()->toDateString() }}");
+            $('#rtx_transaction_date').val(TODAY_DATE_STR);
             $('#rtx_type').val("{{ \App\Models\BaTransaction::TYPE_CREDIT }}");
-            $('#rtx_purpose').val('');
+
+            populateRtxPaymentModes(modes);
+            syncRtxFieldsByPaymentMode();
 
             $('#recordAccountTxModal').modal('show');
+        });
+
+        $(document).on('change', '#rtx_payment_mode', function() {
+            $(this).removeClass('is-invalid');
+            $('#payment_mode_error').text('');
+            syncRtxFieldsByPaymentMode();
+        });
+
+        $(document).on('input change', '#rtx_purpose', function() {
+            syncRtxFieldsByPaymentMode();
         });
 
         // Submit Record Bank Transaction Modal
@@ -579,6 +701,13 @@
 
             $('#recordAccountTxForm .error').html('');
             $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
+
+            const paymentModeVal = String($('#rtx_payment_mode').val() || '').trim();
+            if (!paymentModeVal) {
+                $('#rtx_payment_mode').addClass('is-invalid');
+                $('#payment_mode_error').text('Please select a payment mode.');
+                return;
+            }
 
             const purposeVal = String($('#rtx_purpose').val() || '').trim();
             if (!purposeVal) {
@@ -600,11 +729,11 @@
                 type: 'POST',
                 data: {
                     _token: $('meta[name="csrf-token"]').attr('content'),
+                    payment_mode: paymentModeVal,
                     type: $('#rtx_type').val(),
                     purpose: purposeVal,
                     amount: $('#rtx_amount').val(),
-                    transaction_date: $('#rtx_transaction_date').val(),
-                    payment_mode: $('#rtx_payment_mode').val(),
+                    transaction_date: $('#rtx_transaction_date').val() || TODAY_DATE_STR,
                     reference_no: $('#rtx_reference_no').val(),
                     party_name: $('#rtx_party_name').val(),
                     due_date: $('#rtx_due_date').val(),

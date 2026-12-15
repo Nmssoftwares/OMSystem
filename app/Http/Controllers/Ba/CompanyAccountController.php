@@ -129,6 +129,7 @@ class CompanyAccountController extends Controller
                     . 'data-id="' . $row->id . '" '
                     . 'data-label="' . $accountLabel . '" '
                     . 'data-balance="' . $balanceVal . '" '
+                    . 'data-modes="' . $modesJson . '" '
                     . 'title="Record Transaction" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-arrow-left-right fs-6" aria-hidden="true"></i></button>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle paymentModeBtn" '
                     . 'data-id="' . $row->id . '" '
@@ -260,18 +261,23 @@ class CompanyAccountController extends Controller
             $request->merge(['purpose' => trim((string) $request->purpose)]);
         }
 
+        if (!$request->filled('transaction_date')) {
+            $request->merge(['transaction_date' => now()->toDateString()]);
+        }
+
         $validated = $request->validate([
+            'payment_mode'     => ['required', Rule::in(array_keys(BaTransaction::PAYMENT_MODES))],
             'type'             => ['required', 'integer', Rule::in([BaTransaction::TYPE_CREDIT, BaTransaction::TYPE_DEBIT])],
             'purpose'          => 'required|string|max:150',
             'amount'           => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
-            'payment_mode'     => 'nullable',
             'party_name'       => 'nullable|string|max:150',
             'due_date'         => 'nullable|date',
             'reference_no'     => 'nullable|string|max:100',
             'notes'            => 'nullable|string|max:1000',
         ], [
-            'purpose.required' => 'Category / Purpose is required.',
+            'payment_mode.required' => 'Please select a payment mode.',
+            'purpose.required'      => 'Category / Purpose is required.',
         ]);
 
         DB::beginTransaction();
@@ -310,8 +316,9 @@ class CompanyAccountController extends Controller
             }
 
             $defaultModeId = array_key_first(BaTransaction::PAYMENT_MODES) ?? 1;
-            $rawMode = $validated['payment_mode'] ?? $account->paymentModes->pluck('payment_mode')->first();
-            $modeId = self::resolveLedgerPaymentModeId($rawMode, (int) $defaultModeId);
+            $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], (int) $defaultModeId);
+            $modeLabel = strtolower((string) (BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
+            $isCashMode = str_contains($modeLabel, 'cash');
 
             $purposeText = trim($validated['purpose']);
             $normalizedPurpose = strtolower($purposeText);
@@ -319,12 +326,16 @@ class CompanyAccountController extends Controller
                 ? 'cash_withdrawal'
                 : BaTransaction::SOURCE_MANUAL;
 
+            $partyName = $isCashMode ? null : (!empty($validated['party_name']) ? trim($validated['party_name']) : null);
+            $dueDate = $isCashMode ? null : (!empty($validated['due_date']) ? $validated['due_date'] : null);
+            $referenceNo = $isCashMode ? null : (!empty($validated['reference_no']) ? trim($validated['reference_no']) : null);
+
             $noteParts = [$purposeText];
-            if (!empty($validated['party_name'])) {
-                $noteParts[] = 'Party: ' . trim($validated['party_name']);
+            if ($partyName) {
+                $noteParts[] = 'Party: ' . $partyName;
             }
-            if (!empty($validated['due_date'])) {
-                $noteParts[] = 'Due: ' . $validated['due_date'];
+            if ($dueDate) {
+                $noteParts[] = 'Due: ' . $dueDate;
             }
             if (!empty($validated['notes'])) {
                 $noteParts[] = trim($validated['notes']);
@@ -342,7 +353,7 @@ class CompanyAccountController extends Controller
                 'balance_after'    => $newBalance,
                 'transaction_date' => $validated['transaction_date'],
                 'payment_mode'     => $modeId,
-                'reference_no'     => !empty($validated['reference_no']) ? trim($validated['reference_no']) : null,
+                'reference_no'     => $referenceNo,
                 'notes'            => implode(' | ', $noteParts),
                 'created_by'       => auth()->id(),
             ]);
