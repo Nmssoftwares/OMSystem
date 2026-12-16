@@ -15,7 +15,7 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('vh.vehicles.*') ? '' : 'collapsed' }}" href="{{ \Illuminate\Support\Facades\Route::has('vh.vehicles.index') ? route('vh.vehicles.index') : '#' }}">
+            <a class="nav-link {{ request()->routeIs('vh.vehicles.*') ? '' : 'collapsed' }}" href="{{ route('vh.vehicles.index') }}">
                 <i class="bi bi-truck" aria-hidden="true"></i>
                 <span>Vehicles</span>
             </a>
@@ -32,6 +32,13 @@
             <a class="nav-link {{ request()->routeIs('vh.expenses.*') ? '' : 'collapsed' }}" href="{{ \Illuminate\Support\Facades\Route::has('vh.expenses.index') ? route('vh.expenses.index') : '#' }}">
                 <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
                 <span>Expenses &amp; Service</span>
+            </a>
+        </li>
+
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('vh.assignments.*') ? '' : 'collapsed' }}" href="{{ \Illuminate\Support\Facades\Route::has('vh.assignments.index') ? route('vh.assignments.index') : '#' }}">
+                <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
+                <span>Site Assignments</span>
             </a>
         </li>
     </ul>
