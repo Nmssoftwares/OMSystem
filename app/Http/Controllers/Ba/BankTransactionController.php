@@ -50,6 +50,11 @@ class BankTransactionController extends Controller
             $query->where('type', (int) $request->type);
         }
 
+        // Apply default latest-first ordering when client has not sent explicit column sort
+        if (!$request->has('order')) {
+            $query->orderByDesc('transaction_date')->orderByDesc('id');
+        }
+
         return DataTables::of($query)
             ->addColumn('date_formatted', function ($row) {
                 $dateStr = $row->transaction_date

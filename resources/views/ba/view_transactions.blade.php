@@ -183,6 +183,9 @@
         transactionsTable = $('#transactionsTable').DataTable({
             processing: true,
             serverSide: true,
+            order: [
+                [0, 'desc']
+            ],
             ajax: {
                 url: "{{ route('ba.transactions.datatable') }}",
                 data: function(d) {
@@ -207,7 +210,8 @@
             }],
             columns: [{
                     data: 'date_formatted',
-                    name: 'transaction_date'
+                    name: 'transaction_date',
+                    orderData: [0, 7]
                 },
                 {
                     data: 'account_info',
@@ -233,6 +237,11 @@
                     data: 'details_info',
                     name: 'notes',
                     orderable: false
+                },
+                {
+                    data: 'id',
+                    name: 'id',
+                    visible: false
                 }
             ]
         });

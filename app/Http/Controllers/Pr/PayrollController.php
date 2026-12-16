@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Pr;
 use App\Http\Controllers\Controller;
 use App\Http\Controllers\Pc\PettyCashController;
 use App\Models\AtAttendance;
-use App\Models\BankAccount;
-use App\Models\BankTransaction;
+use App\Models\BaCompanyAccount;
+use App\Models\BaTransaction;
 use App\Models\Company;
 use App\Models\PettyCashTransaction;
 use App\Models\PettyCashTransactionType;
@@ -52,6 +52,32 @@ class PayrollController extends Controller
             'gross_amount' => $grossAmount,
             'net_payable'  => $netPayable,
         ];
+    }
+
+    private function resolveLedgerPaymentModeId(mixed $modeValue): ?int
+    {
+        if (is_numeric($modeValue)) {
+            $intVal = (int) $modeValue;
+            if (array_key_exists($intVal, BaTransaction::PAYMENT_MODES)) {
+                return $intVal;
+            }
+        }
+
+        if (is_string($modeValue) && trim($modeValue) !== '') {
+            $normalized = strtolower(trim($modeValue));
+
+            foreach (BaTransaction::PAYMENT_MODES as $code => $label) {
+                if (strtolower($label) === $normalized) {
+                    return (int) $code;
+                }
+            }
+
+            if (str_contains($normalized, 'bank') || str_contains($normalized, 'neft') || str_contains($normalized, 'rtgs') || str_contains($normalized, 'imps')) {
+                return 3;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -124,6 +150,25 @@ class PayrollController extends Controller
         return round(abs($prevNegativeNet), 2);
     }
 
+    /**
+     * Batch-load carried-forward balances for multiple users before a given month.
+     */
+    private function getCarriedForwardMap(int $companyId, Collection $userIds, string $beforeMonth): Collection
+    {
+        if ($userIds->isEmpty()) {
+            return collect();
+        }
+
+        return PrPayroll::where('company_id', $companyId)
+            ->whereIn('user_id', $userIds->unique()->values())
+            ->where('payroll_month', '<', $beforeMonth)
+            ->where('net_payable', '<', 0)
+            ->selectRaw('user_id, COALESCE(SUM(ABS(net_payable)), 0) as cf_total')
+            ->groupBy('user_id')
+            ->pluck('cf_total', 'user_id')
+            ->map(fn($val) => round((float) $val, 2));
+    }
+
     private function appendCarryForwardRemark(?string $existingRemarks, float $carryForward, string $monthLabel): ?string
     {
         if ($carryForward <= 0) {
@@ -187,8 +232,8 @@ class PayrollController extends Controller
             ', [PrPayroll::STATUS_PAID, PrPayroll::STATUS_PENDING])
             ->first();
 
-        $bankAccounts = BankAccount::where('company_id', $companyId)
-            ->where('status', 1)
+        $bankAccounts = BaCompanyAccount::forCompany((int) $companyId)
+            ->active()
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
@@ -210,7 +255,7 @@ class PayrollController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $monthCarbon = $this->resolveMonth($request->input('payroll_month'));
         $selectedMonth = $monthCarbon->format('Y-m');
         $roleFilter = $request->input('role');
@@ -253,6 +298,8 @@ class PayrollController extends Controller
             ]);
 
         $statusMeta = PrPayroll::STATUS_META;
+        $userIdsOnPage = (clone $query)->pluck('pr_payrolls.user_id');
+        $cfMap = $this->getCarriedForwardMap($companyId, $userIdsOnPage, $selectedMonth);
 
         return DataTables::of($query)
             ->addIndexColumn()
@@ -307,11 +354,11 @@ class PayrollController extends Controller
 
                 return '<span class="badge bg-' . e($meta['badge']) . '">' . e($meta['label']) . '</span>' . $paidInfo;
             })
-            ->addColumn('action', function ($row) {
+            ->addColumn('action', function ($row) use ($cfMap) {
                 $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? ''));
                 $isPaid = (int) $row->status === PrPayroll::STATUS_PAID;
                 $slipUrl = route('pr.payroll.slip.pdf', $row->id);
-                $cfAmount = $this->getCarriedForwardBalance((int) auth()->user()->company_id, (int) $row->user_id, (string) $row->payroll_month);
+                $cfAmount = (float) ($cfMap[(int) $row->user_id] ?? 0.0);
 
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
 
@@ -387,6 +434,7 @@ class PayrollController extends Controller
             ->pluck('total_units', 'user_id');
 
         $advanceMap = $this->getDeductibleAdvanceMap($companyId, $staffIds, $startDate, $endDate);
+        $cfMap = $this->getCarriedForwardMap((int) $companyId, $staffIds, $selectedMonth);
 
         $existingPayrolls = PrPayroll::where('company_id', $companyId)
             ->where('payroll_month', $selectedMonth)
@@ -402,7 +450,6 @@ class PayrollController extends Controller
             $uid = (int) $user->id;
             $existing = $existingPayrolls->get($uid);
 
-            // Freeze already paid payroll snapshots
             if ($existing && (int) $existing->status === PrPayroll::STATUS_PAID) {
                 $skippedPaid++;
                 continue;
@@ -413,7 +460,7 @@ class PayrollController extends Controller
             $proratedGross = $this->computeProratedGross((int) $companyId, $uid, $startDate, $endDate, $units, $rate);
 
             $monthAdvance = round((float) ($advanceMap[$uid] ?? 0.0), 2);
-            $carryForward = $this->getCarriedForwardBalance((int) $companyId, $uid, $selectedMonth);
+            $carryForward = round((float) ($cfMap[$uid] ?? 0.0), 2);
             $advance = round($monthAdvance + $carryForward, 2);
 
             $bonus = $existing ? round((float) $existing->bonus_amount, 2) : 0.0;
@@ -472,9 +519,11 @@ class PayrollController extends Controller
                 'message' => $msg,
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to generate payroll: ' . $e->getMessage(),
+                'message' => 'Failed to generate payroll.',
             ], 500);
         }
     }
@@ -600,8 +649,8 @@ class PayrollController extends Controller
                 $bankAccountId = null;
 
                 if ($isBankPayment && $netPayable > 0) {
-                    $account = BankAccount::where('company_id', $companyId)
-                        ->where('status', 1)
+                    $account = BaCompanyAccount::forCompany((int) $companyId)
+                        ->active()
                         ->lockForUpdate()
                         ->find($validated['bank_account_id']);
 
@@ -631,16 +680,16 @@ class PayrollController extends Controller
                     $ledgerNote = 'Salary payout (' . $payroll->payroll_month . ') to ' . $workerLabel
                         . (!empty($validated['remarks']) ? ' - ' . trim($validated['remarks']) : '');
 
-                    BankTransaction::create([
+                    BaTransaction::create([
                         'company_id'       => $companyId,
                         'bank_account_id'  => $account->id,
-                        'type'             => 'debit',
-                        'source_module'    => 'labour_salary',
+                        'type'             => BaTransaction::TYPE_DEBIT,
+                        'source_module'    => BaTransaction::SOURCE_MANUAL,
                         'reference_id'     => $payroll->id,
                         'amount'           => $netPayable,
                         'balance_after'    => $newBalance,
                         'transaction_date' => $validated['paid_date'],
-                        'payment_mode'     => $paymentMode,
+                        'payment_mode'     => $this->resolveLedgerPaymentModeId($paymentMode),
                         'reference_no'     => null,
                         'notes'            => $ledgerNote,
                         'created_by'       => auth()->id(),
@@ -679,9 +728,11 @@ class PayrollController extends Controller
                 'message' => $result['message'],
             ]);
         } catch (\Throwable $e) {
+            report($e);
+
             return response()->json([
                 'status'  => 'error',
-                'message' => 'Failed to settle payroll: ' . $e->getMessage(),
+                'message' => 'Failed to settle payroll.',
             ], 500);
         }
     }

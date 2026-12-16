@@ -66,6 +66,18 @@ class ModuleSeeder extends Seeder
                 'created_at'    => $now,
                 'updated_at'    => $now,
             ],
+            [
+                'name'          => 'Vehicle Management',
+                'short_name'    => 'VH',
+                'group_name'    => 'Construction & Operations',
+                'group_order'   => 4,
+                'description'   => 'Manage company and rented vehicles, meter readings (km/hrs), fuel logs, maintenance, and renewals.',
+                'icon'          => 'bi bi-truck',
+                'dashboard_url' => 'vh/dashboard',
+                'status'        => 1,
+                'created_at'    => $now,
+                'updated_at'    => $now,
+            ],
 
             // 3. Finance & Accounts
             [

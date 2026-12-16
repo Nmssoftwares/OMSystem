@@ -1,5 +1,26 @@
 @extends('pr.layouts.app')
 
+@section('styles')
+<style>
+    .pr-summary-card {
+        background: #ffffff;
+        padding: 14px 16px;
+        border-radius: 12px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+    }
+
+    .pr-summary-val {
+        font-variant-numeric: tabular-nums;
+    }
+
+    [data-theme="dark"] .pr-summary-card {
+        background: var(--bs-body-bg) !important;
+        border-color: rgba(255, 255, 255, 0.14);
+    }
+</style>
+@endsection
+
 @section('content')
 <section class="section">
     <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
@@ -55,27 +76,27 @@
     <!-- Summary Strip -->
     <div class="row g-3 mb-3">
         <div class="col-md-3 col-6">
-            <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
+            <div class="pr-summary-card h-100">
                 <small class="text-muted text-uppercase fw-bold d-block">Gross Wage</small>
-                <h5 class="fw-bold text-dark mb-0">&#8377;{{ number_format((float) ($summary->total_gross ?? 0), 2) }}</h5>
+                <h5 class="fw-bold text-dark mb-0 pr-summary-val">&#8377;{{ number_format((float) ($summary->total_gross ?? 0), 2) }}</h5>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
+            <div class="pr-summary-card h-100">
                 <small class="text-muted text-uppercase fw-bold d-block">Advance Deducted</small>
-                <h5 class="fw-bold text-danger mb-0">&#8377;{{ number_format((float) ($summary->total_advance ?? 0), 2) }}</h5>
+                <h5 class="fw-bold text-danger mb-0 pr-summary-val">&#8377;{{ number_format((float) ($summary->total_advance ?? 0), 2) }}</h5>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
+            <div class="pr-summary-card h-100">
                 <small class="text-muted text-uppercase fw-bold d-block">Paid Amount</small>
-                <h5 class="fw-bold text-success mb-0">&#8377;{{ number_format((float) ($summary->paid_amount ?? 0), 2) }}</h5>
+                <h5 class="fw-bold text-success mb-0 pr-summary-val">&#8377;{{ number_format((float) ($summary->paid_amount ?? 0), 2) }}</h5>
             </div>
         </div>
         <div class="col-md-3 col-6">
-            <div class="card-soft p-3 bg-white shadow-sm h-100" style="border-radius: 12px;">
+            <div class="pr-summary-card h-100">
                 <small class="text-muted text-uppercase fw-bold d-block">Pending Payable</small>
-                <h5 class="fw-bold text-warning mb-0">&#8377;{{ number_format((float) ($summary->pending_amount ?? 0), 2) }}</h5>
+                <h5 class="fw-bold text-warning mb-0 pr-summary-val">&#8377;{{ number_format((float) ($summary->pending_amount ?? 0), 2) }}</h5>
             </div>
         </div>
     </div>
@@ -223,7 +244,7 @@
         payrollTable = $('#payrollTable').DataTable({
             processing: true,
             serverSide: true,
-            initComplete: function () {
+            initComplete: function() {
                 const wrapper = $(this.api().table().container());
                 $('#payrollSearchControl').replaceWith(wrapper.find('.dataTables_filter'));
             },
@@ -328,20 +349,25 @@
                     if (res.status === 'success') {
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         window.location.reload();
-                    } else {
+                    } else if (typeof formValidation !== 'undefined') {
                         formValidation.formError(document.getElementById('payrollTable').closest('.card-soft'), res.message || 'Unable to generate payroll.');
                     }
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false);
-                    formValidation.requestError(document.getElementById('payrollTable').closest('.card-soft'), xhr, 'Error generating payroll.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('payrollTable').closest('.card-soft'), xhr, 'Error generating payroll.');
+                    }
                 }
             });
         });
 
         // Recalculate Single Row
         $(document).on('click', '.recalculateBtn', function() {
-            const id = $(this).data('id');
+            const btn = $(this);
+            const id = btn.data('id');
+            btn.prop('disabled', true);
+
             $.ajax({
                 url: "{{ url('pr/payroll/recalculate') }}/" + id,
                 type: 'POST',
@@ -349,9 +375,16 @@
                     _token: "{{ csrf_token() }}"
                 },
                 success: function(res) {
+                    btn.prop('disabled', false);
                     if (res.status === 'success') {
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         window.location.reload();
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false);
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('payrollTable').closest('.card-soft'), xhr, 'Error recalculating payroll.');
                     }
                 }
             });
@@ -387,7 +420,7 @@
         $('#payPayrollForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
-            if (!formValidation.validate(form)) return;
+            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
             const id = $('#pay_payroll_id').val();
             const btn = $('#confirmPayBtn');
             btn.prop('disabled', true).text('Saving...');
@@ -406,15 +439,19 @@
                 },
                 error: function(xhr) {
                     btn.prop('disabled', false).text('Mark Paid');
-                    formValidation.requestError(form, xhr, 'Error settling payroll.');
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(form, xhr, 'Error settling payroll.');
+                    }
                 }
             });
         });
 
         // Delete Pending Record
         $(document).on('click', '.deletePayrollBtn', function() {
-            const id = $(this).data('id');
+            const btn = $(this);
+            const id = btn.data('id');
             if (!confirm('Delete this pending payroll entry?')) return;
+            btn.prop('disabled', true);
 
             $.ajax({
                 url: "{{ url('pr/payroll/delete') }}/" + id,
@@ -424,9 +461,16 @@
                     _token: "{{ csrf_token() }}"
                 },
                 success: function(res) {
+                    btn.prop('disabled', false);
                     if (res.status === 'success') {
                         if (typeof showAlert === 'function') showAlert('success', res.message);
                         window.location.reload();
+                    }
+                },
+                error: function(xhr) {
+                    btn.prop('disabled', false);
+                    if (typeof formValidation !== 'undefined') {
+                        formValidation.requestError(document.getElementById('payrollTable').closest('.card-soft'), xhr, 'Error deleting payroll entry.');
                     }
                 }
             });
