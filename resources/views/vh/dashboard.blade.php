@@ -2,13 +2,6 @@
 
 @section('styles')
 <style>
-   .vh-slim-bar {
-      background: #ffffff;
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 14px;
-      padding: 12px 16px;
-   }
-
    .vh-metrics-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
@@ -26,12 +19,15 @@
       align-items: center;
       justify-content: space-between;
       gap: 14px;
+      text-decoration: none;
+      color: inherit;
       transition: transform 0.16s ease, box-shadow 0.16s ease;
    }
 
    .vh-metric-card:hover {
       transform: translateY(-2px);
       box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+      color: inherit;
    }
 
    .vh-metric-card[data-accent="green"] {
@@ -108,13 +104,12 @@
 
    .vh-chart-wrap {
       position: relative;
-      height: 265px;
+      height: 255px;
       display: flex;
       justify-content: center;
       align-items: center;
    }
 
-   [data-theme="dark"] .vh-slim-bar,
    [data-theme="dark"] .vh-metric-card,
    [data-theme="dark"] .vh-chart-card {
       background: var(--bs-body-bg) !important;
@@ -141,13 +136,16 @@ $rented = (int) ($rentedCount ?? 0);
 $kmCount = (int) ($kmVehiclesCount ?? 0);
 $hrsCount = (int) ($hrsVehiclesCount ?? 0);
 $alerts = (int) ($expiringDocsCount ?? 0);
+$assignedCount = (int) ($activeAssignmentsCount ?? 0);
 $fuelCost = (float) ($monthlyFuelCost ?? 0);
 $expenseCost = (float) ($monthlyExpenseCost ?? 0);
+$today = \Illuminate\Support\Carbon::today();
+$cutoff = $today->copy()->addDays(30);
 @endphp
 
-<!-- TOP METRIC CARDS (4-COLUMN BALANCED GRID) -->
+<!-- TOP METRIC CARDS -->
 <div class="vh-metrics-grid mb-3">
-   <div class="vh-metric-card" data-accent="navy">
+   <a href="{{ route('vh.vehicles.index') }}" class="vh-metric-card" data-accent="navy">
       <div>
          <div class="vh-metric-lbl">Active Vehicles</div>
          <div class="vh-metric-val">{{ $active }} <span class="fs-6 fw-semibold text-secondary">/ {{ $total }}</span></div>
@@ -156,9 +154,9 @@ $expenseCost = (float) ($monthlyExpenseCost ?? 0);
       <div class="vh-metric-icon" style="background: #e0e7ff; color: #1d3557;">
          <i class="bi bi-truck" aria-hidden="true"></i>
       </div>
-   </div>
+   </a>
 
-   <div class="vh-metric-card" data-accent="blue">
+   <a href="{{ route('vh.logs.index') }}" class="vh-metric-card" data-accent="blue">
       <div>
          <div class="vh-metric-lbl">Monthly Fuel Spend</div>
          <div class="vh-metric-val">&#8377;{{ number_format($fuelCost, 0) }}</div>
@@ -167,9 +165,9 @@ $expenseCost = (float) ($monthlyExpenseCost ?? 0);
       <div class="vh-metric-icon" style="background: #e0f2fe; color: #0284c7;">
          <i class="bi bi-fuel-pump-fill" aria-hidden="true"></i>
       </div>
-   </div>
+   </a>
 
-   <div class="vh-metric-card" data-accent="green">
+   <a href="{{ route('vh.expenses.index') }}" class="vh-metric-card" data-accent="green">
       <div>
          <div class="vh-metric-lbl">Service &amp; Expenses</div>
          <div class="vh-metric-val text-success">&#8377;{{ number_format($expenseCost, 0) }}</div>
@@ -178,23 +176,24 @@ $expenseCost = (float) ($monthlyExpenseCost ?? 0);
       <div class="vh-metric-icon" style="background: #dcfce7; color: #16a34a;">
          <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
       </div>
-   </div>
+   </a>
 
-   <div class="vh-metric-card" data-accent="amber">
+   <a href="{{ route('vh.assignments.index') }}" class="vh-metric-card" data-accent="amber">
       <div>
-         <div class="vh-metric-lbl">Doc Renewals (30d)</div>
-         <div class="vh-metric-val {{ $alerts > 0 ? 'text-warning' : '' }}">{{ $alerts }}</div>
-         <small class="text-secondary">Insurance, Fitness &amp; PUC</small>
+         <div class="vh-metric-lbl">Site Assignments &amp; Alerts</div>
+         <div class="vh-metric-val">{{ $assignedCount }} <span class="fs-6 fw-semibold text-secondary">Active</span></div>
+         <small class="{{ $alerts > 0 ? 'text-warning fw-semibold' : 'text-secondary' }}">
+            {{ $alerts }} Doc Renewal(s) in 30d
+         </small>
       </div>
       <div class="vh-metric-icon" style="background: #fef3c7; color: #d97706;">
-         <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+         <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
       </div>
-   </div>
+   </a>
 </div>
 
 <!-- ANALYTICS CHARTS SECTION -->
-<div class="row g-3 mb-4">
-   <!-- Chart 1: Ownership Breakdown Donut Chart -->
+<div class="row g-3 mb-3">
    <div class="col-lg-6">
       <div class="vh-chart-card">
          <div class="vh-chart-header">
@@ -215,7 +214,6 @@ $expenseCost = (float) ($monthlyExpenseCost ?? 0);
       </div>
    </div>
 
-   <!-- Chart 2: Monthly Fuel vs Maintenance Bar Chart -->
    <div class="col-lg-6">
       <div class="vh-chart-card">
          <div class="vh-chart-header">
@@ -228,6 +226,100 @@ $expenseCost = (float) ($monthlyExpenseCost ?? 0);
          </div>
          <div class="vh-chart-wrap">
             <canvas id="vhMonthlyCostChart"></canvas>
+         </div>
+      </div>
+   </div>
+</div>
+
+<!-- ACTIONABLE TABLES: EXPIRING DOCS & RECENT RUNNING LOGS -->
+<div class="row g-3 mb-4">
+   <div class="col-lg-6">
+      <div class="vh-chart-card">
+         <div class="vh-chart-header">
+            <h2 class="vh-chart-title">
+               <i class="bi bi-shield-exclamation text-warning" aria-hidden="true"></i>Document Renewal Alerts (30 Days)
+            </h2>
+            <a href="{{ route('vh.vehicles.index') }}" class="small text-decoration-none fw-semibold">View All</a>
+         </div>
+         <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+               <thead class="table-light">
+                  <tr>
+                     <th>Vehicle</th>
+                     <th>Insurance</th>
+                     <th>Fitness</th>
+                     <th>PUC</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  @forelse($expiringVehicles as $veh)
+                  @php
+                  $fmtDate = function ($dt) use ($today, $cutoff) {
+                  if (!$dt) return '<span class="text-muted">-</span>';
+                  $c = \Illuminate\Support\Carbon::parse($dt);
+                  $cls = $c->lt($today) ? 'text-danger fw-bold' : ($c->lte($cutoff) ? 'text-warning fw-semibold' : 'text-muted');
+                  return '<span class="small ' . $cls . '">' . $c->format('d-M-Y') . '</span>';
+                  };
+                  @endphp
+                  <tr>
+                     <td>
+                        <div class="fw-bold text-dark small">{{ $veh->vehicle_number }}</div>
+                        <small class="text-muted">{{ $veh->vehicle_type }}</small>
+                     </td>
+                     <td>{!! $fmtDate($veh->insurance_expiry) !!}</td>
+                     <td>{!! $fmtDate($veh->fitness_expiry) !!}</td>
+                     <td>{!! $fmtDate($veh->puc_expiry) !!}</td>
+                  </tr>
+                  @empty
+                  <tr>
+                     <td colspan="4" class="text-center text-muted small py-4">No document expiries due within 30 days.</td>
+                  </tr>
+                  @endforelse
+               </tbody>
+            </table>
+         </div>
+      </div>
+   </div>
+
+   <div class="col-lg-6">
+      <div class="vh-chart-card">
+         <div class="vh-chart-header">
+            <h2 class="vh-chart-title">
+               <i class="bi bi-speedometer2 text-primary" aria-hidden="true"></i>Recent Running &amp; Fuel Logs
+            </h2>
+            <a href="{{ route('vh.logs.index') }}" class="small text-decoration-none fw-semibold">View All</a>
+         </div>
+         <div class="table-responsive">
+            <table class="table table-sm table-hover align-middle mb-0">
+               <thead class="table-light">
+                  <tr>
+                     <th>Date</th>
+                     <th>Vehicle</th>
+                     <th>Run</th>
+                     <th class="text-end">Fuel</th>
+                  </tr>
+               </thead>
+               <tbody>
+                  @forelse($recentLogs as $rLog)
+                  @php $unit = $rLog->meter_type === \App\Models\VhVehicle::METER_HRS ? 'HRS' : 'KM'; @endphp
+                  <tr>
+                     <td class="small">{{ \Illuminate\Support\Carbon::parse($rLog->log_date)->format('d-M-Y') }}</td>
+                     <td>
+                        <div class="fw-bold text-dark small">{{ $rLog->vehicle_number }}</div>
+                        @if($rLog->project_name)
+                        <small class="text-muted">{{ $rLog->project_name }}</small>
+                        @endif
+                     </td>
+                     <td class="small fw-semibold text-primary">{{ number_format((float) $rLog->meter_run, 1) }} {{ $unit }}</td>
+                     <td class="small fw-bold text-end">&#8377;{{ number_format((float) $rLog->fuel_amount, 0) }}</td>
+                  </tr>
+                  @empty
+                  <tr>
+                     <td colspan="4" class="text-center text-muted small py-4">No running or fuel logs recorded yet.</td>
+                  </tr>
+                  @endforelse
+               </tbody>
+            </table>
          </div>
       </div>
    </div>

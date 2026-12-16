@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Vh;
 
 use App\Http\Controllers\Controller;
+use App\Models\VhAssignment;
 use App\Models\VhExpense;
 use App\Models\VhLog;
 use App\Models\VhVehicle;
@@ -27,8 +28,11 @@ class DashboardController extends Controller
         $kmVehiclesCount = 0;
         $hrsVehiclesCount = 0;
         $expiringDocsCount = 0;
+        $activeAssignmentsCount = 0;
         $monthlyFuelCost = 0.0;
         $monthlyExpenseCost = 0.0;
+        $expiringVehicles = collect();
+        $recentLogs = collect();
 
         if (Schema::hasTable('vh_vehicles')) {
             $vehiclesQuery = VhVehicle::forCompany($companyId);
@@ -43,7 +47,7 @@ class DashboardController extends Controller
             $kmVehiclesCount = (clone $vehiclesQuery)->where('meter_type', VhVehicle::METER_KM)->count();
             $hrsVehiclesCount = (clone $vehiclesQuery)->where('meter_type', VhVehicle::METER_HRS)->count();
 
-            $expiringDocsCount = (clone $vehiclesQuery)
+            $expiringBase = (clone $vehiclesQuery)
                 ->active()
                 ->where(function ($q) use ($expiryCutoff) {
                     $q->where(function ($sub) use ($expiryCutoff) {
@@ -53,7 +57,18 @@ class DashboardController extends Controller
                     })->orWhere(function ($sub) use ($expiryCutoff) {
                         $sub->whereNotNull('puc_expiry')->whereDate('puc_expiry', '<=', $expiryCutoff);
                     });
-                })
+                });
+
+            $expiringDocsCount = (clone $expiringBase)->count();
+            $expiringVehicles = (clone $expiringBase)
+                ->orderBy('vehicle_number')
+                ->limit(6)
+                ->get(['id', 'vehicle_number', 'vehicle_type', 'insurance_expiry', 'fitness_expiry', 'puc_expiry']);
+        }
+
+        if (Schema::hasTable('vh_assignments')) {
+            $activeAssignmentsCount = VhAssignment::forCompany($companyId)
+                ->where('status', VhAssignment::STATUS_ACTIVE)
                 ->count();
         }
 
@@ -61,6 +76,29 @@ class DashboardController extends Controller
             $monthlyFuelCost = (float) VhLog::forCompany($companyId)
                 ->whereBetween('log_date', [$monthStart, $monthEnd])
                 ->sum('fuel_amount');
+
+            $recentLogs = VhLog::query()
+                ->join('vh_vehicles as v', function ($join) use ($companyId) {
+                    $join->on('v.id', '=', 'vh_logs.vehicle_id')
+                        ->where('v.company_id', '=', $companyId);
+                })
+                ->leftJoin('projects as p', function ($join) use ($companyId) {
+                    $join->on('p.id', '=', 'vh_logs.project_id')
+                        ->where('p.company_id', '=', $companyId);
+                })
+                ->where('vh_logs.company_id', $companyId)
+                ->orderByDesc('vh_logs.log_date')
+                ->orderByDesc('vh_logs.id')
+                ->limit(6)
+                ->select([
+                    'vh_logs.log_date',
+                    'vh_logs.meter_run',
+                    'vh_logs.fuel_amount',
+                    'v.vehicle_number',
+                    'v.meter_type',
+                    'p.project_name',
+                ])
+                ->get();
         }
 
         if (Schema::hasTable('vh_expenses')) {
@@ -70,18 +108,21 @@ class DashboardController extends Controller
         }
 
         return view('vh.dashboard', [
-            'title'              => 'VH - Vehicle Management Dashboard',
-            'monthLabel'         => $today->format('F Y'),
-            'totalVehicles'      => $totalVehicles,
-            'activeVehicles'     => $activeVehicles,
-            'inactiveVehicles'   => $inactiveVehicles,
-            'ownedCount'         => $ownedCount,
-            'rentedCount'        => $rentedCount,
-            'kmVehiclesCount'    => $kmVehiclesCount,
-            'hrsVehiclesCount'   => $hrsVehiclesCount,
-            'expiringDocsCount'  => $expiringDocsCount,
-            'monthlyFuelCost'    => round($monthlyFuelCost, 2),
-            'monthlyExpenseCost' => round($monthlyExpenseCost, 2),
+            'title'                  => 'VH - Vehicle Management Dashboard',
+            'monthLabel'             => $today->format('F Y'),
+            'totalVehicles'          => $totalVehicles,
+            'activeVehicles'         => $activeVehicles,
+            'inactiveVehicles'       => $inactiveVehicles,
+            'ownedCount'             => $ownedCount,
+            'rentedCount'            => $rentedCount,
+            'kmVehiclesCount'        => $kmVehiclesCount,
+            'hrsVehiclesCount'       => $hrsVehiclesCount,
+            'expiringDocsCount'      => $expiringDocsCount,
+            'activeAssignmentsCount' => $activeAssignmentsCount,
+            'monthlyFuelCost'        => round($monthlyFuelCost, 2),
+            'monthlyExpenseCost'     => round($monthlyExpenseCost, 2),
+            'expiringVehicles'       => $expiringVehicles,
+            'recentLogs'             => $recentLogs,
         ]);
     }
 }
