@@ -8,6 +8,9 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VhAssignment extends Model
 {
+    public const STATUS_ACTIVE = 'active';
+    public const STATUS_COMPLETED = 'completed';
+
     protected $table = 'vh_assignments';
 
     protected $fillable = [
@@ -19,6 +22,7 @@ class VhAssignment extends Model
         'assigned_to',
         'start_meter',
         'end_meter',
+        'status',
         'remarks',
         'created_by',
     ];
@@ -35,11 +39,6 @@ class VhAssignment extends Model
         return $query->where('company_id', $companyId);
     }
 
-    public function scopeActiveAllocation(Builder $query): Builder
-    {
-        return $query->whereNull('assigned_to');
-    }
-
     public function vehicle(): BelongsTo
     {
         return $this->belongsTo(VhVehicle::class, 'vehicle_id');
@@ -53,19 +52,5 @@ class VhAssignment extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'driver_id');
-    }
-
-    public function creator(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'created_by');
-    }
-
-    public function getMeterDeltaAttribute(): ?float
-    {
-        if ($this->start_meter === null || $this->end_meter === null) {
-            return null;
-        }
-
-        return round((float) $this->end_meter - (float) $this->start_meter, 2);
     }
 }

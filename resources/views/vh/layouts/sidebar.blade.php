@@ -36,7 +36,7 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('vh.assignments.*') ? '' : 'collapsed' }}" href="{{ \Illuminate\Support\Facades\Route::has('vh.assignments.index') ? route('vh.assignments.index') : '#' }}">
+            <a class="nav-link {{ request()->routeIs('vh.assignments.*') ? '' : 'collapsed' }}" href="{{ route('vh.assignments.index') }}">
                 <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>
                 <span>Site Assignments</span>
             </a>

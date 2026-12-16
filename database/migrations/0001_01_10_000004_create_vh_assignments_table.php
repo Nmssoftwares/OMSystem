@@ -15,9 +15,10 @@ return new class extends Migration
             $table->unsignedBigInteger('project_id')->nullable()->index();
             $table->unsignedBigInteger('driver_id')->nullable()->index();
             $table->date('assigned_from')->index();
-            $table->date('assigned_to')->nullable()->index();
+            $table->date('assigned_to')->nullable();
             $table->decimal('start_meter', 12, 2)->nullable();
             $table->decimal('end_meter', 12, 2)->nullable();
+            $table->string('status', 20)->default('active')->index();
             $table->text('remarks')->nullable();
             $table->unsignedBigInteger('created_by')->nullable();
             $table->timestamps();
