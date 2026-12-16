@@ -2,19 +2,20 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class VhExpense extends Model
 {
     public const CATEGORIES = [
-        'Servicing',
-        'Tyre & Tube',
-        'Spare Parts',
-        'Repair',
-        'Insurance / Fitness / PUC',
-        'Rent / Hire',
-        'Other',
+        'service'   => 'Regular Service',
+        'repair'    => 'Breakdown / Repair',
+        'tyre'      => 'Tyre & Tube',
+        'spare'     => 'Spare Parts',
+        'insurance' => 'Insurance / PUC / Fitness',
+        'rent'      => 'Vehicle Rent / Hire',
+        'other'     => 'Other Expense',
     ];
 
     protected $table = 'vh_expenses';
@@ -24,26 +25,22 @@ class VhExpense extends Model
         'vehicle_id',
         'project_id',
         'expense_date',
-        'expense_category',
+        'category',
+        'meter_reading',
         'amount',
         'vendor_name',
-        'bill_no',
-        'meter_at_service',
-        'payment_mode',
-        'ba_company_account_id',
-        'ba_transaction_id',
-        'petty_cash_transaction_id',
-        'notes',
+        'bill_number',
+        'description',
         'created_by',
     ];
 
     protected $casts = [
-        'expense_date'     => 'date',
-        'amount'           => 'decimal:2',
-        'meter_at_service' => 'decimal:2',
+        'expense_date'  => 'date',
+        'meter_reading' => 'decimal:2',
+        'amount'        => 'decimal:2',
     ];
 
-    public function scopeForCompany($query, int $companyId)
+    public function scopeForCompany(Builder $query, int $companyId): Builder
     {
         return $query->where('company_id', $companyId);
     }
@@ -58,8 +55,8 @@ class VhExpense extends Model
         return $this->belongsTo(Project::class, 'project_id');
     }
 
-    public function bankAccount(): BelongsTo
+    public function creator(): BelongsTo
     {
-        return $this->belongsTo(BaCompanyAccount::class, 'ba_company_account_id');
+        return $this->belongsTo(User::class, 'created_by');
     }
 }
