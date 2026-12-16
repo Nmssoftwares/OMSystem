@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Vh\DashboardController;
 use App\Http\Controllers\Vh\VehicleController;
+use App\Http\Controllers\Vh\LogController;
 use Illuminate\Support\Facades\Route;
 
 // 1. Dashboard Route
@@ -17,5 +18,15 @@ Route::prefix('vehicles')->name('vehicles.')->controller(VehicleController::clas
     Route::post('/', 'store')->name('store');
     Route::put('/{id}', 'update')->name('update');
     Route::patch('/{id}/toggle-status', 'toggleStatus')->name('toggle-status');
+    Route::delete('/{id}', 'destroy')->name('destroy');
+});
+
+// 3. Running & Fuel Logs Routes
+Route::prefix('logs')->name('logs.')->controller(LogController::class)->group(function () {
+    Route::get('/', 'index')->name('index');
+    Route::get('/datatable', 'datatable')->name('datatable');
+    Route::get('/export/pdf', 'exportPdf')->name('export.pdf');
+    Route::post('/', 'store')->name('store');
+    Route::put('/{id}', 'update')->name('update');
     Route::delete('/{id}', 'destroy')->name('destroy');
 });

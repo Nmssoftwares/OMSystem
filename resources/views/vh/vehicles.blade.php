@@ -334,17 +334,17 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
                   </div>
                   <div class="col-md-3">
                      <label for="insuranceExpiry" class="form-label small fw-semibold">Insurance Expiry</label>
-                     <input type="date" class="form-control form-control-sm" id="insuranceExpiry" name="insurance_expiry">
+                     <input type="date" class="form-control form-control-sm" id="insuranceExpiry" name="insurance_expiry" onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}">
                      <small class="text-danger error mt-1 d-block" id="insurance_expiry_error"></small>
                   </div>
                   <div class="col-md-3">
                      <label for="fitnessExpiry" class="form-label small fw-semibold">Fitness Expiry</label>
-                     <input type="date" class="form-control form-control-sm" id="fitnessExpiry" name="fitness_expiry">
+                     <input type="date" class="form-control form-control-sm" id="fitnessExpiry" name="fitness_expiry" onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}">
                      <small class="text-danger error mt-1 d-block" id="fitness_expiry_error"></small>
                   </div>
                   <div class="col-md-3">
                      <label for="pucExpiry" class="form-label small fw-semibold">PUC Expiry</label>
-                     <input type="date" class="form-control form-control-sm" id="pucExpiry" name="puc_expiry">
+                     <input type="date" class="form-control form-control-sm" id="pucExpiry" name="puc_expiry" onkeydown="return false" onpaste="return false" autocomplete="off" onclick="try{this.showPicker?.()}catch(e){}">
                      <small class="text-danger error mt-1 d-block" id="puc_expiry_error"></small>
                   </div>
 

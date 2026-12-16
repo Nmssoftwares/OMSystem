@@ -22,7 +22,7 @@
         </li>
 
         <li class="nav-item">
-            <a class="nav-link {{ request()->routeIs('vh.logs.*') ? '' : 'collapsed' }}" href="{{ \Illuminate\Support\Facades\Route::has('vh.logs.index') ? route('vh.logs.index') : '#' }}">
+            <a class="nav-link {{ request()->routeIs('vh.logs.*') ? '' : 'collapsed' }}" href="{{ route('vh.logs.index') }}">
                 <i class="bi bi-speedometer2" aria-hidden="true"></i>
                 <span>Running &amp; Fuel Logs</span>
             </a>

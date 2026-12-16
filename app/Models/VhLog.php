@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -15,32 +16,28 @@ class VhLog extends Model
         'project_id',
         'driver_id',
         'log_date',
-        'opening_meter',
-        'closing_meter',
-        'meter_diff',
-        'fuel_type',
+        'start_meter',
+        'end_meter',
+        'meter_run',
         'fuel_liters',
         'fuel_rate',
         'fuel_amount',
-        'payment_mode',
-        'ba_company_account_id',
-        'ba_transaction_id',
-        'petty_cash_transaction_id',
+        'fuel_type',
         'remarks',
         'created_by',
     ];
 
     protected $casts = [
-        'log_date'      => 'date',
-        'opening_meter' => 'decimal:2',
-        'closing_meter' => 'decimal:2',
-        'meter_diff'    => 'decimal:2',
-        'fuel_liters'   => 'decimal:2',
-        'fuel_rate'     => 'decimal:2',
-        'fuel_amount'   => 'decimal:2',
+        'log_date'    => 'date',
+        'start_meter' => 'decimal:2',
+        'end_meter'   => 'decimal:2',
+        'meter_run'   => 'decimal:2',
+        'fuel_liters' => 'decimal:2',
+        'fuel_rate'   => 'decimal:2',
+        'fuel_amount' => 'decimal:2',
     ];
 
-    public function scopeForCompany($query, int $companyId)
+    public function scopeForCompany(Builder $query, int $companyId): Builder
     {
         return $query->where('company_id', $companyId);
     }
@@ -58,5 +55,10 @@ class VhLog extends Model
     public function driver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'driver_id');
+    }
+
+    public function creator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'created_by');
     }
 }
