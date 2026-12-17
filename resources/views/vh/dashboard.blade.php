@@ -149,7 +149,6 @@ $cutoff = $today->copy()->addDays(30);
       <div>
          <div class="vh-metric-lbl">Active Vehicles</div>
          <div class="vh-metric-val">{{ $active }} <span class="fs-6 fw-semibold text-secondary">/ {{ $total }}</span></div>
-         <small class="text-secondary">{{ $owned }} Owned &bull; {{ $rented }} Rented</small>
       </div>
       <div class="vh-metric-icon" style="background: #e0e7ff; color: #1d3557;">
          <i class="bi bi-truck" aria-hidden="true"></i>
@@ -160,7 +159,6 @@ $cutoff = $today->copy()->addDays(30);
       <div>
          <div class="vh-metric-lbl">Monthly Fuel Spend</div>
          <div class="vh-metric-val">&#8377;{{ number_format($fuelCost, 0) }}</div>
-         <small class="text-secondary">{{ $monthLabel ?? now()->format('F Y') }}</small>
       </div>
       <div class="vh-metric-icon" style="background: #e0f2fe; color: #0284c7;">
          <i class="bi bi-fuel-pump-fill" aria-hidden="true"></i>
@@ -171,7 +169,6 @@ $cutoff = $today->copy()->addDays(30);
       <div>
          <div class="vh-metric-lbl">Service &amp; Expenses</div>
          <div class="vh-metric-val text-success">&#8377;{{ number_format($expenseCost, 0) }}</div>
-         <small class="text-secondary">Meter: {{ $kmCount }} KM &bull; {{ $hrsCount }} HRS</small>
       </div>
       <div class="vh-metric-icon" style="background: #dcfce7; color: #16a34a;">
          <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
@@ -182,9 +179,6 @@ $cutoff = $today->copy()->addDays(30);
       <div>
          <div class="vh-metric-lbl">Site Assignments &amp; Alerts</div>
          <div class="vh-metric-val">{{ $assignedCount }} <span class="fs-6 fw-semibold text-secondary">Active</span></div>
-         <small class="{{ $alerts > 0 ? 'text-warning fw-semibold' : 'text-secondary' }}">
-            {{ $alerts }} Doc Renewal(s) in 30d
-         </small>
       </div>
       <div class="vh-metric-icon" style="background: #fef3c7; color: #d97706;">
          <i class="bi bi-geo-alt-fill" aria-hidden="true"></i>

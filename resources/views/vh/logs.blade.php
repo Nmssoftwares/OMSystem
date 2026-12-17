@@ -227,13 +227,13 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
                             <select class="form-select form-select-sm" id="logVehicleId" name="vehicle_id" required>
                                 <option value="">Select Vehicle</option>
                                 @foreach($vehicles ?? [] as $veh)
-                                @php $u =$veh->meter_type === \App\Models\VhVehicle::METER_HRS ? 'HRS' : 'KM'; @endphp
+                                @php $u = $veh->meter_type === \App\Models\VhVehicle::METER_HRS ? 'HRS' : 'KM'; @endphp
                                 <option value="{{ $veh->id }}"
                                     data-meter-type="{{ $veh->meter_type }}"
                                     data-current-meter="{{ $veh->current_meter }}"
                                     data-project-id="{{ $veh->project_id ?? '' }}"
                                     data-driver-id="{{ $veh->assigned_driver_id ?? '' }}">
-                                    {{ $veh->vehicle_number }} - {{$veh->vehicle_type }} ({{ number_format((float) $veh->current_meter, 1) }} {{$u }})
+                                    {{ $veh->vehicle_number }} - {{ $veh->vehicle_type }} ({{ number_format((float) $veh->current_meter, 1) }} {{ $u }})
                                 </option>
                                 @endforeach
                             </select>
@@ -263,7 +263,7 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
                                 <option value="">Unassigned</option>
                                 @foreach($drivers ?? [] as $drv)
                                 @php $dName = trim(($drv->first_name ?? '') . ' ' . ($drv->last_name ?? '')); @endphp
-                                <option value="{{ $drv->id }}">{{ $drv->employee_code ? '[' . $drv->employee_code . '] ' : '' }}{{$dName }}</option>
+                                <option value="{{ $drv->id }}">{{ $drv->employee_code ? '[' . $drv->employee_code . '] ' : '' }}{{ $dName }}</option>
                                 @endforeach
                             </select>
                             <small class="text-danger error mt-1 d-block" id="driver_id_error"></small>
@@ -372,6 +372,14 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
         const deleteModal = new bootstrap.Modal(deleteModalEl);
         const form = document.getElementById('logForm');
 
+        function normalizeMeterDefault(val) {
+            if (val === null || val === undefined || String(val).trim() === '') {
+                return '0';
+            }
+            const num = Number(val);
+            return Number.isNaN(num) ? '0' : String(num);
+        }
+
         function clearFormState() {
             $(form).find('.error').html('');
             $(form).find('.form-control, .form-select').removeClass('is-invalid');
@@ -402,11 +410,10 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
             $('.vh-log-unit').text(unit);
 
             if (isCreate && $opt.val()) {
-                const curr = parseFloat($opt.data('current-meter'));
-                if (!isNaN(curr)) {
-                    $('#startMeter').val(curr.toFixed(2));
-                    $('#endMeter').val(curr.toFixed(2));
-                }
+                const curr = normalizeMeterDefault($opt.data('current-meter'));
+                $('#startMeter').val(curr);
+                $('#endMeter').val(curr);
+
                 const projId = $opt.data('project-id');
                 const drvId = $opt.data('driver-id');
                 if (projId && !$('#logProjectId').val()) {
@@ -474,7 +481,10 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
             syncVehicleDefaults(!$('#logId').val());
         });
 
-        $('#startMeter, #endMeter').on('input change', function() {
+        $('#startMeter, #endMeter').on('input change blur', function() {
+            if (String($(this).val() ?? '').trim() === '') {
+                $(this).val('0');
+            }
             recalcRunAndFuel(false);
         });
 
@@ -585,8 +595,8 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
             $('#logId').val('');
             $('#logModalLabel').text('Add Running & Fuel Log');
             $('#logDate').val("{{ now()->format('Y-m-d') }}");
-            $('#startMeter').val('0.00');
-            $('#endMeter').val('0.00');
+            $('#startMeter').val('0');
+            $('#endMeter').val('0');
             $('#calculatedRunDisplay').val('0.00');
             syncVehicleDefaults(true);
             modal.show();
@@ -605,8 +615,8 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
             $('#logDate').val(data.log_date || '');
             $('#logProjectId').val(data.project_id || '');
             $('#logDriverId').val(data.driver_id || '');
-            $('#startMeter').val(data.start_meter ?? 0);
-            $('#endMeter').val(data.end_meter ?? 0);
+            $('#startMeter').val(normalizeMeterDefault(data.start_meter));
+            $('#endMeter').val(normalizeMeterDefault(data.end_meter));
             $('#fuelType').val(data.fuel_type || '');
             $('#fuelLiters').val(data.fuel_liters ?? '');
             $('#fuelRate').val(data.fuel_rate ?? '');
@@ -619,6 +629,13 @@ $totalFuelAmount = (float) ($summary->total_fuel_amount ?? 0);
 
         $(form).on('submit', function(e) {
             e.preventDefault();
+            if (String($('#startMeter').val() ?? '').trim() === '') {
+                $('#startMeter').val('0');
+            }
+            if (String($('#endMeter').val() ?? '').trim() === '') {
+                $('#endMeter').val('0');
+            }
+
             if (typeof formValidation !== 'undefined' && typeof formValidation.validate === 'function') {
                 if (!formValidation.validate(form)) return;
             }

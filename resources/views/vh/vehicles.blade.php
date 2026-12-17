@@ -294,12 +294,12 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
                   <!-- Meter Readings -->
                   <div class="col-md-6">
                      <label for="openingMeter" class="form-label small fw-semibold">Opening Reading (<span class="vh-unit-label">KM</span>)</label>
-                     <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="openingMeter" name="opening_meter" value="0">
+                     <input type="number" step="any" min="0" class="form-control form-control-sm" id="openingMeter" name="opening_meter" placeholder="Optional">
                      <small class="text-danger error mt-1 d-block" id="opening_meter_error"></small>
                   </div>
                   <div class="col-md-6">
                      <label for="currentMeter" class="form-label small fw-semibold">Current Reading (<span class="vh-unit-label">KM</span>)</label>
-                     <input type="number" step="0.01" min="0" class="form-control form-control-sm" id="currentMeter" name="current_meter" value="0">
+                     <input type="number" step="any" min="0" class="form-control form-control-sm" id="currentMeter" name="current_meter" placeholder="Optional">
                      <small class="text-danger error mt-1 d-block" id="current_meter_error"></small>
                   </div>
 
@@ -408,6 +408,17 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
       const deleteModalEl = document.getElementById('deleteVehicleModal');
       const deleteModal = new bootstrap.Modal(deleteModalEl);
       const form = document.getElementById('vehicleForm');
+
+      function formatMeterInputValue(val) {
+         if (val === null || val === undefined || String(val).trim() === '') {
+            return '';
+         }
+         const num = Number(val);
+         if (Number.isNaN(num)) {
+            return '';
+         }
+         return String(num);
+      }
 
       function clearFormState() {
          $(form).find('.error').html('');
@@ -597,8 +608,8 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
          $('#vehicleModalLabel').text('Add Vehicle');
          $('#ownershipType').val('owned');
          $('#meterType').val('km');
-         $('#openingMeter').val('0');
-         $('#currentMeter').val('0');
+         $('#openingMeter').val('');
+         $('#currentMeter').val('');
          $('#vehicleStatus').val('1');
          syncDynamicFields();
          modal.show();
@@ -621,8 +632,8 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
          $('#rentAmount').val(data.rent_amount !== null && data.rent_amount !== undefined ? data.rent_amount : '');
          $('#rentCycle').val(data.rent_cycle || '');
          $('#meterType').val(data.meter_type || 'km');
-         $('#openingMeter').val(data.opening_meter ?? 0);
-         $('#currentMeter').val(data.current_meter ?? 0);
+         $('#openingMeter').val(formatMeterInputValue(data.opening_meter));
+         $('#currentMeter').val(formatMeterInputValue(data.current_meter));
          $('#projectId').val(data.project_id || '');
          $('#assignedDriverId').val(data.assigned_driver_id || '');
          $('#rcNumber').val(data.rc_number || '');
