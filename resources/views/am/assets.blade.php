@@ -137,14 +137,14 @@
 
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="0" placeholder=" " required>
+                        <input type="number" min="1" max="100000" step="1" class="form-control" name="total_qty" id="am-add-total-qty" value="1" placeholder=" " required>
                         <label class="form-label-joint" for="am-add-total-qty">Initial Quantity*</label>
                      </div>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-add-purchase-cost" placeholder=" ">
-                        <label class="form-label-joint" for="am-add-purchase-cost">Unit Purchase Cost (&#8377;)</label>
+                        <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-add-purchase-cost" placeholder=" " required>
+                        <label class="form-label-joint" for="am-add-purchase-cost">Unit Purchase Cost (&#8377;)*</label>
                      </div>
                      <div class="small fw-semibold text-primary mt-1" id="am-add-total-amount-preview">
                         Total Amount: &#8377;0.00
@@ -214,18 +214,9 @@
                               <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
-                                    <option value="" data-balance="" selected>None (Cash / Outside Bank)</option>
-                                    @foreach($bankAccounts ?? [] as $acc)
-                                    @php
-                                    $accNoStr = (string) $acc->account_number;
-                                    $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
-                                    @endphp
-                                    <option value="{{ $acc->id }}" data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}">
-                                       {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
-                                    </option>
-                                    @endforeach
+                                    <option value="" data-balance="">Select Account</option>
                                  </select>
-                                 <label class="form-label-joint" for="am-add-bank-account-id">Company Bank Account</label>
+                                 <label class="form-label-joint" for="am-add-bank-account-id">Company / Cash Account</label>
                               </div>
                            </div>
                            <div class="col-md-6">
@@ -415,7 +406,7 @@
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder=" ">
-                        <label class="form-label-joint" for="am-add-stock-invoice">Invoice / Bill No.</label>
+                        <label for="am-add-stock-invoice" class="form-label-joint">Invoice / Bill No.</label>
                      </div>
                   </div>
                   <div class="col-12">
@@ -468,8 +459,36 @@
 @endsection
 
 @section('scripts')
+@php
+$amAccountsPayload = collect($bankAccounts ?? [])->map(function ($acc) {
+$accNoStr = (string) $acc->account_number;
+$lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+$isCash = (bool) $acc->is_system_default || (int) $acc->account_type === \App\Models\BaCompanyAccount::TYPE_CASH;
+return [
+'id' => (int) $acc->id,
+'bank_name' => $acc->bank_name,
+'account_number' => $accNoStr,
+'last_four' => $lastFour,
+'current_balance' => (float) $acc->current_balance,
+'is_default' => (bool) $acc->is_default,
+'is_system_default' => (bool) $acc->is_system_default,
+'is_cash_account' => $isCash,
+];
+})->values();
+@endphp
+
+<div id="amAccountsMetaHolder"
+   data-accounts="{{ json_encode($amAccountsPayload) }}"
+   data-default-cash-id="{{ (int) ($defaultCashAccountId ?? 0) }}"
+   data-cash-mode-val="{{ (int) \App\Models\AmVendorPayment::MODE_CASH }}"
+   class="d-none"></div>
+
 <script>
    let assetsTable;
+   const amMetaEl = document.getElementById('amAccountsMetaHolder');
+   const amCompanyAccounts = JSON.parse((amMetaEl && amMetaEl.dataset.accounts) ? amMetaEl.dataset.accounts : '[]');
+   const amDefaultCashAccountId = Number((amMetaEl && amMetaEl.dataset.defaultCashId) ? amMetaEl.dataset.defaultCashId : 0);
+   const amCashModeVal = String((amMetaEl && amMetaEl.dataset.cashModeVal) ? amMetaEl.dataset.cashModeVal : '1');
 
    jQuery(function($) {
       let currentAddTotalAmount = 0;
@@ -479,6 +498,44 @@
             minimumFractionDigits: 2,
             maximumFractionDigits: 2
          });
+      }
+
+      function populateAmAccountDropdown(preferredAccountId = null, autoSelectDefault = true) {
+         const $select = $('#am-add-bank-account-id');
+         const isCashMode = String($('#am-add-payment-mode').val() || '') === amCashModeVal;
+
+         const filtered = amCompanyAccounts.filter(function(acc) {
+            return isCashMode ? true : !acc.is_cash_account;
+         });
+
+         $select.empty();
+         $select.append('<option value="" data-balance="">Select Account</option>');
+
+         filtered.forEach(function(acc) {
+            const badge = acc.is_cash_account ? ' [Default Cash]' : (acc.is_default ? ' [Default]' : '');
+            const text = `${acc.bank_name} (${acc.last_four})${badge} — ₹${formatInr(acc.current_balance)}`;
+            $select.append($('<option>', {
+               value: acc.id,
+               text: text,
+               'data-balance': Number(acc.current_balance || 0).toFixed(2)
+            }));
+         });
+
+         let chosenId = '';
+         if (preferredAccountId && filtered.some(acc => Number(acc.id) === Number(preferredAccountId))) {
+            chosenId = String(preferredAccountId);
+         } else if (autoSelectDefault) {
+            if (isCashMode) {
+               const cashAcc = filtered.find(acc => acc.is_cash_account || Number(acc.id) === amDefaultCashAccountId);
+               if (cashAcc) chosenId = String(cashAcc.id);
+            } else {
+               const bankAcc = filtered.find(acc => acc.is_default) || filtered[0];
+               if (bankAcc) chosenId = String(bankAcc.id);
+            }
+         }
+
+         $select.val(chosenId);
+         syncAddBankHint();
       }
 
       function syncAddPaymentStatusHint() {
@@ -528,7 +585,7 @@
       function syncAddBankHint() {
          const selected = $('#am-add-bank-account-id').find('option:selected');
          const bal = selected.attr('data-balance');
-         if (!bal) {
+         if (bal === undefined || bal === '') {
             $('#am-add-payment-bank-hint').text('');
             return;
          }
@@ -539,6 +596,9 @@
       $('#am-add-paid-amount').on('input change', syncAddPaymentStatusHint);
       $('#am-add-stock-qty, #am-add-stock-cost').on('input change', syncAddStockTotalAmount);
       $('#am-add-bank-account-id').on('change', syncAddBankHint);
+      $('#am-add-payment-mode').on('change', function() {
+         populateAmAccountDropdown(null, true);
+      });
 
       $('#am-add-pay-full-btn').on('click', function() {
          if (currentAddTotalAmount > 0) {
@@ -574,15 +634,20 @@
 
       $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
       $('#am-add-asset-modal').on('shown.bs.modal', function() {
+         if (!$('#am-add-total-qty').val()) {
+            $('#am-add-total-qty').val(1);
+         }
          syncSerializedInitialQty();
          syncAddTotalAmount();
-         syncAddBankHint();
+         populateAmAccountDropdown($('#am-add-bank-account-id').val() || null, true);
       });
       $('#am-add-asset-modal').on('hidden.bs.modal', function() {
          $('#am-add-total-qty').prop('readOnly', false);
       });
 
       $('#am-edit-serial-number').on('input change', syncEditSerializedQty);
+
+      populateAmAccountDropdown(null, true);
 
       assetsTable = $('#am-assets-table').DataTable({
          processing: true,
@@ -675,6 +740,9 @@
       $('#am-add-asset-form').on('submit', function(event) {
          event.preventDefault();
          if (!formValidation.validate(this)) return;
+
+         const paidAmt = Math.max(0, Number($('#am-add-paid-amount').val() || 0));
+         const usedAccId = Number($('#am-add-bank-account-id').val() || 0);
          const actionButton = $('#am-save-asset-btn');
          actionButton.prop('disabled', true).text('Saving...');
 
@@ -684,11 +752,19 @@
             data: $(this).serialize(),
             success: function(response) {
                actionButton.prop('disabled', false).text('Save Asset');
+
+               if (paidAmt > 0 && usedAccId > 0) {
+                  const targetAcc = amCompanyAccounts.find(acc => Number(acc.id) === usedAccId);
+                  if (targetAcc) {
+                     targetAcc.current_balance = Math.round((Number(targetAcc.current_balance || 0) - paidAmt) * 100) / 100;
+                  }
+               }
+
                $('#am-add-asset-modal').modal('hide');
                $('#am-add-asset-form')[0].reset();
-               $('#am-add-total-qty').prop('readOnly', false);
+               $('#am-add-total-qty').val(1).prop('readOnly', false);
                syncAddTotalAmount();
-               syncAddBankHint();
+               populateAmAccountDropdown(null, true);
                if (typeof showAlert === 'function') showAlert('success', response.message);
                assetsTable.ajax.reload(null, false);
             },

@@ -23,16 +23,79 @@ use Yajra\DataTables\Facades\DataTables;
 
 class AssetController extends Controller
 {
+    /**
+     * Ensure a company has its system-default Cash account and return it.
+     */
+    private function resolveDefaultCashAccount(int $companyId, bool $forUpdate = false): BaCompanyAccount
+    {
+        $query = BaCompanyAccount::forCompany($companyId)
+            ->where('is_system_default', true);
+
+        if ($forUpdate) {
+            $query->lockForUpdate();
+        }
+
+        $cashAccount = $query->first();
+
+        if ($cashAccount) {
+            $cashAccount->paymentModes()->firstOrCreate([
+                'company_id'   => $companyId,
+                'payment_mode' => 'cash',
+            ]);
+
+            return $cashAccount;
+        }
+
+        $companyName = Company::whereKey($companyId)->value('company_name') ?: 'Company';
+
+        $account = BaCompanyAccount::firstOrCreate(
+            [
+                'company_id'     => $companyId,
+                'account_number' => 'CASH-' . $companyId,
+            ],
+            [
+                'bank_name'           => 'Cash in Hand',
+                'account_holder_name' => $companyName,
+                'ifsc_code'           => null,
+                'branch_name'         => null,
+                'account_type'        => BaCompanyAccount::TYPE_CASH,
+                'opening_balance'     => 0.00,
+                'current_balance'     => 0.00,
+                'is_default'          => false,
+                'is_system_default'   => true,
+                'status'              => 1,
+                'notes'               => 'Default system cash account for cash payments and petty cash.',
+            ]
+        );
+
+        if (! $account->is_system_default) {
+            $account->update([
+                'account_type'      => BaCompanyAccount::TYPE_CASH,
+                'is_system_default' => true,
+            ]);
+        }
+
+        $account->paymentModes()->firstOrCreate([
+            'company_id'   => $companyId,
+            'payment_mode' => 'cash',
+        ]);
+
+        return $account->fresh();
+    }
+
     public function index(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $vendors = AmVendor::forCompany($companyId)
             ->active()
             ->orderBy('vendor_name')
             ->get();
 
+        $defaultCashAccount = DB::transaction(fn() => $this->resolveDefaultCashAccount($companyId, false));
+
         $bankAccounts = BaCompanyAccount::forCompany($companyId)
             ->active()
+            ->orderByDesc('is_system_default')
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
@@ -41,6 +104,7 @@ class AssetController extends Controller
         $data['conditionLabels'] = AmAsset::CONDITION_LABELS;
         $data['paymentModes'] = AmVendorPayment::MODES;
         $data['bankAccounts'] = $bankAccounts;
+        $data['defaultCashAccountId'] = (int) $defaultCashAccount->id;
         $data['purchaseVendors'] = $vendors->filter(
             fn($v) => in_array($v->vendor_type, [AmVendor::TYPE_PURCHASE, AmVendor::TYPE_BOTH], true)
         )->values();
@@ -226,7 +290,7 @@ class AssetController extends Controller
 
     public function store(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         $request->merge([
             'asset_code' => $this->normalizeIdentifier($request->input('asset_code')),
@@ -258,8 +322,8 @@ class AssetController extends Controller
             ],
             'invoice_number' => 'nullable|string|max:100',
             'category' => 'nullable|string|max:80',
-            'total_qty' => 'required|integer|min:0|max:100000',
-            'purchase_cost' => 'nullable|numeric|min:0|max:999999999.99',
+            'total_qty' => 'required|integer|min:1|max:100000',
+            'purchase_cost' => 'required|numeric|min:0|max:999999999.99',
             'condition_status' => ['required', Rule::in(array_keys(AmAsset::CONDITION_LABELS))],
             'status' => 'required|in:0,1',
             'notes' => 'nullable|string|max:1000',
@@ -346,6 +410,8 @@ class AssetController extends Controller
 
             if ($paidAmount > 0 && $vendor) {
                 $paymentMode = (int) ($validated['payment_mode'] ?? AmVendorPayment::MODE_CASH);
+                $isCashMode = $paymentMode === (int) AmVendorPayment::MODE_CASH;
+
                 $paymentRef = ! empty($validated['payment_reference_no'])
                     ? trim((string) $validated['payment_reference_no'])
                     : (! empty($validated['invoice_number']) ? trim((string) $validated['invoice_number']) : null);
@@ -355,6 +421,7 @@ class AssetController extends Controller
 
                 $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
                 $bankTransactionId = null;
+                $bankAccount = null;
 
                 if ($bankAccountId !== null) {
                     /** @var BaCompanyAccount $bankAccount */
@@ -363,6 +430,20 @@ class AssetController extends Controller
                         ->lockForUpdate()
                         ->findOrFail($bankAccountId);
 
+                    $isSystemCash = (bool) $bankAccount->is_system_default
+                        || (int) $bankAccount->account_type === BaCompanyAccount::TYPE_CASH;
+
+                    if (! $isCashMode && $isSystemCash) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Default cash account can only be selected when Payment Mode is Cash.',
+                        ]);
+                    }
+                } elseif ($isCashMode) {
+                    $bankAccount = $this->resolveDefaultCashAccount($companyId, true);
+                    $bankAccountId = $bankAccount->id;
+                }
+
+                if ($bankAccount !== null) {
                     $currentBalance = round((float) $bankAccount->current_balance, 2);
                     $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
                         || strtoupper((string) $bankAccount->account_type) === 'OD';
@@ -391,7 +472,7 @@ class AssetController extends Controller
                         'balance_after' => $newBalance,
                         'transaction_date' => today()->toDateString(),
                         'payment_mode' => $modeCode,
-                        'reference_no' => $paymentRef,
+                        'reference_no' => $isCashMode ? null : $paymentRef,
                         'notes' => $paymentNotes . ' — Vendor: ' . $vendor->vendor_name,
                         'created_by' => auth()->id(),
                     ]);
@@ -408,7 +489,7 @@ class AssetController extends Controller
                     'amount' => $paidAmount,
                     'payment_date' => today()->toDateString(),
                     'payment_mode' => $paymentMode,
-                    'reference_no' => $paymentRef,
+                    'reference_no' => $isCashMode ? null : $paymentRef,
                     'notes' => $paymentNotes,
                     'created_by' => auth()->id(),
                 ]);
