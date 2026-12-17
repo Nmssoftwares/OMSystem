@@ -4,6 +4,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Hash;
+use App\Models\BaCompanyAccount;
 use App\Models\User;
 use App\Models\Company;
 
@@ -21,13 +22,34 @@ class SuperAdminSeeder extends Seeder
          'status' => 1,
       ]);
 
+      // Create Default Cash Account for Company
+      BaCompanyAccount::firstOrCreate(
+         [
+            'company_id'     => $company->id,
+            'account_number' => 'CASH-' . $company->id,
+         ],
+         [
+            'bank_name'           => 'Cash in Hand',
+            'account_holder_name' => $company->company_name,
+            'ifsc_code'           => null,
+            'branch_name'         => null,
+            'account_type'        => BaCompanyAccount::TYPE_CASH,
+            'opening_balance'     => 0.00,
+            'current_balance'     => 0.00,
+            'is_default'          => false,
+            'is_system_default'   => true,
+            'status'              => 1,
+            'notes'               => 'Default system cash account for cash payments and petty cash.',
+         ]
+      );
+
       // Create Super Admin
       User::create([
          'first_name' => 'Super',
          'last_name'  => 'Admin',
          'email'      => 'Super@gmail.com',
          'password'   => Hash::make('Super@123'),
-         'company_id' => 1,
+         'company_id' => $company->id,
          'role'       => 1,
          'status'     => 1,
          'phone'      => '999-999-9999',
@@ -39,7 +61,7 @@ class SuperAdminSeeder extends Seeder
          'last_name'  => 'Admin',
          'email'      => 'admin@gmail.com',
          'password'   => Hash::make('Admin@123'),
-         'company_id' => 1,
+         'company_id' => $company->id,
          'role'       => 2,
          'status'     => 1,
          'phone'      => '888-888-8888',
@@ -51,7 +73,7 @@ class SuperAdminSeeder extends Seeder
          'last_name'  => 'User',
          'email'      => 'user@gmail.com',
          'password'   => Hash::make('User@123'),
-         'company_id' => 1,
+         'company_id' => $company->id,
          'role'       => 3,
          'status'     => 1,
          'phone'      => '777-777-7777',

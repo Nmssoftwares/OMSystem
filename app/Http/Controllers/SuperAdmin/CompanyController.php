@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AssignModule;
+use App\Models\BaCompanyAccount;
 use App\Models\Company;
 use App\Models\Module;
 use App\Models\User;
@@ -209,6 +210,26 @@ class CompanyController extends Controller
                 'date_format'     => $request->input('date_format', 'd-m-Y'),
                 'status'          => 1,
             ]);
+
+            BaCompanyAccount::firstOrCreate(
+                [
+                    'company_id'     => $company->id,
+                    'account_number' => 'CASH-' . $company->id,
+                ],
+                [
+                    'bank_name'           => 'Cash in Hand',
+                    'account_holder_name' => $company->company_name,
+                    'ifsc_code'           => null,
+                    'branch_name'         => null,
+                    'account_type'        => BaCompanyAccount::TYPE_CASH,
+                    'opening_balance'     => 0.00,
+                    'current_balance'     => 0.00,
+                    'is_default'          => false,
+                    'is_system_default'   => true,
+                    'status'              => 1,
+                    'notes'               => 'Default system cash account for cash payments and petty cash.',
+                ]
+            );
 
             $admin = User::create([
                 'first_name'    => $request->first_name,

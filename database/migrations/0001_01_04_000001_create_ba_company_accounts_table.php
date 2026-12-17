@@ -16,10 +16,11 @@ return new class extends Migration
             $table->string('account_number', 50);
             $table->string('ifsc_code', 30)->nullable();
             $table->string('branch_name', 150)->nullable();
-            $table->tinyInteger('account_type')->nullable()->comment('1: Current, 2: Savings, 3: OD');
+            $table->tinyInteger('account_type')->nullable()->comment('1: Current, 2: Savings, 3: OD, 4: Cash');
             $table->decimal('opening_balance', 15, 2)->default(0.00);
             $table->decimal('current_balance', 15, 2)->default(0.00);
             $table->boolean('is_default')->default(false);
+            $table->boolean('is_system_default')->default(false)->comment('True for non-deletable system default cash account');
             $table->tinyInteger('status')->default(1)->comment('1: Active, 0: Inactive');
             $table->text('notes')->nullable();
             $table->timestamps();
