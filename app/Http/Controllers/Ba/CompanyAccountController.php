@@ -204,6 +204,10 @@ class CompanyAccountController extends Controller
                 return '<span class="fw-bold text-success">₹ ' . number_format((float) ($row->current_balance ?? 0), 2) . '</span>';
             })
             ->addColumn('status_badge', function ($row) {
+                if ((bool) $row->is_system_default) {
+                    return '<span class="badge bg-success-subtle text-success border">Active</span>';
+                }
+
                 $checked = (int) $row->status === 1 ? 'checked' : '';
 
                 return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
@@ -736,6 +740,14 @@ class CompanyAccountController extends Controller
         ]);
 
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int) $request->id);
+
+        if ((bool) $account->is_system_default && (int) $request->status !== 1) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Default cash account cannot be deactivated.',
+            ], 422);
+        }
+
         $account->status = (int) $request->status;
         $account->save();
 

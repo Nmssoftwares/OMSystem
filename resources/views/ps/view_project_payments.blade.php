@@ -141,7 +141,7 @@
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="addPaymentModalTitle">Receive Payment Against Project</h5>
-                     <small class="text-muted">Record a client receipt and link it to a site or deposit account.</small>
+                     <small class="text-muted">Record a client receipt and deposit into a company or cash account.</small>
                   </div>
                </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -199,15 +199,10 @@
 
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <select name="company_account_id" id="company_account_id" class="form-select">
-                           <option value="" selected>None (Optional)</option>
-                           @foreach($accounts as $acc)
-                           <option value="{{ $acc->id }}">
-                              {{ $acc->bank_name }} - {{ $acc->account_number }} (₹{{ number_format((float) $acc->current_balance, 2) }})
-                           </option>
-                           @endforeach
+                        <select name="company_account_id" id="company_account_id" class="form-select" required>
+                           <option value="">Select Account</option>
                         </select>
-                        <label for="company_account_id" class="form-label-joint">Deposit To Company Account</label>
+                        <label for="company_account_id" class="form-label-joint">Deposit To Company Account*</label>
                      </div>
                      <small class="text-danger error d-block mt-1" id="company_account_id_error"></small>
                   </div>
@@ -341,13 +336,10 @@
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <select name="company_account_id" id="edit_company_account_id" class="form-select">
-                           <option value="">No Account Linked</option>
-                           @foreach($accounts as $acc)
-                           <option value="{{ $acc->id }}">{{ $acc->bank_name }} - {{ $acc->account_number }}</option>
-                           @endforeach
+                        <select name="company_account_id" id="edit_company_account_id" class="form-select" required>
+                           <option value="">Select Account</option>
                         </select>
-                        <label for="edit_company_account_id" class="form-label-joint">Deposit Account</label>
+                        <label for="edit_company_account_id" class="form-label-joint">Deposit Account*</label>
                      </div>
                   </div>
                   <div class="col-md-4">
@@ -426,13 +418,34 @@
 $metaPayload = isset($projectsMeta)
 ? $projectsMeta
 : collect($projects ?? [])->keyBy('id');
+
+$accountsPayload = collect($accounts ?? [])->map(function ($acc) {
+$isCash = (bool) $acc->is_system_default || (int) $acc->account_type === \App\Models\BaCompanyAccount::TYPE_CASH;
+return [
+'id' => (int) $acc->id,
+'bank_name' => $acc->bank_name,
+'account_number' => $acc->account_number,
+'current_balance' => (float) $acc->current_balance,
+'is_default' => (bool) $acc->is_default,
+'is_system_default' => (bool) $acc->is_system_default,
+'is_cash_account' => $isCash,
+];
+})->values();
 @endphp
 
-<div id="projectsMetaHolder" data-meta="{{ json_encode($metaPayload) }}" data-selected-project="{{ (int) ($selectedProjectId ?? 0) }}" data-pdf-url="{{ route('ps.project-payments.export.pdf') }}" class="d-none"></div>
+<div id="projectsMetaHolder"
+   data-meta="{{ json_encode($metaPayload) }}"
+   data-accounts="{{ json_encode($accountsPayload) }}"
+   data-default-cash-id="{{ (int) ($defaultCashAccountId ?? 0) }}"
+   data-selected-project="{{ (int) ($selectedProjectId ?? 0) }}"
+   data-pdf-url="{{ route('ps.project-payments.export.pdf') }}"
+   class="d-none"></div>
 
 <script>
    const metaHolderEl = document.getElementById('projectsMetaHolder');
    const projectsMetaMap = JSON.parse((metaHolderEl && metaHolderEl.dataset.meta) ? metaHolderEl.dataset.meta : '{}');
+   const allCompanyAccounts = JSON.parse((metaHolderEl && metaHolderEl.dataset.accounts) ? metaHolderEl.dataset.accounts : '[]');
+   const defaultCashAccountId = Number((metaHolderEl && metaHolderEl.dataset.defaultCashId) ? metaHolderEl.dataset.defaultCashId : 0);
    const preselectedProjectId = Number((metaHolderEl && metaHolderEl.dataset.selectedProject) ? metaHolderEl.dataset.selectedProject : 0);
    const basePdfUrl = (metaHolderEl && metaHolderEl.dataset.pdfUrl) ? metaHolderEl.dataset.pdfUrl : '';
    let paymentsTable;
@@ -443,6 +456,40 @@ $metaPayload = isset($projectsMeta)
          minimumFractionDigits: 2,
          maximumFractionDigits: 2
       });
+   }
+
+   function populateAccountDropdown($select, paymentMode, preferredAccountId = null, autoSelectDefault = true) {
+      const isCashMode = String(paymentMode || '').trim() === 'Cash';
+      const filtered = allCompanyAccounts.filter(function(acc) {
+         return isCashMode ? true : !acc.is_cash_account;
+      });
+
+      $select.empty();
+      $select.append('<option value="">Select Account</option>');
+
+      filtered.forEach(function(acc) {
+         const badge = acc.is_cash_account ? ' [Default Cash]' : (acc.is_default ? ' [Default]' : '');
+         const text = `${acc.bank_name} - ${acc.account_number}${badge} (${formatRupee(acc.current_balance)})`;
+         $select.append($('<option>', {
+            value: acc.id,
+            text: text
+         }));
+      });
+
+      let chosenId = '';
+      if (preferredAccountId && filtered.some(acc => Number(acc.id) === Number(preferredAccountId))) {
+         chosenId = String(preferredAccountId);
+      } else if (autoSelectDefault) {
+         if (isCashMode) {
+            const cashAcc = filtered.find(acc => acc.is_cash_account || Number(acc.id) === defaultCashAccountId);
+            if (cashAcc) chosenId = String(cashAcc.id);
+         } else {
+            const defBankAcc = filtered.find(acc => acc.is_default) || filtered[0];
+            if (defBankAcc) chosenId = String(defBankAcc.id);
+         }
+      }
+
+      $select.val(chosenId);
    }
 
    function renderSelectedProjectSummary() {
@@ -475,12 +522,21 @@ $metaPayload = isset($projectsMeta)
 
    $(document).ready(function() {
       renderSelectedProjectSummary();
+      populateAccountDropdown($('#company_account_id'), $('#payment_mode').val(), null, true);
 
       if (preselectedProjectId > 0) {
          $('#project_id').val(String(preselectedProjectId));
          renderSelectedProjectSummary();
          $('#addPaymentModal').modal('show');
       }
+
+      $('#payment_mode').on('change', function() {
+         populateAccountDropdown($('#company_account_id'), $(this).val(), null, true);
+      });
+
+      $('#edit_payment_mode').on('change', function() {
+         populateAccountDropdown($('#edit_company_account_id'), $(this).val(), $('#edit_company_account_id').val(), true);
+      });
 
       $('#project_id').on('change', function() {
          renderSelectedProjectSummary();
@@ -577,6 +633,8 @@ $metaPayload = isset($projectsMeta)
          }
          $('#addPaymentForm .error').html('');
          $('#addPaymentForm .form-control, #addPaymentForm .form-select').removeClass('is-invalid');
+         $('#payment_mode').val('Bank Transfer');
+         populateAccountDropdown($('#company_account_id'), 'Bank Transfer', null, true);
          renderSelectedProjectSummary();
       });
 
@@ -608,6 +666,14 @@ $metaPayload = isset($projectsMeta)
                   }
                   const currentProj = $('#project_id').val();
                   const addedAmt = Number($('#amount').val() || 0);
+                  const usedAccId = Number($('#company_account_id').val() || 0);
+                  if (usedAccId > 0) {
+                     const targetAcc = allCompanyAccounts.find(acc => Number(acc.id) === usedAccId);
+                     if (targetAcc) {
+                        targetAcc.current_balance = Number(targetAcc.current_balance || 0) + addedAmt;
+                        populateAccountDropdown($('#company_account_id'), $('#payment_mode').val(), usedAccId, false);
+                     }
+                  }
                   if (currentProj && projectsMetaMap[currentProj]) {
                      projectsMetaMap[currentProj].received_amount = Number(projectsMetaMap[currentProj].received_amount || 0) + addedAmt;
                      if (projectsMetaMap[currentProj].contract_value !== null) {
@@ -640,12 +706,13 @@ $metaPayload = isset($projectsMeta)
          if (!raw) return;
          const p = JSON.parse(raw);
 
+         const modeVal = p.payment_mode || 'Bank Transfer';
          $('#edit_payment_id').val(p.id);
          $('#edit_project_id').val(p.project_id);
          $('#edit_payment_date').val(p.payment_date);
          $('#edit_amount').val(p.amount);
-         $('#edit_payment_mode').val(p.payment_mode || 'Bank Transfer');
-         $('#edit_company_account_id').val(p.company_account_id || '');
+         $('#edit_payment_mode').val(modeVal);
+         populateAccountDropdown($('#edit_company_account_id'), modeVal, p.company_account_id || '', true);
          $('#edit_payment_type').val(p.payment_type || '');
          $('#edit_reference_no').val(p.reference_no || '');
          $('#edit_receipt_no').val(p.receipt_no || '');

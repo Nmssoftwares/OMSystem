@@ -20,11 +20,71 @@ use Yajra\DataTables\Facades\DataTables;
 class ProjectPaymentController extends Controller
 {
    /**
+    * Ensure a company has its system-default Cash account and return it.
+    */
+   private function resolveDefaultCashAccount(int $companyId, bool $forUpdate = false): BaCompanyAccount
+   {
+      $query = BaCompanyAccount::where('company_id', $companyId)
+         ->where('is_system_default', true);
+
+      if ($forUpdate) {
+         $query->lockForUpdate();
+      }
+
+      $cashAccount = $query->first();
+
+      if ($cashAccount) {
+         $cashAccount->paymentModes()->firstOrCreate([
+            'company_id'   => $companyId,
+            'payment_mode' => 'cash',
+         ]);
+
+         return $cashAccount;
+      }
+
+      $companyName = Company::whereKey($companyId)->value('company_name') ?: 'Company';
+
+      $account = BaCompanyAccount::firstOrCreate(
+         [
+            'company_id'     => $companyId,
+            'account_number' => 'CASH-' . $companyId,
+         ],
+         [
+            'bank_name'           => 'Cash in Hand',
+            'account_holder_name' => $companyName,
+            'ifsc_code'           => null,
+            'branch_name'         => null,
+            'account_type'        => BaCompanyAccount::TYPE_CASH,
+            'opening_balance'     => 0.00,
+            'current_balance'     => 0.00,
+            'is_default'          => false,
+            'is_system_default'   => true,
+            'status'              => 1,
+            'notes'               => 'Default system cash account for cash payments and petty cash.',
+         ]
+      );
+
+      if (! $account->is_system_default) {
+         $account->update([
+            'account_type'      => BaCompanyAccount::TYPE_CASH,
+            'is_system_default' => true,
+         ]);
+      }
+
+      $account->paymentModes()->firstOrCreate([
+         'company_id'   => $companyId,
+         'payment_mode' => 'cash',
+      ]);
+
+      return $account->fresh();
+   }
+
+   /**
     * Show Project Payments / Client Receipts View
     */
    public function index(Request $request)
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = (int) auth()->user()->company_id;
       $selectedProjectId = $request->integer('project_id') ?: null;
 
       $projects = Project::withSum('payments as received_sum', 'amount')
@@ -48,8 +108,11 @@ class ProjectPaymentController extends Controller
             ];
          });
 
+      $defaultCashAccount = DB::transaction(fn() => $this->resolveDefaultCashAccount($companyId, false));
+
       $accounts = BaCompanyAccount::where('company_id', $companyId)
          ->where('status', 1)
+         ->orderByDesc('is_system_default')
          ->orderByDesc('is_default')
          ->orderBy('bank_name', 'asc')
          ->get();
@@ -59,14 +122,15 @@ class ProjectPaymentController extends Controller
       $totalPending = max(0.0, $totalContract - $totalReceived);
 
       return view('ps.view_project_payments', [
-         'title'             => 'PS - Project Payments & Receipts',
-         'projects'          => $projects,
-         'projectsMeta'      => $projects->keyBy('id'),
-         'accounts'          => $accounts,
-         'selectedProjectId' => $selectedProjectId,
-         'totalContract'     => $totalContract,
-         'totalReceived'     => $totalReceived,
-         'totalPending'      => $totalPending,
+         'title'                => 'PS - Project Payments & Receipts',
+         'projects'             => $projects,
+         'projectsMeta'         => $projects->keyBy('id'),
+         'accounts'             => $accounts,
+         'defaultCashAccountId' => (int) $defaultCashAccount->id,
+         'selectedProjectId'    => $selectedProjectId,
+         'totalContract'        => $totalContract,
+         'totalReceived'        => $totalReceived,
+         'totalPending'         => $totalPending,
       ]);
    }
 
@@ -75,7 +139,7 @@ class ProjectPaymentController extends Controller
     */
    public function datatable(Request $request): JsonResponse
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = (int) auth()->user()->company_id;
 
       $query = ProjectPayment::with(['project', 'companyAccount', 'receivedBy'])
          ->where('company_id', $companyId);
@@ -158,10 +222,10 @@ class ProjectPaymentController extends Controller
    public function store(Request $request): JsonResponse
    {
       $user = auth()->user();
-      $companyId = $user->company_id;
+      $companyId = (int) $user->company_id;
 
       $request->merge([
-         'company_account_id' => $request->filled('company_account_id') ? $request->company_account_id : null,
+         'company_account_id' => $request->filled('company_account_id') ? (int) $request->company_account_id : null,
          'receipt_no'         => $request->filled('receipt_no') ? strtoupper(trim($request->receipt_no)) : null,
          'reference_no'       => $request->filled('reference_no') ? trim($request->reference_no) : null,
          'payment_type'       => $request->filled('payment_type') ? trim($request->payment_type) : null,
@@ -175,7 +239,7 @@ class ProjectPaymentController extends Controller
             Rule::exists('projects', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
          ],
          'company_account_id' => [
-            'nullable',
+            'required',
             'integer',
             Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
          ],
@@ -196,8 +260,22 @@ class ProjectPaymentController extends Controller
                ->lockForUpdate()
                ->findOrFail($request->project_id);
 
+            $account = BaCompanyAccount::where('company_id', $companyId)
+               ->lockForUpdate()
+               ->findOrFail((int) $request->company_account_id);
+
+            $isCashMode = $request->payment_mode === 'Cash';
+            $isSystemCashAccount = (bool) $account->is_system_default || (int) $account->account_type === BaCompanyAccount::TYPE_CASH;
+
+            if (! $isCashMode && $isSystemCashAccount) {
+               throw new \RuntimeException('Default cash account can only be selected when Payment Mode is Cash.');
+            }
+
+            if ((int) $account->status !== 1) {
+               throw new \RuntimeException('Selected account is inactive.');
+            }
+
             $amount = round((float) $request->amount, 2);
-            $accountId = $request->company_account_id ? (int) $request->company_account_id : null;
 
             $receiptNo = $request->receipt_no;
             if (!$receiptNo) {
@@ -208,7 +286,7 @@ class ProjectPaymentController extends Controller
             $created = ProjectPayment::create([
                'company_id'         => $companyId,
                'project_id'         => $project->id,
-               'company_account_id' => $accountId,
+               'company_account_id' => $account->id,
                'received_by'        => $user->id,
                'receipt_no'         => $receiptNo,
                'payment_date'       => $request->payment_date,
@@ -219,30 +297,24 @@ class ProjectPaymentController extends Controller
                'remarks'            => $request->remarks,
             ]);
 
-            if ($accountId) {
-               $account = BaCompanyAccount::where('company_id', $companyId)
-                  ->lockForUpdate()
-                  ->findOrFail($accountId);
+            $account->current_balance = round((float) $account->current_balance + $amount, 2);
+            $account->save();
 
-               $account->current_balance = round((float) $account->current_balance + $amount, 2);
-               $account->save();
-
-               $this->createBaTransaction(
-                  companyId: $companyId,
-                  bankAccountId: $account->id,
-                  projectId: $project->id,
-                  type: 1,
-                  sourceModule: 'ps_project_payment',
-                  referenceId: $created->id,
-                  amount: $amount,
-                  balanceAfter: (float) $account->current_balance,
-                  transactionDate: $request->payment_date,
-                  paymentMode: $request->payment_mode,
-                  referenceNo: $request->reference_no,
-                  notes: $request->remarks ?: ('Client payment receipt ' . $receiptNo . ' (' . $project->project_name . ')'),
-                  createdBy: $user->id
-               );
-            }
+            $this->createBaTransaction(
+               companyId: $companyId,
+               bankAccountId: $account->id,
+               projectId: $project->id,
+               type: 1,
+               sourceModule: 'ps_project_payment',
+               referenceId: $created->id,
+               amount: $amount,
+               balanceAfter: (float) $account->current_balance,
+               transactionDate: $request->payment_date,
+               paymentMode: $request->payment_mode,
+               referenceNo: $request->reference_no,
+               notes: $request->remarks ?: ('Client payment receipt ' . $receiptNo . ' (' . $project->project_name . ')'),
+               createdBy: $user->id
+            );
 
             if ($project->contract_value !== null) {
                $totalReceivedAfter = (float) ProjectPayment::where('project_id', $project->id)->sum('amount');
@@ -266,7 +338,7 @@ class ProjectPaymentController extends Controller
          return response()->json([
             'status'  => 'error',
             'message' => 'Failed to record payment: ' . $e->getMessage(),
-         ], 500);
+         ], 422);
       }
    }
 
@@ -276,10 +348,10 @@ class ProjectPaymentController extends Controller
    public function update(Request $request, int $id): JsonResponse
    {
       $user = auth()->user();
-      $companyId = $user->company_id;
+      $companyId = (int) $user->company_id;
 
       $request->merge([
-         'company_account_id' => $request->filled('company_account_id') ? $request->company_account_id : null,
+         'company_account_id' => $request->filled('company_account_id') ? (int) $request->company_account_id : null,
          'receipt_no'         => $request->filled('receipt_no') ? strtoupper(trim($request->receipt_no)) : null,
          'reference_no'       => $request->filled('reference_no') ? trim($request->reference_no) : null,
          'payment_type'       => $request->filled('payment_type') ? trim($request->payment_type) : null,
@@ -293,7 +365,7 @@ class ProjectPaymentController extends Controller
             Rule::exists('projects', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
          ],
          'company_account_id' => [
-            'nullable',
+            'required',
             'integer',
             Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)),
          ],
@@ -314,11 +386,22 @@ class ProjectPaymentController extends Controller
                ->lockForUpdate()
                ->findOrFail($id);
 
+            $newAccount = BaCompanyAccount::where('company_id', $companyId)
+               ->lockForUpdate()
+               ->findOrFail((int) $request->company_account_id);
+
+            $isCashMode = $request->payment_mode === 'Cash';
+            $isSystemCashAccount = (bool) $newAccount->is_system_default || (int) $newAccount->account_type === BaCompanyAccount::TYPE_CASH;
+
+            if (! $isCashMode && $isSystemCashAccount) {
+               throw new \RuntimeException('Default cash account can only be selected when Payment Mode is Cash.');
+            }
+
             $oldAmount = round((float) $payment->amount, 2);
             $oldAccountId = $payment->company_account_id ? (int) $payment->company_account_id : null;
 
             $newAmount = round((float) $request->amount, 2);
-            $newAccountId = $request->company_account_id ? (int) $request->company_account_id : null;
+            $newAccountId = (int) $newAccount->id;
             $newProjectId = (int) $request->project_id;
             $newReceiptNo = $request->receipt_no ?: $payment->receipt_no;
 
@@ -335,49 +418,43 @@ class ProjectPaymentController extends Controller
             ]);
 
             if ($oldAccountId === $newAccountId) {
-               if ($newAccountId) {
-                  $acc = BaCompanyAccount::where('company_id', $companyId)
-                     ->lockForUpdate()
-                     ->findOrFail($newAccountId);
+               $diff = round($newAmount - $oldAmount, 2);
+               $newAccount->current_balance = round((float) $newAccount->current_balance + $diff, 2);
+               $newAccount->save();
 
-                  $diff = round($newAmount - $oldAmount, 2);
-                  $acc->current_balance = round((float) $acc->current_balance + $diff, 2);
-                  $acc->save();
+               $tx = BaTransaction::where('company_id', $companyId)
+                  ->where('bank_account_id', $newAccount->id)
+                  ->where('source_module', 'ps_project_payment')
+                  ->where('reference_id', $payment->id)
+                  ->latest('id')
+                  ->first();
 
-                  $tx = BaTransaction::where('company_id', $companyId)
-                     ->where('bank_account_id', $acc->id)
-                     ->where('source_module', 'ps_project_payment')
-                     ->where('reference_id', $payment->id)
-                     ->latest('id')
-                     ->first();
-
-                  if ($tx) {
-                     $tx->update([
-                        'project_id'       => $newProjectId,
-                        'amount'           => $newAmount,
-                        'balance_after'    => round((float) $tx->balance_after + $diff, 2),
-                        'transaction_date' => $request->payment_date,
-                        'payment_mode'     => $this->mapPaymentModeCode($request->payment_mode),
-                        'reference_no'     => $request->reference_no,
-                        'notes'            => $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
-                     ]);
-                  } else {
-                     $this->createBaTransaction(
-                        companyId: $companyId,
-                        bankAccountId: $acc->id,
-                        projectId: $newProjectId,
-                        type: 1,
-                        sourceModule: 'ps_project_payment',
-                        referenceId: $payment->id,
-                        amount: $newAmount,
-                        balanceAfter: (float) $acc->current_balance,
-                        transactionDate: $request->payment_date,
-                        paymentMode: $request->payment_mode,
-                        referenceNo: $request->reference_no,
-                        notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
-                        createdBy: $user->id
-                     );
-                  }
+               if ($tx) {
+                  $tx->update([
+                     'project_id'       => $newProjectId,
+                     'amount'           => $newAmount,
+                     'balance_after'    => round((float) $tx->balance_after + $diff, 2),
+                     'transaction_date' => $request->payment_date,
+                     'payment_mode'     => $this->mapPaymentModeCode($request->payment_mode),
+                     'reference_no'     => $request->reference_no,
+                     'notes'            => $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                  ]);
+               } else {
+                  $this->createBaTransaction(
+                     companyId: $companyId,
+                     bankAccountId: $newAccount->id,
+                     projectId: $newProjectId,
+                     type: 1,
+                     sourceModule: 'ps_project_payment',
+                     referenceId: $payment->id,
+                     amount: $newAmount,
+                     balanceAfter: (float) $newAccount->current_balance,
+                     transactionDate: $request->payment_date,
+                     paymentMode: $request->payment_mode,
+                     referenceNo: $request->reference_no,
+                     notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                     createdBy: $user->id
+                  );
                }
             } else {
                if ($oldAccountId) {
@@ -406,30 +483,24 @@ class ProjectPaymentController extends Controller
                   }
                }
 
-               if ($newAccountId) {
-                  $newAcc = BaCompanyAccount::where('company_id', $companyId)
-                     ->lockForUpdate()
-                     ->findOrFail($newAccountId);
+               $newAccount->current_balance = round((float) $newAccount->current_balance + $newAmount, 2);
+               $newAccount->save();
 
-                  $newAcc->current_balance = round((float) $newAcc->current_balance + $newAmount, 2);
-                  $newAcc->save();
-
-                  $this->createBaTransaction(
-                     companyId: $companyId,
-                     bankAccountId: $newAcc->id,
-                     projectId: $newProjectId,
-                     type: 1,
-                     sourceModule: 'ps_project_payment',
-                     referenceId: $payment->id,
-                     amount: $newAmount,
-                     balanceAfter: (float) $newAcc->current_balance,
-                     transactionDate: $request->payment_date,
-                     paymentMode: $request->payment_mode,
-                     referenceNo: $request->reference_no,
-                     notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
-                     createdBy: $user->id
-                  );
-               }
+               $this->createBaTransaction(
+                  companyId: $companyId,
+                  bankAccountId: $newAccount->id,
+                  projectId: $newProjectId,
+                  type: 1,
+                  sourceModule: 'ps_project_payment',
+                  referenceId: $payment->id,
+                  amount: $newAmount,
+                  balanceAfter: (float) $newAccount->current_balance,
+                  transactionDate: $request->payment_date,
+                  paymentMode: $request->payment_mode,
+                  referenceNo: $request->reference_no,
+                  notes: $request->remarks ?: ('Client payment receipt ' . ($newReceiptNo ?? ('#' . $payment->id))),
+                  createdBy: $user->id
+               );
             }
 
             $project = Project::where('company_id', $companyId)->find($newProjectId);
@@ -452,7 +523,7 @@ class ProjectPaymentController extends Controller
          return response()->json([
             'status'  => 'error',
             'message' => 'Failed to update payment: ' . $e->getMessage(),
-         ], 500);
+         ], 422);
       }
    }
 
@@ -462,7 +533,7 @@ class ProjectPaymentController extends Controller
    public function destroy(int $id): JsonResponse
    {
       $user = auth()->user();
-      $companyId = $user->company_id;
+      $companyId = (int) $user->company_id;
 
       try {
          DB::transaction(function () use ($companyId, $user, $id) {
@@ -521,7 +592,7 @@ class ProjectPaymentController extends Controller
     */
    public function exportPdf(Request $request)
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = (int) auth()->user()->company_id;
       $projectId = $request->integer('project_id') ?: null;
 
       $query = ProjectPayment::with(['project', 'companyAccount', 'receivedBy'])
