@@ -23,7 +23,7 @@ class SuperAdminSeeder extends Seeder
       ]);
 
       // Create Default Cash Account for Company
-      BaCompanyAccount::firstOrCreate(
+      $cashAccount = BaCompanyAccount::firstOrCreate(
          [
             'company_id'     => $company->id,
             'account_number' => 'CASH-' . $company->id,
@@ -42,6 +42,12 @@ class SuperAdminSeeder extends Seeder
             'notes'               => 'Default system cash account for cash payments and petty cash.',
          ]
       );
+
+      // Attach default Cash payment mode
+      $cashAccount->paymentModes()->firstOrCreate([
+         'company_id'   => $company->id,
+         'payment_mode' => 'cash',
+      ]);
 
       // Create Super Admin
       User::create([

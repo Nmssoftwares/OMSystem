@@ -211,7 +211,7 @@ class CompanyController extends Controller
                 'status'          => 1,
             ]);
 
-            BaCompanyAccount::firstOrCreate(
+            $cashAccount = BaCompanyAccount::firstOrCreate(
                 [
                     'company_id'     => $company->id,
                     'account_number' => 'CASH-' . $company->id,
@@ -230,6 +230,11 @@ class CompanyController extends Controller
                     'notes'               => 'Default system cash account for cash payments and petty cash.',
                 ]
             );
+
+            $cashAccount->paymentModes()->firstOrCreate([
+                'company_id'   => $company->id,
+                'payment_mode' => 'cash',
+            ]);
 
             $admin = User::create([
                 'first_name'    => $request->first_name,

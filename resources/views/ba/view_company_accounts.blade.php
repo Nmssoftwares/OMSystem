@@ -152,6 +152,7 @@
                 @csrf
                 <input type="hidden" id="account_id" name="account_id">
                 <input type="hidden" id="form_method" value="POST">
+                <input type="hidden" id="is_system_default_flag" value="0">
 
                 <div class="modal-header">
                     <h5 class="modal-title" id="bankAccountModalTitle">Add Bank Account</h5>
@@ -159,9 +160,14 @@
                 </div>
 
                 <div class="modal-body">
+                    <div class="alert alert-info py-2 px-3 small d-none mb-3" id="systemCashNotice">
+                        <i class="bi bi-shield-lock me-1" aria-hidden="true"></i>
+                        This is the company's default cash account. You can update its display name, holder name, and notes; account number and cash type are locked.
+                    </div>
+
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <label class="form-label fw-semibold small" for="bank_name">Bank Name*</label>
+                            <label class="form-label fw-semibold small" for="bank_name">Bank / Cash Account Name*</label>
                             <select class="form-select" id="bank_name" name="bank_name" data-placeholder="Search &amp; select bank..." required>
                                 <option value="">Search &amp; select bank...</option>
                                 @foreach($masterBanks ?? [] as $mbank)
@@ -185,14 +191,14 @@
                             <small class="text-danger error" id="account_number_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="ifscFieldWrap">
                             <label class="form-label fw-semibold small" for="ifsc_code">IFSC Code</label>
                             <input type="text" class="form-control text-uppercase" id="ifsc_code" name="ifsc_code" maxlength="11">
                             <small class="form-text text-muted d-block mt-1">11 characters; 5th character must be 0.</small>
                             <small class="text-danger error d-block" id="ifsc_code_error"></small>
                         </div>
 
-                        <div class="col-md-6">
+                        <div class="col-md-6" id="branchFieldWrap">
                             <label class="form-label fw-semibold small" for="branch_name">Branch Name</label>
                             <input type="text" class="form-control" id="branch_name" name="branch_name" placeholder="Branch location">
                             <small class="text-danger error" id="branch_name_error"></small>
@@ -205,6 +211,7 @@
                                 <option value="1">Current</option>
                                 <option value="2">Savings</option>
                                 <option value="3">Overdraft (OD)</option>
+                                <option value="4" class="d-none" id="cashAccountTypeOption">Cash</option>
                             </select>
                             <small class="text-danger error" id="account_type_error"></small>
                         </div>
@@ -269,7 +276,6 @@
 
                 <div class="modal-body">
                     <div class="row g-3">
-                        <!-- Step 1: Entry Type First -->
                         <div class="col-md-6" id="rtxTypeWrap">
                             <label class="form-label fw-semibold small" for="rtx_type">Entry Type*</label>
                             <select class="form-select" id="rtx_type" name="type" required>
@@ -280,7 +286,6 @@
                             <small class="text-danger error" id="type_error"></small>
                         </div>
 
-                        <!-- Step 2: Payment Mode (All for Credit, Saved Account Modes for Debit, Blank if none saved for Debit) -->
                         <div class="col-md-6" id="rtxPaymentModeWrap">
                             <label class="form-label fw-semibold small" for="rtx_payment_mode">Payment Mode*</label>
                             <select class="form-select" id="rtx_payment_mode" name="payment_mode" required>
@@ -290,7 +295,6 @@
                             <small class="text-danger error" id="payment_mode_error"></small>
                         </div>
 
-                        <!-- Always Visible Core Fields -->
                         <div class="col-md-6" id="rtxPurposeWrap">
                             <label class="form-label fw-semibold small" for="rtx_purpose">Category / Purpose*</label>
                             <input type="text" class="form-control" id="rtx_purpose" name="purpose" list="rtxPurposeSuggestions" maxlength="150" placeholder="e.g. PS Receipt, Temporary Udhaar, Cash Deposit..." required>
@@ -304,7 +308,6 @@
                             <small class="text-danger error" id="amount_error"></small>
                         </div>
 
-                        <!-- Mode-Dependent Extra Fields (Hidden for Cash) -->
                         <div class="col-md-6 rtx-extra-field d-none" id="rtxDateWrap">
                             <label class="form-label fw-semibold small" for="rtx_transaction_date" id="rtx_date_label">Transaction Date*</label>
                             <input type="date" class="form-control" id="rtx_transaction_date" name="transaction_date" value="{{ now()->toDateString() }}">
@@ -329,7 +332,6 @@
                             <small class="text-danger error" id="due_date_error"></small>
                         </div>
 
-                        <!-- Always Visible Notes -->
                         <div class="col-md-12" id="rtxNotesWrap">
                             <label class="form-label fw-semibold small" for="rtx_notes">Notes / Remarks</label>
                             <textarea class="form-control" id="rtx_notes" name="notes" rows="2" placeholder="Optional details..."></textarea>
@@ -462,6 +464,7 @@
             dropdownParent: $('#bankAccountModal .modal-content'),
             placeholder: $bankSelect.data('placeholder') || 'Search & select bank...',
             allowClear: true,
+            tags: true,
             width: '100%'
         });
     }
@@ -474,7 +477,22 @@
         }
     }
 
+    function setSystemDefaultModalState(isSystemDefault) {
+        $('#is_system_default_flag').val(isSystemDefault ? '1' : '0');
+        $('#systemCashNotice').toggleClass('d-none', !isSystemDefault);
+        $('#cashAccountTypeOption').toggleClass('d-none', !isSystemDefault);
+        $('#account_number').prop('readonly', isSystemDefault);
+        $('#account_type').prop('disabled', isSystemDefault);
+        $('#ifscFieldWrap, #branchFieldWrap').toggleClass('d-none', isSystemDefault);
+    }
+
     function validateIfscInput(showError = true) {
+        if ($('#is_system_default_flag').val() === '1') {
+            $('#ifsc_code').removeClass('is-invalid');
+            $('#ifsc_code_error').text('');
+            return true;
+        }
+
         const $input = $('#ifsc_code');
         const $error = $('#ifsc_code_error');
         const cleaned = String($input.val() || '').replace(/[^a-zA-Z0-9]/g, '').toUpperCase().substring(0, 11);
@@ -589,7 +607,6 @@
         const modeVal = String($('#rtx_payment_mode').val() || '').trim();
         const purposeText = String($('#rtx_purpose').val() || '').toLowerCase();
 
-        // Hide extra fields when no mode or Cash ('1') is selected
         if (!modeVal || modeVal === '1') {
             $('.rtx-extra-field').addClass('d-none');
             $('#rtx_transaction_date').val(TODAY_DATE_STR);
@@ -599,7 +616,6 @@
             return;
         }
 
-        // Show Transaction Date, Reference No, and Party Name for UPI ('2'), Bank Transfer ('3'), Cheque ('4')
         $('#rtxDateWrap, #rtxRefWrap, #rtxPartyWrap').removeClass('d-none');
         if (!$('#rtx_transaction_date').val()) {
             $('#rtx_transaction_date').val(TODAY_DATE_STR);
@@ -635,7 +651,6 @@
     $(document).ready(function() {
         initBankSelectSearch();
 
-        // Keep Select2 search input focused when opened inside Bootstrap 5 modal
         $(document).on('select2:open', '#bank_name', function() {
             const searchField = document.querySelector('#bankAccountModal .select2-search__field');
             if (searchField) {
@@ -714,7 +729,6 @@
             window.location.href = "{{ route('ba.company-accounts.export.pdf') }}";
         });
 
-        // Open Record Transaction Modal for an Account
         $(document).on('click', '.recordTxBtn', function() {
             const btn = $(this);
             const accountId = btn.data('id');
@@ -761,7 +775,6 @@
             syncRtxFieldsByPaymentMode();
         });
 
-        // Submit Record Bank Transaction Modal
         $('#recordAccountTxForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -844,7 +857,6 @@
             });
         });
 
-        // Open Payment Modes Modal
         $(document).on('click', '.paymentModeBtn', function() {
             const btn = $(this);
             const accountId = btn.data('id');
@@ -872,7 +884,6 @@
             $('#paymentModeModal').modal('show');
         });
 
-        // Save Payment Modes via AJAX
         $('#paymentModeForm').on('submit', function(e) {
             e.preventDefault();
             const form = this;
@@ -920,7 +931,6 @@
             });
         });
 
-        // Status Toggle AJAX
         $(document).on('change', '.status-toggle', function() {
             const toggle = $(this);
             const id = toggle.data('id');
@@ -965,6 +975,8 @@
             $(this).removeClass('is-invalid');
             $('#bank_name_error').text('');
 
+            if ($('#is_system_default_flag').val() === '1') return;
+
             const prefix = String($(this).find('option:selected').data('ifsc-prefix') || '').trim().toUpperCase();
             const $ifscInput = $('#ifsc_code');
             const currentIfsc = String($ifscInput.val() || '').trim().toUpperCase();
@@ -982,6 +994,7 @@
             $('#bankAccountForm')[0].reset();
             $('#account_id').val('');
             $('#form_method').val('POST');
+            setSystemDefaultModalState(false);
             setBankSelectValue('');
             $('#account_type').val('');
             $('#is_default').prop('checked', false);
@@ -999,6 +1012,7 @@
             clearAccountForm();
             let btn = $(this);
             const bankName = String(btn.data('bank_name') || '');
+            const isSystemDefault = Number(btn.data('is_system_default')) === 1;
             const $bankSelect = $('#bank_name');
 
             if (bankName && !$bankSelect.find('option').toArray().some(opt => opt.value === bankName)) {
@@ -1009,7 +1023,8 @@
                 }));
             }
 
-            $('#bankAccountModalTitle').text('Edit Bank Account');
+            setSystemDefaultModalState(isSystemDefault);
+            $('#bankAccountModalTitle').text(isSystemDefault ? 'Edit Default Cash Account' : 'Edit Bank Account');
             $('#saveAccountBtn').text('Update Account');
             $('#form_method').val('PUT');
             $('#account_id').val(btn.data('id'));
@@ -1036,6 +1051,7 @@
 
             let method = $('#form_method').val();
             let accountId = $('#account_id').val();
+            let isSystemDefault = $('#is_system_default_flag').val() === '1';
             let url = method === 'PUT' ?
                 "{{ route('ba.company-accounts.update', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(accountId)) :
                 "{{ route('ba.company-accounts.store') }}";
@@ -1047,8 +1063,8 @@
                 bank_name: $('#bank_name').val(),
                 account_holder_name: $('#account_holder_name').val(),
                 account_number: $('#account_number').val(),
-                ifsc_code: $('#ifsc_code').val(),
-                branch_name: $('#branch_name').val(),
+                ifsc_code: isSystemDefault ? '' : $('#ifsc_code').val(),
+                branch_name: isSystemDefault ? '' : $('#branch_name').val(),
                 account_type: accountTypeVal !== '' ? Number(accountTypeVal) : '',
                 is_default: $('#is_default').is(':checked') ? 1 : 0,
                 notes: $('#notes').val()

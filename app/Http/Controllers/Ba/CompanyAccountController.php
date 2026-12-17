@@ -59,6 +59,10 @@ class CompanyAccountController extends Controller
 
     private static function isModeAllowedForAccount(BaCompanyAccount $account, int $modeId): bool
     {
+        if ((bool) $account->is_system_default && $modeId === 1) {
+            return true;
+        }
+
         $savedModes = $account->paymentModes->pluck('payment_mode')->filter()->values()->all();
         if (empty($savedModes)) {
             return true;
@@ -69,6 +73,52 @@ class CompanyAccountController extends Controller
 
         return in_array(strtolower((string) $modeId), $normalizedSaved, true)
             || ($modeLabel !== '' && in_array($modeLabel, $normalizedSaved, true));
+    }
+
+    private static function ensureDefaultCashAccount(int $companyId): BaCompanyAccount
+    {
+        $cashAccount = BaCompanyAccount::forCompany($companyId)
+            ->where('is_system_default', true)
+            ->lockForUpdate()
+            ->first();
+
+        if ($cashAccount) {
+            return $cashAccount;
+        }
+
+        $companyName = Company::whereKey($companyId)->value('company_name') ?: 'Company';
+
+        $account = BaCompanyAccount::firstOrCreate(
+            [
+                'company_id'     => $companyId,
+                'account_number' => 'CASH-' . $companyId,
+            ],
+            [
+                'bank_name'           => 'Cash in Hand',
+                'account_holder_name' => $companyName,
+                'ifsc_code'           => null,
+                'branch_name'         => null,
+                'account_type'        => BaCompanyAccount::TYPE_CASH,
+                'opening_balance'     => 0.00,
+                'current_balance'     => 0.00,
+                'is_default'          => false,
+                'is_system_default'   => true,
+                'status'              => 1,
+                'notes'               => 'Default system cash account for cash payments and petty cash.',
+            ]
+        );
+
+        if (! $account->is_system_default) {
+            $account->update([
+                'account_type'      => BaCompanyAccount::TYPE_CASH,
+                'is_system_default' => true,
+            ]);
+        }
+
+        return BaCompanyAccount::forCompany($companyId)
+            ->where('id', $account->id)
+            ->lockForUpdate()
+            ->firstOrFail();
     }
 
     public function index(Request $request)
@@ -99,6 +149,9 @@ class CompanyAccountController extends Controller
                 $defaultBadge = $row->is_default
                     ? ' <span class="badge bg-info text-dark ms-1">Default</span>'
                     : '';
+                $systemCashBadge = $row->is_system_default
+                    ? ' <span class="badge bg-warning-subtle text-dark border ms-1">Default Cash</span>'
+                    : '';
                 $branch = $row->branch_name
                     ? '<div class="text-muted small">Branch: ' . e($row->branch_name) . '</div>'
                     : '';
@@ -111,11 +164,13 @@ class CompanyAccountController extends Controller
                         return '<span class="badge bg-light text-dark border fw-normal">' . e($label) . '</span>';
                     })->implode(' ');
                     $modesHtml = '<div class="d-flex flex-wrap gap-1 mt-1">' . $badges . '</div>';
+                } elseif ($row->is_system_default) {
+                    $modesHtml = '<div class="d-flex flex-wrap gap-1 mt-1"><span class="badge bg-light text-dark border fw-normal">Cash</span></div>';
                 } else {
                     $modesHtml = '<div class="text-muted small mt-1">No payment modes set</div>';
                 }
 
-                return '<div class="fw-bold text-dark">' . e($row->bank_name) . $defaultBadge . '</div>' . $branch . $modesHtml;
+                return '<div class="fw-bold text-dark">' . e($row->bank_name) . $defaultBadge . $systemCashBadge . '</div>' . $branch . $modesHtml;
             })
             ->addColumn('account_info', function ($row) {
                 $holder = '<div class="fw-semibold text-dark">' . e($row->account_holder_name) . '</div>';
@@ -149,6 +204,7 @@ class CompanyAccountController extends Controller
                 $modesJson = e(json_encode($row->paymentModes->pluck('payment_mode')->filter()->values()->all()));
                 $accountLabel = e($row->bank_name . ' - ' . $row->account_number);
                 $balanceVal = e(number_format((float) ($row->current_balance ?? 0), 2, '.', ''));
+                $isSystemDefault = (bool) $row->is_system_default;
 
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle recordTxBtn" '
@@ -171,11 +227,16 @@ class CompanyAccountController extends Controller
                     . 'data-branch_name="' . e($row->branch_name ?? '') . '" '
                     . 'data-account_type="' . ($row->account_type ?? '') . '" '
                     . 'data-is_default="' . ($row->is_default ? 1 : 0) . '" '
+                    . 'data-is_system_default="' . ($isSystemDefault ? 1 : 0) . '" '
                     . 'data-notes="' . e($row->notes ?? '') . '" '
                     . 'title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></button>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAccountBtn" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
+
+                if (! $isSystemDefault) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteAccountBtn" '
+                        . 'data-id="' . $row->id . '" '
+                        . 'title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
+                }
+
                 $html .= '</div>';
 
                 return $html;
@@ -241,6 +302,7 @@ class CompanyAccountController extends Controller
                 'opening_balance'     => $openingBalance,
                 'current_balance'     => $openingBalance,
                 'is_default'          => $isDefault,
+                'is_system_default'   => false,
                 'status'              => 1,
                 'notes'               => $validated['notes'] ?? null,
             ]);
@@ -329,7 +391,7 @@ class CompanyAccountController extends Controller
                 ], 422);
             }
 
-            $type = (int)$validated['type'];
+            $type = (int) $validated['type'];
             $modeId = self::resolveLedgerPaymentModeId($validated['payment_mode'], 1);
 
             if ($type === BaTransaction::TYPE_DEBIT && !self::isModeAllowedForAccount($account, $modeId)) {
@@ -341,8 +403,23 @@ class CompanyAccountController extends Controller
                 ], 422);
             }
 
-            $amount = round((float)$validated['amount'], 2);
-            $currentBalance = round((float)$account->current_balance, 2);
+            $amount = round((float) $validated['amount'], 2);
+            $currentBalance = round((float) $account->current_balance, 2);
+            $isCashMode = $modeId === 1;
+            $transferToDefaultCash = ($type === BaTransaction::TYPE_DEBIT && $isCashMode && ! (bool) $account->is_system_default);
+
+            $defaultCashAccount = null;
+            if ($transferToDefaultCash) {
+                $defaultCashAccount = self::ensureDefaultCashAccount($companyId);
+                if ((int) $defaultCashAccount->status !== 1) {
+                    DB::rollBack();
+
+                    return response()->json([
+                        'status'  => 'error',
+                        'message' => 'Default cash account is inactive.',
+                    ], 422);
+                }
+            }
 
             if ($type === BaTransaction::TYPE_CREDIT) {
                 $newBalance = round($currentBalance + $amount, 2);
@@ -358,14 +435,8 @@ class CompanyAccountController extends Controller
                 $newBalance = round($currentBalance - $amount, 2);
             }
 
-            $modeLabel = strtolower((string) (self::RTX_PAYMENT_MODES[$modeId] ?? BaTransaction::PAYMENT_MODES[$modeId] ?? ''));
-            $isCashMode = $modeId === 1 || str_contains($modeLabel, 'cash');
-
             $purposeText = trim($validated['purpose']);
-            $normalizedPurpose = strtolower($purposeText);
-            $sourceModule = ($type === BaTransaction::TYPE_DEBIT && str_contains($normalizedPurpose, 'cash withdraw'))
-                ? 'cash_withdrawal'
-                : BaTransaction::SOURCE_MANUAL;
+            $sourceModule = $transferToDefaultCash ? 'cash_withdrawal' : BaTransaction::SOURCE_MANUAL;
 
             $partyName = $isCashMode ? null : (!empty($validated['party_name']) ? trim($validated['party_name']) : null);
             $dueDate = $isCashMode ? null : (!empty($validated['due_date']) ? $validated['due_date'] : null);
@@ -384,7 +455,7 @@ class CompanyAccountController extends Controller
 
             $account->update(['current_balance' => $newBalance]);
 
-            BaTransaction::create([
+            $primaryTx = BaTransaction::create([
                 'company_id'       => $companyId,
                 'bank_account_id'  => $account->id,
                 'type'             => $type,
@@ -399,11 +470,33 @@ class CompanyAccountController extends Controller
                 'created_by'       => auth()->id(),
             ]);
 
+            if ($transferToDefaultCash && $defaultCashAccount) {
+                $cashNewBalance = round((float) $defaultCashAccount->current_balance + $amount, 2);
+                $defaultCashAccount->update(['current_balance' => $cashNewBalance]);
+
+                BaTransaction::create([
+                    'company_id'       => $companyId,
+                    'bank_account_id'  => $defaultCashAccount->id,
+                    'type'             => BaTransaction::TYPE_CREDIT,
+                    'source_module'    => 'cash_withdrawal',
+                    'reference_id'     => $primaryTx->id,
+                    'amount'           => $amount,
+                    'balance_after'    => $cashNewBalance,
+                    'transaction_date' => $validated['transaction_date'],
+                    'payment_mode'     => 1,
+                    'reference_no'     => null,
+                    'notes'            => 'Cash withdrawal from ' . $account->bank_name . ' (' . $account->account_number . ') | ' . $purposeText,
+                    'created_by'       => auth()->id(),
+                ]);
+            }
+
             DB::commit();
 
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Bank transaction recorded successfully.',
+                'message' => $transferToDefaultCash
+                    ? 'Cash withdrawal recorded and credited to default cash account.'
+                    : 'Bank transaction recorded successfully.',
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -420,6 +513,7 @@ class CompanyAccountController extends Controller
     {
         $companyId = (int) auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
+        $isSystemDefault = (bool) $account->is_system_default;
 
         if ($request->filled('ifsc_code')) {
             $request->merge([
@@ -427,10 +521,20 @@ class CompanyAccountController extends Controller
             ]);
         }
 
-        $validated = $request->validate([
+        $rules = [
             'bank_name'           => 'required|string|max:150',
             'account_holder_name' => 'required|string|max:150',
-            'account_number'      => [
+            'ifsc_code'           => ['nullable', 'string', 'size:11', 'regex:' . self::IFSC_REGEX],
+            'branch_name'         => 'nullable|string|max:150',
+            'is_default'          => 'nullable|boolean',
+            'notes'               => 'nullable|string|max:1000',
+        ];
+
+        if ($isSystemDefault) {
+            $rules['account_number'] = 'nullable|string|max:50';
+            $rules['account_type'] = 'nullable|integer';
+        } else {
+            $rules['account_number'] = [
                 'required',
                 'string',
                 'max:50',
@@ -439,17 +543,15 @@ class CompanyAccountController extends Controller
                         return $query->where('company_id', $companyId);
                     })
                     ->ignore($account->id),
-            ],
-            'ifsc_code'           => ['nullable', 'string', 'size:11', 'regex:' . self::IFSC_REGEX],
-            'branch_name'         => 'nullable|string|max:150',
-            'account_type'        => ['nullable', 'integer', Rule::in([
+            ];
+            $rules['account_type'] = ['nullable', 'integer', Rule::in([
                 BaCompanyAccount::TYPE_CURRENT,
                 BaCompanyAccount::TYPE_SAVINGS,
                 BaCompanyAccount::TYPE_OD,
-            ])],
-            'is_default'          => 'nullable|boolean',
-            'notes'               => 'nullable|string|max:1000',
-        ], [
+            ])];
+        }
+
+        $validated = $request->validate($rules, [
             'ifsc_code.size'  => 'IFSC code must be exactly 11 characters.',
             'ifsc_code.regex' => 'Invalid IFSC code. 5th character must be 0.',
         ]);
@@ -457,7 +559,6 @@ class CompanyAccountController extends Controller
         DB::beginTransaction();
         try {
             $isDefault = $request->boolean('is_default');
-            $accountType = !empty($validated['account_type']) ? (int)$validated['account_type'] : null;
 
             if ($isDefault) {
                 BaCompanyAccount::forCompany($companyId)
@@ -465,22 +566,27 @@ class CompanyAccountController extends Controller
                     ->update(['is_default' => false]);
             }
 
-            $account->update([
+            $updateData = [
                 'bank_name'           => trim($validated['bank_name']),
                 'account_holder_name' => trim($validated['account_holder_name']),
-                'account_number'      => trim($validated['account_number']),
-                'ifsc_code'           => !empty($validated['ifsc_code']) ? $validated['ifsc_code'] : null,
-                'branch_name'         => !empty($validated['branch_name']) ? trim($validated['branch_name']) : null,
-                'account_type'        => $accountType,
+                'ifsc_code'           => $isSystemDefault ? $account->ifsc_code : (!empty($validated['ifsc_code']) ? $validated['ifsc_code'] : null),
+                'branch_name'         => $isSystemDefault ? $account->branch_name : (!empty($validated['branch_name']) ? trim($validated['branch_name']) : null),
                 'is_default'          => $isDefault,
                 'notes'               => $validated['notes'] ?? null,
-            ]);
+            ];
+
+            if (! $isSystemDefault) {
+                $updateData['account_number'] = trim($validated['account_number']);
+                $updateData['account_type'] = !empty($validated['account_type']) ? (int) $validated['account_type'] : null;
+            }
+
+            $account->update($updateData);
 
             DB::commit();
 
             return response()->json([
                 'status'  => 'success',
-                'message' => 'Bank account updated successfully.',
+                'message' => $isSystemDefault ? 'Cash account details updated successfully.' : 'Bank account updated successfully.',
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -548,8 +654,8 @@ class CompanyAccountController extends Controller
             'status' => 'required|in:0,1',
         ]);
 
-        $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int)$request->id);
-        $account->status = (int)$request->status;
+        $account = BaCompanyAccount::forCompany($companyId)->findOrFail((int) $request->id);
+        $account->status = (int) $request->status;
         $account->save();
 
         return response()->json([
@@ -564,6 +670,13 @@ class CompanyAccountController extends Controller
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
 
         try {
+            if ((bool) $account->is_system_default) {
+                return response()->json([
+                    'status'  => 'error',
+                    'message' => 'Default system cash account cannot be deleted.',
+                ], 422);
+            }
+
             $hasTransactions = BaTransaction::where('bank_account_id', $account->id)->exists();
             $hasVendorPayments = $account->vendorPayments()->exists();
 
