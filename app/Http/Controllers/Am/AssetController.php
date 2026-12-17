@@ -551,7 +551,7 @@ class AssetController extends Controller
 
     public function update(Request $request, int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $asset = AmAsset::where('company_id', $companyId)->findOrFail($id);
 
         $request->merge([
@@ -651,33 +651,45 @@ class AssetController extends Controller
                 ->get();
 
             $updatedUnitCost = round((float) ($validated['purchase_cost'] ?? 0), 2);
+            $purchaseTxIds = $purchaseTransactions->pluck('id')->filter()->values()->all();
 
             if ($purchaseTransactions->count() >= 1) {
-                $currentVendorId = (int) ($purchaseTransactions->last()->vendor_id ?? 0);
-                $vendorChanged = $currentVendorId !== (int) ($selectedVendor?->id ?? 0);
-
                 if ($purchaseTransactions->count() === 1) {
                     $initialPurchase = $purchaseTransactions->first();
                     $updatedPurchaseQty = max(0, (int) $initialPurchase->quantity + $quantityChange);
 
-                    $initialPurchase->vendor_id = $selectedVendor?->id;
-                    $initialPurchase->vendor_name = $selectedVendor?->vendor_name ?? $initialPurchase->vendor_name;
-                    $initialPurchase->vendor_contact = $selectedVendor
-                        ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null))
-                        : $initialPurchase->vendor_contact;
+                    if ($selectedVendor) {
+                        $initialPurchase->vendor_id = $selectedVendor->id;
+                        $initialPurchase->vendor_name = $selectedVendor->vendor_name;
+                        $initialPurchase->vendor_contact = $selectedVendor->phone ?: ($selectedVendor->email ?? null);
+                    } elseif ($initialPurchase->getConnection()->getSchemaBuilder()->hasColumn($initialPurchase->getTable(), 'vendor_id')
+                        && $this->isColumnNullable($initialPurchase->getTable(), 'vendor_id')) {
+                        $initialPurchase->vendor_id = null;
+                        $initialPurchase->vendor_name = 'Direct / Third Party';
+                        $initialPurchase->vendor_contact = null;
+                    } else {
+                        $initialPurchase->vendor_name = 'Direct / Third Party';
+                        $initialPurchase->vendor_contact = null;
+                    }
+
                     $initialPurchase->quantity = $updatedPurchaseQty;
                     $initialPurchase->unit_cost = $updatedUnitCost;
                     $initialPurchase->save();
                 } else {
-                    if ($vendorChanged) {
-                        foreach ($purchaseTransactions as $pTx) {
-                            $pTx->vendor_id = $selectedVendor?->id;
-                            $pTx->vendor_name = $selectedVendor?->vendor_name ?? $pTx->vendor_name;
-                            $pTx->vendor_contact = $selectedVendor
-                                ? ($selectedVendor->phone ?: ($selectedVendor->email ?? null))
-                                : $pTx->vendor_contact;
-                            $pTx->save();
+                    foreach ($purchaseTransactions as $pTx) {
+                        if ($selectedVendor) {
+                            $pTx->vendor_id = $selectedVendor->id;
+                            $pTx->vendor_name = $selectedVendor->vendor_name;
+                            $pTx->vendor_contact = $selectedVendor->phone ?: ($selectedVendor->email ?? null);
+                        } elseif ($this->isColumnNullable($pTx->getTable(), 'vendor_id')) {
+                            $pTx->vendor_id = null;
+                            $pTx->vendor_name = 'Direct / Third Party';
+                            $pTx->vendor_contact = null;
+                        } else {
+                            $pTx->vendor_name = 'Direct / Third Party';
+                            $pTx->vendor_contact = null;
                         }
+                        $pTx->save();
                     }
 
                     if ($quantityChange !== 0) {
@@ -708,6 +720,95 @@ class AssetController extends Controller
                 $purchaseTx->notes = $validated['notes'] ?? 'Asset purchase linked via edit.';
                 $purchaseTx->created_by = auth()->id();
                 $purchaseTx->save();
+                $purchaseTxIds = [$purchaseTx->id];
+            }
+
+            // Reconcile linked vendor payments & ledger metadata cleanly without altering cash/bank balance
+            $newTotalBill = round($newTotalQty * $updatedUnitCost, 2);
+            $linkedPayments = collect();
+
+            if (! empty($purchaseTxIds)) {
+                $linkedPayments = AmVendorPayment::where('company_id', $companyId)
+                    ->whereIn('asset_transaction_id', $purchaseTxIds)
+                    ->lockForUpdate()
+                    ->get();
+            }
+
+            if ($linkedPayments->isEmpty()) {
+                $directBankTx = BaTransaction::where('company_id', $companyId)
+                    ->whereIn('source_module', [BaTransaction::SOURCE_AM_VENDOR_PAYMENT, BaTransaction::SOURCE_MANUAL])
+                    ->where('reference_id', $lockedAsset->id)
+                    ->lockForUpdate()
+                    ->get();
+
+                foreach ($directBankTx as $bTx) {
+                    $partyText = $selectedVendor
+                        ? 'Vendor: ' . $selectedVendor->vendor_name
+                        : 'Party: Direct / Third Party';
+
+                    $baseNote = $bTx->notes ?: ('Payment recorded while adding asset: ' . $lockedAsset->asset_name);
+                    if (str_contains($baseNote, ' — ')) {
+                        $baseNote = explode(' — ', $baseNote, 2)[0];
+                    }
+
+                    $bTx->update([
+                        'source_module' => $selectedVendor ? BaTransaction::SOURCE_AM_VENDOR_PAYMENT : BaTransaction::SOURCE_MANUAL,
+                        'notes'         => $baseNote . ' — ' . $partyText,
+                    ]);
+                }
+            } else {
+                if (! $selectedVendor) {
+                    foreach ($linkedPayments as $pay) {
+                        if ($pay->bank_transaction_id) {
+                            $bTx = BaTransaction::where('company_id', $companyId)
+                                ->lockForUpdate()
+                                ->find($pay->bank_transaction_id);
+                            if ($bTx) {
+                                $baseNote = $bTx->notes ?: ('Payment recorded while adding asset: ' . $lockedAsset->asset_name);
+                                if (str_contains($baseNote, ' — ')) {
+                                    $baseNote = explode(' — ', $baseNote, 2)[0];
+                                }
+                                $bTx->update([
+                                    'source_module' => BaTransaction::SOURCE_MANUAL,
+                                    'reference_id'  => $lockedAsset->id,
+                                    'notes'         => $baseNote . ' — Party: Direct / Third Party',
+                                ]);
+                            }
+                        }
+                        $pay->delete();
+                    }
+                } else {
+                    $runningPaid = 0.00;
+                    foreach ($linkedPayments as $pay) {
+                        $payAmt = round((float) $pay->amount, 2);
+                        $allowedAmt = max(0.00, round($newTotalBill - $runningPaid, 2));
+                        if ($payAmt > $allowedAmt) {
+                            $payAmt = $allowedAmt;
+                        }
+                        $runningPaid = round($runningPaid + $payAmt, 2);
+
+                        $pay->update([
+                            'vendor_id' => $selectedVendor->id,
+                            'amount'    => $payAmt,
+                        ]);
+
+                        if ($pay->bank_transaction_id) {
+                            $bTx = BaTransaction::where('company_id', $companyId)
+                                ->lockForUpdate()
+                                ->find($pay->bank_transaction_id);
+                            if ($bTx) {
+                                $baseNote = $bTx->notes ?: ('Payment recorded while adding asset: ' . $lockedAsset->asset_name);
+                                if (str_contains($baseNote, ' — ')) {
+                                    $baseNote = explode(' — ', $baseNote, 2)[0];
+                                }
+                                $bTx->update([
+                                    'source_module' => BaTransaction::SOURCE_AM_VENDOR_PAYMENT,
+                                    'notes'         => $baseNote . ' — Vendor: ' . $selectedVendor->vendor_name,
+                                ]);
+                            }
+                        }
+                    }
+                }
             }
 
             if ($quantityChange !== 0) {
@@ -740,6 +841,16 @@ class AssetController extends Controller
                 'status' => 'error',
                 'message' => 'Failed to update asset: please try again.',
             ], 500);
+        }
+    }
+
+    private function isColumnNullable(string $table, string $column): bool
+    {
+        try {
+            $columns = DB::select("SHOW COLUMNS FROM `{$table}` WHERE `Field` = ?", [$column]);
+            return ! empty($columns) && strtoupper((string) ($columns[0]->Null ?? '')) === 'YES';
+        } catch (\Throwable) {
+            return false;
         }
     }
 

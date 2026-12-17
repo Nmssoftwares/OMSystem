@@ -187,13 +187,11 @@
                            <span class="small text-muted" id="am-add-payment-bank-hint"></span>
                         </div>
                         <div class="row g-3">
-                           <div class="col-md-12">
-                              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
-                                 Pay Full
-                              </button>
-                           </div>
                            <div class="col-md-4">
                               <div class="d-flex justify-content-end mb-1">
+                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
+                                    Pay Full
+                                 </button>
                               </div>
                               <div class="input-floating-wrap">
                                  <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder=" ">
@@ -202,7 +200,7 @@
                               <div class="small mt-1" id="am-add-payment-status-hint"></div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1"></div>
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="payment_mode" id="am-add-payment-mode">
                                     @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
@@ -213,7 +211,7 @@
                               </div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1"></div>
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
                                     <option value="" data-balance="">Select Account</option>
@@ -269,7 +267,7 @@
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="am-edit-asset-modal-title">Edit Asset / Machine</h5>
-                     <small class="text-muted">Update asset details, stock quantity, or status.</small>
+                     <small class="text-muted">Update asset details, vendor link, or purchase cost safely.</small>
                   </div>
                </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -305,7 +303,7 @@
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <select class="form-select" name="vendor_id" id="am-edit-vendor-id">
-                           <option value="">None / Opening Stock</option>
+                           <option value="">None / Third Party / Opening Stock</option>
                            @foreach($purchaseVendors ?? [] as $vendor)
                            <option value="{{ $vendor->id }}">
                               {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
@@ -314,7 +312,7 @@
                         </select>
                         <label for="am-edit-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
                      </div>
-                     <small class="text-muted d-block mt-1">Update vendor linked to purchase bill.</small>
+                     <small class="text-muted d-block mt-1">Changing vendor updates payment &amp; ledger notes without altering cash/bank balance.</small>
                   </div>
 
                   <div class="col-md-4">
@@ -328,6 +326,7 @@
                         <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
                         <label class="form-label-joint" for="am-edit-purchase-cost">Purchase Cost (&#8377;)</label>
                      </div>
+                     <small class="text-muted d-block mt-1">Updates bill/due without changing already recorded cash/bank balance.</small>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
