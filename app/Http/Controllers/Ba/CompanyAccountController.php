@@ -83,6 +83,11 @@ class CompanyAccountController extends Controller
             ->first();
 
         if ($cashAccount) {
+            $cashAccount->paymentModes()->firstOrCreate([
+                'company_id'   => $companyId,
+                'payment_mode' => 'cash',
+            ]);
+
             return $cashAccount;
         }
 
@@ -114,6 +119,11 @@ class CompanyAccountController extends Controller
                 'is_system_default' => true,
             ]);
         }
+
+        $account->paymentModes()->firstOrCreate([
+            'company_id'   => $companyId,
+            'payment_mode' => 'cash',
+        ]);
 
         return BaCompanyAccount::forCompany($companyId)
             ->where('id', $account->id)
@@ -212,12 +222,17 @@ class CompanyAccountController extends Controller
                     . 'data-label="' . $accountLabel . '" '
                     . 'data-balance="' . $balanceVal . '" '
                     . 'data-modes="' . $modesJson . '" '
+                    . 'data-is_system_default="' . ($isSystemDefault ? 1 : 0) . '" '
                     . 'title="Record Transaction" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-arrow-left-right fs-6" aria-hidden="true"></i></button>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle paymentModeBtn" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'data-label="' . $accountLabel . '" '
-                    . 'data-modes="' . $modesJson . '" '
-                    . 'title="Payment Modes" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-wallet2 fs-6" aria-hidden="true"></i></button>';
+
+                if (! $isSystemDefault) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle paymentModeBtn" '
+                        . 'data-id="' . $row->id . '" '
+                        . 'data-label="' . $accountLabel . '" '
+                        . 'data-modes="' . $modesJson . '" '
+                        . 'title="Payment Modes" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-wallet2 fs-6" aria-hidden="true"></i></button>';
+                }
+
                 $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-circle editAccountBtn" '
                     . 'data-id="' . $row->id . '" '
                     . 'data-bank_name="' . e($row->bank_name) . '" '
@@ -364,6 +379,7 @@ class CompanyAccountController extends Controller
             'purpose'          => 'required|string|max:150',
             'amount'           => 'required|numeric|min:0.01',
             'transaction_date' => 'required|date',
+            'deduct_from_cash' => 'nullable|boolean',
             'party_name'       => 'nullable|string|max:150',
             'due_date'         => 'nullable|date',
             'reference_no'     => 'nullable|string|max:100',
@@ -407,9 +423,13 @@ class CompanyAccountController extends Controller
             $currentBalance = round((float) $account->current_balance, 2);
             $isCashMode = $modeId === 1;
             $transferToDefaultCash = ($type === BaTransaction::TYPE_DEBIT && $isCashMode && ! (bool) $account->is_system_default);
+            $deductFromDefaultCash = ($type === BaTransaction::TYPE_CREDIT && $isCashMode && ! (bool) $account->is_system_default && $request->boolean('deduct_from_cash'));
 
             $defaultCashAccount = null;
-            if ($transferToDefaultCash) {
+            $cashCurrentBalance = 0.00;
+            $cashNewBalance = 0.00;
+
+            if ($transferToDefaultCash || $deductFromDefaultCash) {
                 $defaultCashAccount = self::ensureDefaultCashAccount($companyId);
                 if ((int) $defaultCashAccount->status !== 1) {
                     DB::rollBack();
@@ -418,6 +438,20 @@ class CompanyAccountController extends Controller
                         'status'  => 'error',
                         'message' => 'Default cash account is inactive.',
                     ], 422);
+                }
+
+                $cashCurrentBalance = round((float) $defaultCashAccount->current_balance, 2);
+
+                if ($deductFromDefaultCash) {
+                    if ($amount > $cashCurrentBalance) {
+                        DB::rollBack();
+
+                        return response()->json([
+                            'status'  => 'error',
+                            'message' => 'Insufficient cash balance in default cash account. Available cash balance is ₹ ' . number_format($cashCurrentBalance, 2) . '.',
+                        ], 422);
+                    }
+                    $cashNewBalance = round($cashCurrentBalance - $amount, 2);
                 }
             }
 
@@ -436,13 +470,21 @@ class CompanyAccountController extends Controller
             }
 
             $purposeText = trim($validated['purpose']);
-            $sourceModule = $transferToDefaultCash ? 'cash_withdrawal' : BaTransaction::SOURCE_MANUAL;
+            $sourceModule = BaTransaction::SOURCE_MANUAL;
+            if ($transferToDefaultCash) {
+                $sourceModule = 'cash_withdrawal';
+            } elseif ($deductFromDefaultCash) {
+                $sourceModule = 'cash_deposit';
+            }
 
-            $partyName = $isCashMode ? null : (!empty($validated['party_name']) ? trim($validated['party_name']) : null);
+            $partyName = !empty($validated['party_name']) ? trim($validated['party_name']) : null;
             $dueDate = $isCashMode ? null : (!empty($validated['due_date']) ? $validated['due_date'] : null);
             $referenceNo = $isCashMode ? null : (!empty($validated['reference_no']) ? trim($validated['reference_no']) : null);
 
             $noteParts = [$purposeText];
+            if ($deductFromDefaultCash && $defaultCashAccount) {
+                $noteParts[] = 'From: ' . $defaultCashAccount->bank_name . ' (' . $defaultCashAccount->account_number . ')';
+            }
             if ($partyName) {
                 $noteParts[] = 'Party: ' . $partyName;
             }
@@ -471,8 +513,13 @@ class CompanyAccountController extends Controller
             ]);
 
             if ($transferToDefaultCash && $defaultCashAccount) {
-                $cashNewBalance = round((float) $defaultCashAccount->current_balance + $amount, 2);
-                $defaultCashAccount->update(['current_balance' => $cashNewBalance]);
+                $updatedCashBalance = round($cashCurrentBalance + $amount, 2);
+                $defaultCashAccount->update(['current_balance' => $updatedCashBalance]);
+
+                $cashCreditNotes = 'Cash withdrawal from ' . $account->bank_name . ' (' . $account->account_number . ') | ' . $purposeText;
+                if ($partyName) {
+                    $cashCreditNotes .= ' | Party: ' . $partyName;
+                }
 
                 BaTransaction::create([
                     'company_id'       => $companyId,
@@ -481,22 +528,49 @@ class CompanyAccountController extends Controller
                     'source_module'    => 'cash_withdrawal',
                     'reference_id'     => $primaryTx->id,
                     'amount'           => $amount,
+                    'balance_after'    => $updatedCashBalance,
+                    'transaction_date' => $validated['transaction_date'],
+                    'payment_mode'     => 1,
+                    'reference_no'     => null,
+                    'notes'            => $cashCreditNotes,
+                    'created_by'       => auth()->id(),
+                ]);
+            } elseif ($deductFromDefaultCash && $defaultCashAccount) {
+                $defaultCashAccount->update(['current_balance' => $cashNewBalance]);
+
+                $cashDebitNotes = 'Cash deposited to ' . $account->bank_name . ' (' . $account->account_number . ') | ' . $purposeText;
+                if ($partyName) {
+                    $cashDebitNotes .= ' | Party: ' . $partyName;
+                }
+
+                BaTransaction::create([
+                    'company_id'       => $companyId,
+                    'bank_account_id'  => $defaultCashAccount->id,
+                    'type'             => BaTransaction::TYPE_DEBIT,
+                    'source_module'    => 'cash_deposit',
+                    'reference_id'     => $primaryTx->id,
+                    'amount'           => $amount,
                     'balance_after'    => $cashNewBalance,
                     'transaction_date' => $validated['transaction_date'],
                     'payment_mode'     => 1,
                     'reference_no'     => null,
-                    'notes'            => 'Cash withdrawal from ' . $account->bank_name . ' (' . $account->account_number . ') | ' . $purposeText,
+                    'notes'            => $cashDebitNotes,
                     'created_by'       => auth()->id(),
                 ]);
             }
 
             DB::commit();
 
+            $successMessage = 'Bank transaction recorded successfully.';
+            if ($transferToDefaultCash) {
+                $successMessage = 'Cash withdrawal recorded and credited to default cash account.';
+            } elseif ($deductFromDefaultCash) {
+                $successMessage = 'Cash deposit recorded and deducted from default cash account.';
+            }
+
             return response()->json([
                 'status'  => 'success',
-                'message' => $transferToDefaultCash
-                    ? 'Cash withdrawal recorded and credited to default cash account.'
-                    : 'Bank transaction recorded successfully.',
+                'message' => $successMessage,
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();
@@ -603,6 +677,13 @@ class CompanyAccountController extends Controller
     {
         $companyId = (int) auth()->user()->company_id;
         $account = BaCompanyAccount::forCompany($companyId)->findOrFail($id);
+
+        if ((bool) $account->is_system_default) {
+            return response()->json([
+                'status'  => 'error',
+                'message' => 'Payment modes cannot be changed for the default cash account.',
+            ], 422);
+        }
 
         $validated = $request->validate([
             'payment_modes'   => 'nullable|array',

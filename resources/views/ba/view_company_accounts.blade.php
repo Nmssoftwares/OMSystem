@@ -263,6 +263,7 @@
             <form id="recordAccountTxForm" novalidate>
                 @csrf
                 <input type="hidden" id="rtx_account_id" name="account_id">
+                <input type="hidden" id="rtx_is_system_default" value="0">
 
                 <div class="modal-header">
                     <div>
@@ -275,6 +276,11 @@
                 </div>
 
                 <div class="modal-body">
+                    <div class="alert alert-light border py-2 px-3 small d-none mb-3" id="rtxPersonalUseHint">
+                        <i class="bi bi-person-check text-primary me-1" aria-hidden="true"></i>
+                        Personal Use recorded as a ledger entry so cash/bank balance and audit notes stay clear.
+                    </div>
+
                     <div class="row g-3">
                         <div class="col-md-6" id="rtxTypeWrap">
                             <label class="form-label fw-semibold small" for="rtx_type">Entry Type*</label>
@@ -293,6 +299,24 @@
                             </select>
                             <small class="text-muted d-block mt-1" id="rtx_mode_hint"></small>
                             <small class="text-danger error" id="payment_mode_error"></small>
+                        </div>
+
+                        <div class="col-md-12 d-none" id="rtxDeductCashWrap">
+                            <label class="ba-default-switch-card" for="rtx_deduct_from_cash">
+                                <span class="d-flex align-items-center gap-2">
+                                    <span class="rounded bg-warning-subtle text-dark p-2 d-flex align-items-center justify-content-center">
+                                        <i class="bi bi-cash-stack" aria-hidden="true"></i>
+                                    </span>
+                                    <span>
+                                        <span class="d-block fw-semibold small text-dark">Deduct from Default Cash Account (Cash in Hand)</span>
+                                        <small class="text-muted d-block">Check if this cash is coming from company cash. Leave unchecked if deposited directly into the bank.</small>
+                                    </span>
+                                </span>
+                                <span class="form-check form-switch m-0 p-0">
+                                    <input class="form-check-input" type="checkbox" role="switch" id="rtx_deduct_from_cash" name="deduct_from_cash" value="1">
+                                </span>
+                            </label>
+                            <small class="text-danger error d-block mt-1" id="deduct_from_cash_error"></small>
                         </div>
 
                         <div class="col-md-6" id="rtxPurposeWrap">
@@ -320,7 +344,7 @@
                             <small class="text-danger error" id="reference_no_error"></small>
                         </div>
 
-                        <div class="col-md-6 rtx-extra-field d-none" id="rtxPartyWrap">
+                        <div class="col-md-6 d-none" id="rtxPartyWrap">
                             <label class="form-label fw-semibold small" for="rtx_party_name" id="rtx_party_label">Person / Lender Name</label>
                             <input type="text" class="form-control" id="rtx_party_name" name="party_name" placeholder="Optional party / lender name">
                             <small class="text-danger error" id="party_name_error"></small>
@@ -519,6 +543,7 @@
 
     function populateRtxPaymentModesByType() {
         const typeVal = String($('#rtx_type').val() || '').trim();
+        const isSystemDefault = $('#rtx_is_system_default').val() === '1';
         const $select = $('#rtx_payment_mode');
         const $hint = $('#rtx_mode_hint');
         const prevSelected = String($select.val() || '').trim();
@@ -528,6 +553,14 @@
         if (!typeVal) {
             $select.append('<option value="">Select Payment Mode...</option>');
             $hint.text('Select Entry Type first.');
+            syncRtxFieldsByPaymentMode();
+            return;
+        }
+
+        if (isSystemDefault) {
+            $select.append('<option value="1">Cash</option>');
+            $select.val('1');
+            $hint.text('Cash mode is used for default cash account entries.');
             syncRtxFieldsByPaymentMode();
             return;
         }
@@ -604,15 +637,36 @@
     }
 
     function syncRtxFieldsByPaymentMode() {
+        const typeVal = String($('#rtx_type').val() || '').trim();
         const modeVal = String($('#rtx_payment_mode').val() || '').trim();
+        const isSystemDefault = $('#rtx_is_system_default').val() === '1';
         const purposeText = String($('#rtx_purpose').val() || '').toLowerCase();
+        const isPersonalUse = purposeText.includes('personal use');
+        const isUdhaar = purposeText.includes('udhaar') || purposeText.includes('loan');
+        const canShowDeductCash = (!isSystemDefault && typeVal === String(CREDIT_TYPE_VAL) && modeVal === '1');
+
+        $('#rtxDeductCashWrap').toggleClass('d-none', !canShowDeductCash);
+        if (!canShowDeductCash) {
+            $('#rtx_deduct_from_cash').prop('checked', false);
+            $('#deduct_from_cash_error').text('');
+        }
+
+        $('#rtxPersonalUseHint').toggleClass('d-none', !isPersonalUse);
 
         if (!modeVal || modeVal === '1') {
             $('.rtx-extra-field').addClass('d-none');
             $('#rtx_transaction_date').val(TODAY_DATE_STR);
             $('#rtx_reference_no').val('');
-            $('#rtx_party_name').val('');
             $('#rtx_due_date').val('');
+
+            if (isPersonalUse || isUdhaar) {
+                $('#rtxPartyWrap').removeClass('d-none');
+                $('#rtx_party_label').text(isUdhaar ? 'Lender / Person Name' : 'Person Name (Optional)');
+                $('#rtx_party_name').attr('placeholder', isUdhaar ? 'Person / lender name' : 'e.g. Admin / Self');
+            } else {
+                $('#rtxPartyWrap').addClass('d-none');
+                $('#rtx_party_name').val('');
+            }
             return;
         }
 
@@ -635,14 +689,13 @@
             $('#rtx_reference_no').attr('placeholder', 'Enter UTR / Reference number');
         }
 
-        const isUdhaar = purposeText.includes('udhaar') || purposeText.includes('loan');
         if (isUdhaar) {
             $('#rtx_party_label').text('Lender / Person Name');
             $('#rtx_party_name').attr('placeholder', 'Person / lender name');
             $('#rtxDueDateWrap').removeClass('d-none');
         } else {
-            $('#rtx_party_label').text('Person / Party Name');
-            $('#rtx_party_name').attr('placeholder', 'Optional party / lender name');
+            $('#rtx_party_label').text(isPersonalUse ? 'Person Name (Optional)' : 'Person / Party Name');
+            $('#rtx_party_name').attr('placeholder', isPersonalUse ? 'e.g. Admin / Self' : 'Optional party / lender name');
             $('#rtxDueDateWrap').addClass('d-none');
             $('#rtx_due_date').val('');
         }
@@ -734,6 +787,7 @@
             const accountId = btn.data('id');
             const label = btn.data('label') || '';
             const balance = parseFloat(btn.data('balance') || 0).toFixed(2);
+            const isSystemDefault = Number(btn.data('is_system_default')) === 1;
             let modes = [];
 
             try {
@@ -743,12 +797,20 @@
                 modes = [];
             }
 
+            if (isSystemDefault && modes.length === 0) {
+                modes = ['cash'];
+            }
+
             currentAccountSavedModes = modes;
 
             $('#recordAccountTxForm')[0].reset();
             $('#recordAccountTxForm .error').html('');
             $('#recordAccountTxForm .form-control, #recordAccountTxForm .form-select').removeClass('is-invalid');
             $('#rtx_account_id').val(accountId);
+            $('#rtx_is_system_default').val(isSystemDefault ? '1' : '0');
+            $('#rtx_deduct_from_cash').prop('checked', false);
+            $('#rtxDeductCashWrap').addClass('d-none');
+            $('#rtxPersonalUseHint').addClass('d-none');
             $('#rtx_account_subtitle').text(`${label} — Balance: ₹ ${balance}`);
             $('#rtx_transaction_date').val(TODAY_DATE_STR);
             $('#rtx_type').val('');
@@ -769,6 +831,10 @@
             $(this).removeClass('is-invalid');
             $('#payment_mode_error').text('');
             syncRtxFieldsByPaymentMode();
+        });
+
+        $(document).on('change', '#rtx_deduct_from_cash', function() {
+            $('#deduct_from_cash_error').text('');
         });
 
         $(document).on('input change', '#rtx_purpose', function() {
@@ -825,6 +891,7 @@
                     _token: $('meta[name="csrf-token"]').attr('content'),
                     type: typeVal,
                     payment_mode: paymentModeVal,
+                    deduct_from_cash: $('#rtx_deduct_from_cash').is(':checked') ? 1 : 0,
                     purpose: purposeVal,
                     amount: $('#rtx_amount').val(),
                     transaction_date: $('#rtx_transaction_date').val() || TODAY_DATE_STR,
