@@ -346,11 +346,6 @@ class AssetController extends Controller
         }
 
         $paidAmount = round((float) ($validated['paid_amount'] ?? 0), 2);
-        if ($paidAmount > 0 && empty($validated['vendor_id'])) {
-            throw ValidationException::withMessages([
-                'paid_amount' => 'Select a source vendor to record a payment.',
-            ]);
-        }
 
         DB::beginTransaction();
         try {
@@ -408,13 +403,15 @@ class AssetController extends Controller
                 $transactionId = $purchaseTx->id;
             }
 
-            if ($paidAmount > 0 && $vendor) {
+            if ($paidAmount > 0) {
                 $paymentMode = (int) ($validated['payment_mode'] ?? AmVendorPayment::MODE_CASH);
                 $isCashMode = $paymentMode === (int) AmVendorPayment::MODE_CASH;
 
                 $paymentRef = ! empty($validated['payment_reference_no'])
                     ? trim((string) $validated['payment_reference_no'])
                     : (! empty($validated['invoice_number']) ? trim((string) $validated['invoice_number']) : null);
+
+                $partyLabel = $vendor ? $vendor->vendor_name : 'Direct / Third Party';
                 $paymentNotes = ! empty($validated['payment_notes'])
                     ? trim((string) $validated['payment_notes'])
                     : 'Payment recorded while adding asset: ' . $asset->asset_name;
@@ -462,40 +459,44 @@ class AssetController extends Controller
                     $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
 
                     $bankTxn = BaTransaction::create([
-                        'company_id' => $companyId,
-                        'bank_account_id' => $bankAccount->id,
-                        'project_id' => null,
-                        'type' => BaTransaction::TYPE_DEBIT,
-                        'source_module' => BaTransaction::SOURCE_AM_VENDOR_PAYMENT,
-                        'reference_id' => null,
-                        'amount' => $paidAmount,
-                        'balance_after' => $newBalance,
+                        'company_id'       => $companyId,
+                        'bank_account_id'  => $bankAccount->id,
+                        'project_id'       => null,
+                        'type'             => BaTransaction::TYPE_DEBIT,
+                        'source_module'    => $vendor ? BaTransaction::SOURCE_AM_VENDOR_PAYMENT : BaTransaction::SOURCE_MANUAL,
+                        'reference_id'     => null,
+                        'amount'           => $paidAmount,
+                        'balance_after'    => $newBalance,
                         'transaction_date' => today()->toDateString(),
-                        'payment_mode' => $modeCode,
-                        'reference_no' => $isCashMode ? null : $paymentRef,
-                        'notes' => $paymentNotes . ' — Vendor: ' . $vendor->vendor_name,
-                        'created_by' => auth()->id(),
+                        'payment_mode'     => $modeCode,
+                        'reference_no'     => $isCashMode ? null : $paymentRef,
+                        'notes'            => $paymentNotes . ' — ' . ($vendor ? 'Vendor: ' : 'Party: ') . $partyLabel,
+                        'created_by'       => auth()->id(),
                     ]);
 
                     $bankTransactionId = $bankTxn->id;
                 }
 
-                $payment = AmVendorPayment::create([
-                    'company_id' => $companyId,
-                    'vendor_id' => $vendor->id,
-                    'asset_transaction_id' => $transactionId,
-                    'bank_account_id' => $bankAccountId,
-                    'bank_transaction_id' => $bankTransactionId,
-                    'amount' => $paidAmount,
-                    'payment_date' => today()->toDateString(),
-                    'payment_mode' => $paymentMode,
-                    'reference_no' => $isCashMode ? null : $paymentRef,
-                    'notes' => $paymentNotes,
-                    'created_by' => auth()->id(),
-                ]);
+                if ($vendor) {
+                    $payment = AmVendorPayment::create([
+                        'company_id'           => $companyId,
+                        'vendor_id'            => $vendor->id,
+                        'asset_transaction_id' => $transactionId,
+                        'bank_account_id'      => $bankAccountId,
+                        'bank_transaction_id'  => $bankTransactionId,
+                        'amount'               => $paidAmount,
+                        'payment_date'         => today()->toDateString(),
+                        'payment_mode'         => $paymentMode,
+                        'reference_no'         => $isCashMode ? null : $paymentRef,
+                        'notes'                => $paymentNotes,
+                        'created_by'           => auth()->id(),
+                    ]);
 
-                if ($bankTransactionId !== null) {
-                    BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                    if ($bankTransactionId !== null) {
+                        BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                    }
+                } elseif ($bankTransactionId !== null) {
+                    BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $asset->id]);
                 }
             }
 

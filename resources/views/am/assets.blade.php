@@ -123,16 +123,16 @@
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <select class="form-select" name="vendor_id" id="am-add-vendor-id">
-                           <option value="" selected>None / Opening Stock</option>
+                           <option value="" selected>None / Third Party / Opening Stock</option>
                            @foreach($purchaseVendors ?? [] as $vendor)
                            <option value="{{ $vendor->id }}">
                               {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
                            </option>
                            @endforeach
                         </select>
-                        <label for="am-add-vendor-id" class="form-label-joint">Source Vendor (Required for Payment)</label>
+                        <label for="am-add-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
                      </div>
-                     <small class="text-muted d-block mt-1">Required if recording payment; extra paid amount stays as advance.</small>
+                     <small class="text-muted d-block mt-1">Leave blank for local / third-party purchase; payment can still be recorded.</small>
                   </div>
 
                   <div class="col-md-4">
@@ -177,7 +177,7 @@
                      </div>
                   </div>
 
-                  <!-- Optional Initial Vendor Payment Details -->
+                  <!-- Optional Initial Vendor / Party Payment Details -->
                   <div class="col-12">
                      <div class="p-3 rounded-3 border bg-light">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
@@ -187,11 +187,13 @@
                            <span class="small text-muted" id="am-add-payment-bank-hint"></span>
                         </div>
                         <div class="row g-3">
+                           <div class="col-md-12">
+                              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
+                                 Pay Full
+                              </button>
+                           </div>
                            <div class="col-md-4">
                               <div class="d-flex justify-content-end mb-1">
-                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
-                                    Pay Full
-                                 </button>
                               </div>
                               <div class="input-floating-wrap">
                                  <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder=" ">
@@ -200,7 +202,7 @@
                               <div class="small mt-1" id="am-add-payment-status-hint"></div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="d-flex justify-content-end mb-1"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="payment_mode" id="am-add-payment-mode">
                                     @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
@@ -211,7 +213,7 @@
                               </div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="d-flex justify-content-end mb-1"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
                                     <option value="" data-balance="">Select Account</option>
