@@ -14,9 +14,50 @@
         font-variant-numeric: tabular-nums;
     }
 
+    #payrollTable_wrapper .dt-buttons,
+    #payrollTable_wrapper .dataTables_filter {
+        display: none !important;
+    }
+
+    .card-edge-filter-btn {
+        position: relative;
+    }
+
+    .card-edge-filter-btn.has-active-filters {
+        background-color: #334e68 !important;
+        color: #ffffff !important;
+        border-color: #334e68 !important;
+    }
+
+    .card-edge-filter-btn .filter-active-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .card-edge-filter-btn.has-active-filters .filter-active-badge {
+        display: inline-block;
+    }
+
     [data-theme="dark"] .pr-summary-card {
         background: var(--bs-body-bg) !important;
         border-color: rgba(255, 255, 255, 0.14);
+    }
+
+    [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+        box-shadow: 0 0 0 2px #1e293b;
     }
 </style>
 @endsection
@@ -36,29 +77,9 @@
                         <i class="bi bi-file-earmark-pdf text-danger"></i> PDF
                     </a>
                 </div>
-                <div class="card-edge-filter-wrap">
-                    <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Payroll">
-                        <i class="bi bi-funnel-fill fs-5"></i>
-                    </button>
-                    <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 250px;">
-                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Role:</label>
-                        <select class="form-select mb-2" id="roleFilter">
-                            <option value="">All Roles</option>
-                            <option value="2">Admin</option>
-                            <option value="3">Worker / Employee</option>
-                        </select>
-
-                        <label class="form-label small fw-semibold text-muted mb-1">Filter by Status:</label>
-                        <select class="form-select" id="statusFilter">
-                            <option value="">All Statuses</option>
-                            <option value="0">Pending</option>
-                            <option value="1">Paid</option>
-                        </select>
-                    </div>
-                </div>
             </div>
             <form method="GET" action="{{ route('pr.payroll.index') }}" id="payrollMonthForm" class="d-flex align-items-center gap-2">
-                <label class="small fw-semibold text-muted mb-0">Month:</label>
+                <label class="small fw-semibold text-muted mb-0" for="filter_payroll_month">Month:</label>
                 <input
                     type="month"
                     name="month"
@@ -70,6 +91,38 @@
             <button type="button" class="btn view-page-action" id="generatePayrollBtn">
                 <i class="bi bi-calculator me-1"></i> Generate / Sync ({{ $monthLabel }})
             </button>
+            <div class="card-edge-filter-wrap">
+                <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Payroll" aria-label="Filter Payroll" aria-expanded="false" aria-controls="customFilterMenu">
+                    <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                    <span class="filter-active-badge" id="payrollFilterActiveCount">0</span>
+                </button>
+                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                        <span class="small fw-bold text-dark">Filter Payroll</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="resetPayrollFiltersBtn" style="font-size: 0.75rem;">
+                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                        </button>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Role</label>
+                        <select class="form-select form-select-sm" id="roleFilter">
+                            <option value="">All Roles</option>
+                            <option value="2">Admin</option>
+                            <option value="3">Worker / Employee</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="form-label small fw-semibold text-muted mb-1" for="statusFilter">Status</label>
+                        <select class="form-select form-select-sm" id="statusFilter">
+                            <option value="">All Statuses</option>
+                            <option value="0">Pending</option>
+                            <option value="1">Paid</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
         </div>
     </header>
 
@@ -214,10 +267,35 @@
     let currentModalGross = 0;
 
     $(document).ready(function() {
+        const filterSelectors = ['#roleFilter', '#statusFilter'];
+
         function syncFilterActiveState() {
-            const hasFilter = ($('#roleFilter').val() !== '' && $('#roleFilter').val() !== null) ||
-                ($('#statusFilter').val() !== '' && $('#statusFilter').val() !== null);
-            $('#customFilterToggleBtn').toggleClass('active', hasFilter);
+            let activeCount = 0;
+
+            filterSelectors.forEach(function(selector) {
+                const $el = $(selector);
+                const val = $el.val();
+                if (val !== null && String(val).trim() !== '') {
+                    activeCount++;
+                    $el.addClass('border-primary');
+                } else {
+                    $el.removeClass('border-primary');
+                }
+            });
+
+            const $btn = $('#customFilterToggleBtn');
+            const $badge = $('#payrollFilterActiveCount');
+            const $resetBtn = $('#resetPayrollFiltersBtn');
+
+            if (activeCount > 0) {
+                $btn.addClass('has-active-filters is-filtered').attr('title', `Filter Payroll (${activeCount} active)`);
+                $badge.text(activeCount);
+                $resetBtn.removeClass('d-none');
+            } else {
+                $btn.removeClass('has-active-filters is-filtered').attr('title', 'Filter Payroll');
+                $badge.text('0');
+                $resetBtn.addClass('d-none');
+            }
         }
 
         function syncBankAccountField() {
@@ -309,20 +387,25 @@
         // Edge Filter Toggle
         $('#customFilterToggleBtn').on('click', function(e) {
             e.stopPropagation();
-            $('#customFilterMenu').toggleClass('show');
+            const isOpen = $('#customFilterMenu').toggleClass('show').hasClass('show');
+            $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
         });
 
         $('#customFilterMenu').on('click', function(e) {
             e.stopPropagation();
         });
 
-        $(document).on('click', function() {
-            $('#customFilterMenu').removeClass('show');
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.card-edge-filter-wrap').length) {
+                $('#customFilterMenu').removeClass('show');
+                $('#customFilterToggleBtn').attr('aria-expanded', 'false');
+            }
         });
 
         $(document).on('keydown', function(e) {
             if (e.key === 'Escape') {
                 $('#customFilterMenu').removeClass('show');
+                $('#customFilterToggleBtn').attr('aria-expanded', 'false');
             }
         });
 
@@ -330,6 +413,15 @@
             syncFilterActiveState();
             payrollTable.ajax.reload();
         });
+
+        $('#resetPayrollFiltersBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#roleFilter, #statusFilter').val('');
+            syncFilterActiveState();
+            payrollTable.ajax.reload();
+        });
+
+        syncFilterActiveState();
 
         // Generate / Sync Payroll for Selected Month
         $('#generatePayrollBtn').on('click', function() {

@@ -1,6 +1,49 @@
 @extends('am.layouts.app')
 
 @section('content')
+<style>
+    #am-assignments-table_wrapper .dt-buttons,
+    #am-assignments-table_wrapper .dataTables_filter {
+        display: none !important;
+    }
+
+    .card-edge-filter-btn {
+        position: relative;
+    }
+
+    .card-edge-filter-btn.has-active-filters {
+        background-color: #334e68 !important;
+        color: #ffffff !important;
+        border-color: #334e68 !important;
+    }
+
+    .card-edge-filter-btn .filter-active-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .card-edge-filter-btn.has-active-filters .filter-active-badge {
+        display: inline-block;
+    }
+
+    [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+        box-shadow: 0 0 0 2px #1e293b;
+    }
+</style>
+
 <section class="section">
     <div class="row">
         <div class="col-lg-12">
@@ -9,8 +52,14 @@
                 <div class="d-flex flex-wrap align-items-center gap-2">
                     <div class="view-page-tools" data-am-table-toolbar>
                         <x-am.table-filter id="am-assignments-filter" label="Filter Assignments">
+                            <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                <span class="small fw-bold text-dark">Filter Assignments</span>
+                                <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="am-assignments-reset-filters" style="font-size: 0.75rem;">
+                                    <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                                </button>
+                            </div>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-worker-filter">Filter by Worker / Mason</label>
-                            <select class="form-select mb-2" id="am-assignments-worker-filter" data-am-report-filter="user_id">
+                            <select class="form-select form-select-sm mb-2" id="am-assignments-worker-filter" data-am-report-filter="user_id">
                                 <option value="">All Workers / Masons</option>
                                 @foreach($workers ?? [] as $worker)
                                 @php
@@ -21,7 +70,7 @@
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-project-filter">Filter by Project / Site</label>
-                            <select class="form-select mb-2" id="am-assignments-project-filter" data-am-report-filter="project_id">
+                            <select class="form-select form-select-sm mb-2" id="am-assignments-project-filter" data-am-report-filter="project_id">
                                 <option value="">All Sites / Projects</option>
                                 <option value="none">General (No Site)</option>
                                 @foreach($projects ?? [] as $project)
@@ -29,7 +78,7 @@
                                 @endforeach
                             </select>
                             <label class="form-label small fw-semibold text-muted mb-1" for="am-assignments-status-filter">Filter by Status</label>
-                            <select class="form-select" id="am-assignments-status-filter" data-am-report-filter="status">
+                            <select class="form-select form-select-sm" id="am-assignments-status-filter" data-am-report-filter="status">
                                 <option value="">All Statuses</option>
                                 @foreach($statusMeta ?? [] as $status => $metadata)
                                 <option value="{{ $status }}">{{ $metadata['label'] }}</option>
@@ -346,6 +395,49 @@
 @section('scripts')
 <script>
     $(document).ready(function() {
+        const filterSelectors = [
+            '#am-assignments-worker-filter',
+            '#am-assignments-project-filter',
+            '#am-assignments-status-filter'
+        ];
+
+        function syncAssignmentsFilterIndicator() {
+            let activeCount = 0;
+
+            filterSelectors.forEach(function(selector) {
+                const $el = $(selector);
+                const val = $el.val();
+                if (val !== null && String(val).trim() !== '') {
+                    activeCount++;
+                    $el.addClass('border-primary');
+                } else {
+                    $el.removeClass('border-primary');
+                }
+            });
+
+            const $wrap = $('#am-assignments-filter').closest('.card-edge-filter-wrap');
+            const $btn = $wrap.find('.card-edge-filter-btn').first();
+            if (!$btn.length) return;
+
+            let $badge = $btn.find('.filter-active-badge');
+            if (!$badge.length) {
+                $badge = $('<span class="filter-active-badge" id="assignmentsFilterActiveCount">0</span>');
+                $btn.append($badge);
+            }
+
+            const $resetBtn = $('#am-assignments-reset-filters');
+
+            if (activeCount > 0) {
+                $btn.addClass('has-active-filters').attr('title', `Filter Assignments (${activeCount} active)`);
+                $badge.text(activeCount);
+                $resetBtn.removeClass('d-none');
+            } else {
+                $btn.removeClass('has-active-filters').attr('title', 'Filter Assignments');
+                $badge.text('0');
+                $resetBtn.addClass('d-none');
+            }
+        }
+
         function getOptionAvailableQty(optionEl) {
             if (!optionEl || !optionEl.length) return 0;
             const attrVal = optionEl.attr('data-available');
@@ -510,9 +602,23 @@
             ]
         });
 
+        $('#am-assignments-filter').on('click', function(e) {
+            e.stopPropagation();
+        });
+
         $('#am-assignments-worker-filter, #am-assignments-project-filter, #am-assignments-status-filter').on('change', function() {
+            syncAssignmentsFilterIndicator();
             assignmentsTable.ajax.reload();
         });
+
+        $('#am-assignments-reset-filters').on('click', function(e) {
+            e.stopPropagation();
+            $('#am-assignments-worker-filter, #am-assignments-project-filter, #am-assignments-status-filter').val('');
+            syncAssignmentsFilterIndicator();
+            assignmentsTable.ajax.reload();
+        });
+
+        syncAssignmentsFilterIndicator();
 
         $('#am-issue-asset-form').on('submit', function(event) {
             event.preventDefault();

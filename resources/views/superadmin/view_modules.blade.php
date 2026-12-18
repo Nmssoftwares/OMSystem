@@ -2,23 +2,45 @@
 
 @section('content')
 <style>
-   /* Active Filter Button State (Matches Attendance Monthly Sheet Filter Badge) */
-   .card-edge-filter-btn.has-active-filter {
-      position: relative;
-      background-color: #1d4e89 !important;
-      border-color: #1d4e89 !important;
-      color: #ffffff !important;
+   #modulesTable_wrapper .dt-buttons,
+   #modulesTable_wrapper .dataTables_filter {
+      display: none !important;
    }
 
-   .card-edge-filter-btn.has-active-filter::after {
-      content: "";
+   .card-edge-filter-btn {
+      position: relative;
+   }
+
+   .card-edge-filter-btn.has-active-filters {
+      background-color: #334e68 !important;
+      color: #ffffff !important;
+      border-color: #334e68 !important;
+   }
+
+   .card-edge-filter-btn .filter-active-badge {
       position: absolute;
-      top: 5px;
-      right: 5px;
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background-color: #f59e0b;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 0 2px #ffffff;
+   }
+
+   .card-edge-filter-btn.has-active-filters .filter-active-badge {
+      display: inline-block;
+   }
+
+   [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+      box-shadow: 0 0 0 2px #1e293b;
    }
 </style>
 
@@ -44,13 +66,23 @@
                         <span class="d-none d-sm-inline">PDF</span>
                      </button>
                   </div>
+
                   <div class="card-edge-filter-wrap">
-                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules">
+                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Modules" aria-label="Filter Modules" aria-expanded="false" aria-controls="customFilterMenu">
                         <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                        <span class="filter-active-badge" id="modulesFilterActiveCount">0</span>
                      </button>
-                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                        <div class="input-floating-wrap mb-0">
-                           <select class="form-select" id="groupFilter" aria-label="Filter by Functional Suite">
+                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                           <span class="small fw-bold text-dark">Filter Modules</span>
+                           <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="modulesResetFiltersBtn" style="font-size: 0.75rem;">
+                              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                           </button>
+                        </div>
+
+                        <div>
+                           <label class="form-label small fw-semibold text-muted mb-1" for="groupFilter">Functional Suite</label>
+                           <select class="form-select form-select-sm" id="groupFilter" aria-label="Filter by Functional Suite">
                               <option value="">All Groups</option>
                               @if(isset($groups) && count($groups) > 0)
                               @foreach($groups as $grp)
@@ -58,7 +90,6 @@
                               @endforeach
                               @endif
                            </select>
-                           <label class="form-label-joint" for="groupFilter">Functional Suite</label>
                         </div>
                      </div>
                   </div>
@@ -90,16 +121,45 @@
 <script>
    let dataTable;
 
-   function syncFilterIndicator() {
-      const val = String($('#groupFilter').val() || '').trim();
-      const hasActiveFilter = val !== '';
-      const btn = $('#customFilterToggleBtn');
-
-      btn.toggleClass('has-active-filter is-filtered', hasActiveFilter);
-      btn.attr('title', hasActiveFilter ? 'Filter Active: ' + val : 'Filter Modules');
-   }
-
    $(document).ready(function() {
+      const pdfExportUrl = "{{ route('superadmin.modules.export.pdf') }}";
+      const filterSelectors = ['#groupFilter'];
+
+      function getModuleFilters() {
+         return {
+            group_name: $('#groupFilter').val() || ''
+         };
+      }
+
+      function syncFilterIndicator() {
+         let activeCount = 0;
+
+         filterSelectors.forEach(function(selector) {
+            const $el = $(selector);
+            const val = $el.val();
+            if (val !== null && String(val).trim() !== '') {
+               activeCount++;
+               $el.addClass('border-primary');
+            } else {
+               $el.removeClass('border-primary');
+            }
+         });
+
+         const $btn = $('#customFilterToggleBtn');
+         const $badge = $('#modulesFilterActiveCount');
+         const $resetBtn = $('#modulesResetFiltersBtn');
+
+         if (activeCount > 0) {
+            $btn.addClass('has-active-filters').attr('title', `Filter Modules (${activeCount} active)`);
+            $badge.text(activeCount);
+            $resetBtn.removeClass('d-none');
+         } else {
+            $btn.removeClass('has-active-filters').attr('title', 'Filter Modules');
+            $badge.text('0');
+            $resetBtn.addClass('d-none');
+         }
+      }
+
       dataTable = $('#modulesTable').DataTable({
          processing: true,
          serverSide: true,
@@ -107,7 +167,7 @@
          ajax: {
             url: "{{ route('superadmin.modules.datatable') }}",
             data: function(d) {
-               d.group_name = $('#groupFilter').val();
+               d.group_name = getModuleFilters().group_name;
             }
          },
          dom: 'Bfrtip',
@@ -154,7 +214,10 @@
          ]
       });
 
-      syncFilterIndicator();
+      function reloadModulesTable() {
+         syncFilterIndicator();
+         dataTable.ajax.reload(null, false);
+      }
 
       $('#customFilterMenu').on('click', function(e) {
          e.stopPropagation();
@@ -163,24 +226,50 @@
       if (window.OmsTableUI) {
          OmsTableUI.bindSearch(dataTable);
          OmsTableUI.bindExcel(dataTable);
-         OmsTableUI.bindPdf("{{ route('superadmin.modules.export.pdf') }}", {
+         OmsTableUI.bindPdf(pdfExportUrl, {
             group_name: '#groupFilter'
          });
          OmsTableUI.bindEdgeFilter({
             changeSelectors: '#groupFilter',
-            onChange: () => {
-               syncFilterIndicator();
-               dataTable.ajax.reload();
+            onChange: reloadModulesTable
+         });
+      } else {
+         let searchTimer;
+         $('#customTableSearch').on('keyup input', function() {
+            const val = $(this).val();
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(() => dataTable.search(val).draw(), 250);
+         });
+         $('#customExcelBtn').on('click', function() {
+            dataTable.button('.buttons-excel').trigger();
+         });
+         $('#customPdfBtn').on('click', function() {
+            const params = new URLSearchParams(getModuleFilters());
+            const query = params.toString();
+            window.location.href = query ? `${pdfExportUrl}?${query}` : pdfExportUrl;
+         });
+         $('#customFilterToggleBtn').on('click', function(e) {
+            e.stopPropagation();
+            const $menu = $('#customFilterMenu');
+            const isOpen = $menu.toggleClass('show').hasClass('show');
+            $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
+         });
+         $(document).on('click', function(e) {
+            if (!$(e.target).closest('.card-edge-filter-wrap').length) {
+               $('#customFilterMenu').removeClass('show');
+               $('#customFilterToggleBtn').attr('aria-expanded', 'false');
             }
          });
+         $('#groupFilter').on('change', reloadModulesTable);
       }
 
-      $('#groupFilter').on('change', function() {
-         syncFilterIndicator();
-         if (!window.OmsTableUI) {
-            dataTable.ajax.reload();
-         }
+      $('#modulesResetFiltersBtn').on('click', function(e) {
+         e.stopPropagation();
+         $('#groupFilter').val('');
+         reloadModulesTable();
       });
+
+      syncFilterIndicator();
 
       $(document).on('change', '.status-toggle', function() {
          const toggle = $(this);

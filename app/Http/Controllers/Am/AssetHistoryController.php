@@ -16,7 +16,7 @@ class AssetHistoryController extends Controller
 {
     public function index(Request $request, int $id): View
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int) $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
 
         return view('am.asset-history', [
@@ -28,7 +28,7 @@ class AssetHistoryController extends Controller
 
     public function datatable(Request $request, int $id): JsonResponse
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int) $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
         $actionFilter = $request->input('action_type');
 
@@ -36,6 +36,7 @@ class AssetHistoryController extends Controller
             'user:id,first_name,last_name,employee_code',
             'project:id,project_name',
             'performer:id,first_name,last_name',
+            'transaction:id,type,invoice_number,vendor_name,unit_cost',
         ])
             ->where('company_id', $companyId)
             ->where('asset_id', $asset->id)
@@ -73,14 +74,21 @@ class AssetHistoryController extends Controller
                     ? trim(($row->user->first_name ?? '') . ' ' . ($row->user->last_name ?? ''))
                     : '';
                 $site = $row->project ? $row->project->project_name : '';
+                $vendor = $row->transaction?->vendor_name ?? '';
 
-                if ($worker === '' && $site === '') {
+                if ($worker === '' && $site === '' && $vendor === '') {
                     return '<span class="text-muted">-</span>';
                 }
 
-                $html = $worker !== '' ? '<div class="fw-semibold text-dark">' . e($worker) . '</div>' : '';
+                $html = '';
+                if ($worker !== '') {
+                    $html .= '<div class="fw-semibold text-dark">' . e($worker) . '</div>';
+                }
                 if ($site !== '') {
                     $html .= '<small class="text-muted d-block">' . e($site) . '</small>';
+                }
+                if ($vendor !== '') {
+                    $html .= '<small class="text-info-emphasis d-block">Vendor: ' . e($vendor) . '</small>';
                 }
 
                 return $html;
@@ -93,7 +101,31 @@ class AssetHistoryController extends Controller
                 return $name !== '' ? e($name) : '<span class="text-muted">-</span>';
             })
             ->addColumn('notes_col', function ($row) {
-                return $row->condition_note ? e($row->condition_note) : '<span class="text-muted">-</span>';
+                $note = $row->condition_note ? e($row->condition_note) : '<span class="text-muted">-</span>';
+                $invoice = $row->transaction?->invoice_number ?? '';
+
+                if ($invoice !== '') {
+                    $note .= '<small class="text-muted d-block">Bill: ' . e($invoice) . '</small>';
+                }
+
+                return $note;
+            })
+            ->filterColumn('holder_site_col', function ($query, $keyword) {
+                $like = '%' . $keyword . '%';
+                $query->where(function ($q) use ($like) {
+                    $q->whereHas('user', function ($uq) use ($like) {
+                        $uq->where('first_name', 'like', $like)
+                            ->orWhere('last_name', 'like', $like)
+                            ->orWhere('employee_code', 'like', $like);
+                    })
+                        ->orWhereHas('project', function ($pq) use ($like) {
+                            $pq->where('project_name', 'like', $like);
+                        })
+                        ->orWhereHas('transaction', function ($tq) use ($like) {
+                            $tq->where('vendor_name', 'like', $like)
+                                ->orWhere('invoice_number', 'like', $like);
+                        });
+                });
             })
             ->rawColumns(['action_badge', 'qty_col', 'holder_site_col', 'performer_col', 'notes_col'])
             ->make(true);
@@ -101,7 +133,7 @@ class AssetHistoryController extends Controller
 
     public function exportPdf(Request $request, int $id)
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int) $request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
         $actionFilter = $request->input('action_type');
 
@@ -110,6 +142,7 @@ class AssetHistoryController extends Controller
             'user:id,first_name,last_name,employee_code',
             'project:id,project_name',
             'performer:id,first_name,last_name',
+            'transaction:id,type,invoice_number,vendor_name,unit_cost',
         ])
             ->where('company_id', $companyId)
             ->where('asset_id', $asset->id)

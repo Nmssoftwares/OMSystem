@@ -268,11 +268,17 @@ class AssetController extends Controller
                     return $html;
                 }
 
-                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'title="Quick Lifecycle (Purchase, Repair &amp; Scrap)" aria-label="Quick Lifecycle" '
-                    . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></button>';
+                $canOpenQuickLifecycle = (int) $row->available_qty > 0
+                    || (int) $row->needs_repair_qty > 0
+                    || (int) $row->damaged_qty > 0;
+
+                if ($canOpenQuickLifecycle) {
+                    $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
+                        . 'data-id="' . $row->id . '" '
+                        . 'title="Quick Lifecycle (Repair &amp; Scrap)" aria-label="Quick Lifecycle" '
+                        . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
+                        . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></button>';
+                }
 
                 $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
                     . 'class="btn btn-sm btn-outline-dark rounded-circle" '
