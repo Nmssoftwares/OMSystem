@@ -24,3 +24,52 @@
       </div>
    </div>
 </div>
+
+@push('scripts')
+<script>
+   jQuery(function($) {
+      const page = window.AmAssetsPage;
+      if (!page) return;
+
+      $(document).on('click', '.am-delete-asset', function() {
+         $('#am-delete-asset-id').val($(this).data('id'));
+         $('#am-delete-asset-modal').modal('show');
+      });
+
+      $('#am-confirm-delete-asset-btn').on('click', function() {
+         const modal = document.getElementById('am-delete-asset-modal');
+         if (typeof formValidation !== 'undefined') {
+            formValidation.clear(modal);
+         }
+         const assetId = $('#am-delete-asset-id').val();
+         const actionButton = $(this);
+         actionButton.prop('disabled', true).text('Archiving...');
+
+         $.ajax({
+            url: page.routes.destroy.replace('__record_id__', encodeURIComponent(assetId)),
+            type: 'POST',
+            data: {
+               _method: 'DELETE',
+               _token: page.csrfToken
+            },
+            success: function(response) {
+               actionButton.prop('disabled', false).text('Archive Asset');
+               if (response.status === 'success') {
+                  $('#am-delete-asset-modal').modal('hide');
+                  if (typeof showAlert === 'function') showAlert('success', response.message);
+                  page.reloadTable();
+               } else if (typeof formValidation !== 'undefined') {
+                  formValidation.formError(modal, response.message || 'Error archiving asset.');
+               }
+            },
+            error: function(xhr) {
+               actionButton.prop('disabled', false).text('Archive Asset');
+               if (typeof formValidation !== 'undefined') {
+                  formValidation.requestError(modal, xhr, 'Error deleting asset.');
+               }
+            }
+         });
+      });
+   });
+</script>
+@endpush

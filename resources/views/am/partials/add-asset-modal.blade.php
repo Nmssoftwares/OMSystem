@@ -172,3 +172,105 @@
       </div>
    </div>
 </div>
+
+@push('scripts')
+<script>
+   jQuery(function($) {
+      const page = window.AmAssetsPage;
+      if (!page) return;
+
+      let currentAddTotalAmount = 0;
+
+      function syncAddTotalAmount() {
+         const qty = Math.max(0, Number($('#am-add-total-qty').val() || 0));
+         const cost = Math.max(0, Number($('#am-add-purchase-cost').val() || 0));
+         currentAddTotalAmount = Math.round(qty * cost * 100) / 100;
+
+         $('#am-add-total-amount-preview').html('Total Amount: <strong>&#8377;' + page.formatInr(currentAddTotalAmount) + '</strong>');
+         $('#am-add-pay-full-btn').toggleClass('d-none', currentAddTotalAmount <= 0);
+         page.syncPaymentStatusHint($('#am-add-paid-amount'), $('#am-add-payment-status-hint'), currentAddTotalAmount);
+      }
+
+      function syncSerializedInitialQty() {
+         const hasSerial = $.trim($('#am-add-serial-number').val()) !== '';
+         const qtyInput = $('#am-add-total-qty');
+
+         if (hasSerial) {
+            qtyInput.val(1).prop('readOnly', true);
+         } else {
+            qtyInput.prop('readOnly', false);
+         }
+         syncAddTotalAmount();
+      }
+
+      $('#am-add-total-qty, #am-add-purchase-cost').on('input change', syncAddTotalAmount);
+      $('#am-add-paid-amount').on('input change', function() {
+         page.syncPaymentStatusHint($(this), $('#am-add-payment-status-hint'), currentAddTotalAmount);
+      });
+      $('#am-add-bank-account-id').on('change', function() {
+         page.syncBankHint($(this), $('#am-add-payment-bank-hint'));
+      });
+      $('#am-add-payment-mode').on('change', function() {
+         page.populateAccountDropdown($('#am-add-bank-account-id'), $(this), $('#am-add-payment-bank-hint'), null, true);
+      });
+      $('#am-add-pay-full-btn').on('click', function() {
+         if (currentAddTotalAmount > 0) {
+            $('#am-add-paid-amount').val(currentAddTotalAmount.toFixed(2)).trigger('change').focus();
+         }
+      });
+      $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
+
+      $('#am-add-asset-modal').on('shown.bs.modal', function() {
+         if (!$('#am-add-total-qty').val()) {
+            $('#am-add-total-qty').val(1);
+         }
+         syncSerializedInitialQty();
+         syncAddTotalAmount();
+         page.populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), $('#am-add-bank-account-id').val() || null, true);
+      });
+
+      $('#am-add-asset-modal').on('hidden.bs.modal', function() {
+         $('#am-add-total-qty').prop('readOnly', false);
+      });
+
+      page.populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), null, true);
+
+      $('#am-add-asset-form').on('submit', function(event) {
+         event.preventDefault();
+         if (typeof formValidation !== 'undefined' && !formValidation.validate(this)) return;
+
+         const paidAmt = Math.max(0, Number($('#am-add-paid-amount').val() || 0));
+         const usedAccId = Number($('#am-add-bank-account-id').val() || 0);
+         const actionButton = $('#am-save-asset-btn');
+         actionButton.prop('disabled', true).text('Saving...');
+
+         $.ajax({
+            url: page.routes.store,
+            type: 'POST',
+            data: $(this).serialize(),
+            success: function(response) {
+               actionButton.prop('disabled', false).text('Save Asset');
+
+               if (paidAmt > 0 && usedAccId > 0) {
+                  page.deductAccountBalance(usedAccId, paidAmt);
+               }
+
+               $('#am-add-asset-modal').modal('hide');
+               $('#am-add-asset-form')[0].reset();
+               $('#am-add-total-qty').val(1).prop('readOnly', false);
+               syncAddTotalAmount();
+               page.refreshAllAccountDropdowns();
+               if (typeof showAlert === 'function') showAlert('success', response.message);
+               page.reloadTable();
+            },
+            error: function(xhr) {
+               actionButton.prop('disabled', false).text('Save Asset');
+               if (typeof formValidation !== 'undefined') {
+                  formValidation.requestError(document.getElementById('am-add-asset-form'), xhr, 'Error saving asset.');
+               }
+            }
+         });
+      });
+   });
+</script>
+@endpush
