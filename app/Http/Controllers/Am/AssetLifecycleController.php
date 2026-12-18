@@ -8,13 +8,11 @@ use App\Models\AmAssetAssignment;
 use App\Models\AmAssetLog;
 use App\Models\AmAssetTransaction;
 use App\Models\AmVendor;
-use App\Models\AmVendorPayment;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -30,7 +28,7 @@ class AssetLifecycleController extends Controller
 
     public function show(Request $request, int $id): View
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int)$request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
 
         $vendors = AmVendor::forCompany($companyId)
@@ -38,37 +36,32 @@ class AssetLifecycleController extends Controller
             ->orderBy('vendor_name')
             ->get();
 
-        $purchaseVendors = $vendors->filter(
-            fn(AmVendor $v) => in_array($v->vendor_type, [AmVendor::TYPE_PURCHASE, AmVendor::TYPE_BOTH], true)
-        )->values();
-
         $repairVendors = $vendors->filter(
             fn(AmVendor $v) => in_array($v->vendor_type, [AmVendor::TYPE_REPAIR, AmVendor::TYPE_BOTH], true)
         )->values();
 
-        $grossPurchaseSpend = (float) $asset->transactions()
+        $grossPurchaseSpend = (float)$asset->transactions()
             ->where('type', AmAssetTransaction::TYPE_PURCHASE)
             ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_spend')
             ->value('total_spend');
 
-        $purchaseReturnSpend = (float) $asset->transactions()
+        $purchaseReturnSpend = (float)$asset->transactions()
             ->where('type', AmAssetTransaction::TYPE_PURCHASE_RETURN)
             ->selectRaw('COALESCE(SUM(quantity * COALESCE(unit_cost, 0)), 0) as total_return')
             ->value('total_return');
 
         $totalPurchaseSpend = max(0, round($grossPurchaseSpend - $purchaseReturnSpend, 2));
 
-        $totalRepairSpend = (float) $asset->transactions()
+        $totalRepairSpend = (float)$asset->transactions()
             ->where('type', AmAssetTransaction::TYPE_REPAIR)
             ->whereNotNull('closed_on')
             ->sum('repair_cost');
 
-        $totalLostQty = (int) $asset->logs()
+        $totalLostQty = (int)$asset->logs()
             ->where('action_type', AmAssetLog::ACTION_LOSS)
             ->sum('qty');
 
         $transactions = $asset->transactions()
-            ->withSum('returns as returned_qty', 'quantity')
             ->latest('opened_on')
             ->latest('id')
             ->paginate(15, ['*'], 'transactions');
@@ -76,7 +69,6 @@ class AssetLifecycleController extends Controller
         return view('am.asset-lifecycle', [
             'title' => 'AM - Asset Lifecycle',
             'asset' => $asset,
-            'purchaseVendors' => $purchaseVendors,
             'repairVendors' => $repairVendors,
             'stockSources' => self::StockSources,
             'totalPurchaseSpend' => $totalPurchaseSpend,
@@ -93,10 +85,10 @@ class AssetLifecycleController extends Controller
 
     public function data(Request $request, int $id): JsonResponse
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int)$request->user()->company_id;
         $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
 
-        $totalLostQty = (int) $asset->logs()
+        $totalLostQty = (int)$asset->logs()
             ->where('action_type', AmAssetLog::ACTION_LOSS)
             ->sum('qty');
 
@@ -140,310 +132,9 @@ class AssetLifecycleController extends Controller
         ]);
     }
 
-    public function purchase(Request $request, int $id): RedirectResponse|JsonResponse
-    {
-        $companyId = $request->user()->company_id;
-
-        $receipt = $request->validate([
-            'vendor_id' => [
-                'required',
-                'integer',
-                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
-            ],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'vendor_name' => ['nullable', 'string', 'max:150'],
-            'vendor_contact' => ['nullable', 'string', 'max:150'],
-            'invoice_number' => ['required', 'string', 'max:100'],
-            'unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
-            'opened_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'warranty_until' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:opened_on'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $receipt['vendor_id']);
-        $vendorName = $vendor->vendor_name;
-        $vendorContact = ! empty($receipt['vendor_contact'])
-            ? $receipt['vendor_contact']
-            : ($vendor->phone ?: ($vendor->email ?? null));
-        $unitCost = round((float) $receipt['unit_cost'], 2);
-
-        DB::transaction(function () use ($request, $id, $receipt, $vendor, $vendorName, $vendorContact, $unitCost): void {
-            $asset = $this->lockAsset($request->user(), $id);
-            $quantity = (int) $receipt['quantity'];
-
-            if ($asset->serial_number !== null && ($quantity !== 1 || (int) $asset->total_qty !== 0 || (int) $asset->scrapped_qty > 0 || $asset->logs()->whereIn('action_type', [AmAssetLog::ACTION_STOCK_IN, AmAssetLog::ACTION_LOSS])->exists())) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'A serialized asset can be received once. Create a new asset for a different serial number.',
-                ]);
-            }
-
-            if ($asset->transactions()
-                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
-                ->whereRaw('LOWER(vendor_name) = ?', [Str::lower($vendorName)])
-                ->whereRaw('LOWER(invoice_number) = ?', [Str::lower($receipt['invoice_number'])])
-                ->exists()
-            ) {
-                throw ValidationException::withMessages([
-                    'invoice_number' => 'This vendor invoice has already been recorded for this asset.',
-                ]);
-            }
-
-            $purchase = $asset->transactions()->create([
-                ...$receipt,
-                'vendor_id' => $vendor->id,
-                'parent_transaction_id' => null,
-                'vendor_name' => $vendorName,
-                'vendor_contact' => $vendorContact,
-                'unit_cost' => $unitCost,
-                'type' => AmAssetTransaction::TYPE_PURCHASE,
-                'company_id' => $asset->company_id,
-                'created_by' => $request->user()->id,
-            ]);
-
-            $asset->total_qty = (int) $asset->total_qty + $quantity;
-            $asset->available_qty = (int) $asset->available_qty + $quantity;
-            $asset->purchase_cost = $purchase->unit_cost;
-            $asset->updateConditionFromStock();
-            $asset->save();
-
-            $this->record(
-                $asset,
-                $request->user(),
-                AmAssetLog::ACTION_STOCK_IN,
-                $quantity,
-                $receipt['opened_on'],
-                'Purchase received from ' . $vendorName . ' (invoice ' . $receipt['invoice_number'] . ')',
-                $purchase->id
-            );
-        }, 3);
-
-        return $this->respondAfterAction($request, $id, 'Purchase received and stock updated.');
-    }
-
-    public function updatePurchase(Request $request, int $id, int $transaction): RedirectResponse|JsonResponse
-    {
-        $companyId = $request->user()->company_id;
-
-        $validated = $request->validate([
-            'vendor_id' => [
-                'required',
-                'integer',
-                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
-            ],
-            'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
-            'unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
-            'invoice_number' => ['nullable', 'string', 'max:100'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        DB::transaction(function () use ($request, $id, $transaction, $validated, $companyId): void {
-            $asset = $this->lockAsset($request->user(), $id);
-
-            /** @var AmAssetTransaction $purchase */
-            $purchase = $asset->transactions()
-                ->where('company_id', $companyId)
-                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
-                ->lockForUpdate()
-                ->findOrFail($transaction);
-
-            $returnedQty = (int) $purchase->returns()->sum('quantity');
-            $within7Days = $purchase->created_at && $purchase->created_at->gt(now()->subDays(7));
-            $hasIssuedStock = (int) $asset->issued_qty > 0;
-
-            if (! $within7Days || $hasIssuedStock || $returnedQty > 0) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Purchase quantity, cost, and vendor can only be edited within 7 days when no stock is issued or returned.',
-                ]);
-            }
-
-            if ($asset->serial_number !== null && (int) $validated['quantity'] !== 1) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'A serialized asset can have at most 1 unit.',
-                ]);
-            }
-
-            $newQty = (int) $validated['quantity'];
-            $qtyDiff = $newQty - (int) $purchase->quantity;
-            $newAvailable = (int) $asset->available_qty + $qtyDiff;
-            $newTotal = (int) $asset->total_qty + $qtyDiff;
-
-            if ($newAvailable < 0 || $newTotal < 0) {
-                throw ValidationException::withMessages([
-                    'quantity' => 'Cannot reduce purchase quantity below currently available stock.',
-                ]);
-            }
-
-            $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $validated['vendor_id']);
-            $newUnitCost = round((float) $validated['unit_cost'], 2);
-
-            $purchase->update([
-                'vendor_id' => $vendor->id,
-                'vendor_name' => $vendor->vendor_name,
-                'vendor_contact' => $vendor->phone ?: ($vendor->email ?? null),
-                'quantity' => $newQty,
-                'unit_cost' => $newUnitCost,
-                'invoice_number' => $validated['invoice_number'] ?? $purchase->invoice_number,
-                'notes' => $validated['notes'] ?? $purchase->notes,
-            ]);
-
-            if ($qtyDiff !== 0) {
-                $asset->total_qty = $newTotal;
-                $asset->available_qty = $newAvailable;
-                $this->record(
-                    $asset,
-                    $request->user(),
-                    AmAssetLog::ACTION_STOCK_ADJUSTMENT,
-                    abs($qtyDiff),
-                    today()->toDateString(),
-                    'Purchase bill #' . $purchase->id . ' quantity adjusted by ' . ($qtyDiff > 0 ? '+' : '') . $qtyDiff . '.',
-                    $purchase->id
-                );
-            }
-
-            $asset->purchase_cost = $newUnitCost;
-            $asset->updateConditionFromStock();
-            $asset->save();
-        }, 3);
-
-        return $this->respondAfterAction($request, $id, 'Purchase bill updated.');
-    }
-
-    public function destroyPurchase(Request $request, int $id, int $transaction): RedirectResponse|JsonResponse
-    {
-        $companyId = $request->user()->company_id;
-
-        DB::transaction(function () use ($request, $id, $transaction, $companyId): void {
-            $asset = $this->lockAsset($request->user(), $id);
-
-            /** @var AmAssetTransaction $purchase */
-            $purchase = $asset->transactions()
-                ->where('company_id', $companyId)
-                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
-                ->lockForUpdate()
-                ->findOrFail($transaction);
-
-            $within48Hours = $purchase->created_at && $purchase->created_at->gt(now()->subHours(48));
-            $returnedQty = (int) $purchase->returns()->sum('quantity');
-            $hasIssuedStock = (int) $asset->issued_qty > 0;
-            $hasEnoughAvailable = (int) $asset->available_qty >= (int) $purchase->quantity;
-
-            $hasLinkedPayment = false;
-            if (class_exists(AmVendorPayment::class) && Schema::hasColumn('am_vendor_payments', 'asset_transaction_id')) {
-                $hasLinkedPayment = AmVendorPayment::where('company_id', $companyId)
-                    ->where('asset_transaction_id', $purchase->id)
-                    ->exists();
-            }
-
-            if (! $within48Hours || $hasIssuedStock || $returnedQty > 0 || ! $hasEnoughAvailable || $hasLinkedPayment) {
-                throw ValidationException::withMessages([
-                    'transaction' => 'Purchase can only be reverted within 48 hours if no stock is issued, no returns/payments exist, and full quantity is available.',
-                ]);
-            }
-
-            $qty = (int) $purchase->quantity;
-            $asset->total_qty = max(0, (int) $asset->total_qty - $qty);
-            $asset->available_qty = max(0, (int) $asset->available_qty - $qty);
-            $asset->updateConditionFromStock();
-            $asset->save();
-
-            $this->record(
-                $asset,
-                $request->user(),
-                AmAssetLog::ACTION_STOCK_ADJUSTMENT,
-                $qty,
-                today()->toDateString(),
-                'Reverted purchase bill #' . $purchase->id . ' (' . $qty . ' unit(s) from ' . $purchase->vendor_name . ').',
-                null
-            );
-
-            $purchase->logs()->delete();
-            $purchase->delete();
-        }, 3);
-
-        return $this->respondAfterAction($request, $id, 'Purchase reverted and stock/ledger restored.');
-    }
-
-    public function returnPurchase(Request $request, int $id, int $transaction): RedirectResponse|JsonResponse
-    {
-        $companyId = $request->user()->company_id;
-
-        $validated = $request->validate([
-            'return_qty' => ['required', 'integer', 'min:1', 'max:100000'],
-            'return_unit_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
-            'returned_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
-            'invoice_number' => ['nullable', 'string', 'max:100'],
-            'notes' => ['nullable', 'string', 'max:1000'],
-        ]);
-
-        DB::transaction(function () use ($request, $id, $transaction, $validated, $companyId): void {
-            $asset = $this->lockAsset($request->user(), $id);
-
-            /** @var AmAssetTransaction $purchase */
-            $purchase = $asset->transactions()
-                ->where('company_id', $companyId)
-                ->where('type', AmAssetTransaction::TYPE_PURCHASE)
-                ->lockForUpdate()
-                ->findOrFail($transaction);
-
-            $alreadyReturned = (int) $purchase->returns()->sum('quantity');
-            $maxBillReturnable = max(0, (int) $purchase->quantity - $alreadyReturned);
-            $returnQty = (int) $validated['return_qty'];
-
-            if ($returnQty > $maxBillReturnable) {
-                throw ValidationException::withMessages([
-                    'return_qty' => "Only {$maxBillReturnable} unit(s) remain returnable on this purchase bill.",
-                ]);
-            }
-
-            if ($returnQty > (int) $asset->available_qty) {
-                throw ValidationException::withMessages([
-                    'return_qty' => 'Insufficient available stock to return these units to vendor.',
-                ]);
-            }
-
-            $returnUnitCost = round((float) $validated['return_unit_cost'], 2);
-
-            $returnTx = $asset->transactions()->create([
-                'company_id' => $companyId,
-                'asset_id' => $asset->id,
-                'vendor_id' => $purchase->vendor_id,
-                'parent_transaction_id' => $purchase->id,
-                'type' => AmAssetTransaction::TYPE_PURCHASE_RETURN,
-                'quantity' => $returnQty,
-                'vendor_name' => $purchase->vendor_name,
-                'vendor_contact' => $purchase->vendor_contact,
-                'invoice_number' => ! empty($validated['invoice_number'])
-                    ? trim((string) $validated['invoice_number'])
-                    : $purchase->invoice_number,
-                'unit_cost' => $returnUnitCost,
-                'opened_on' => $validated['returned_on'],
-                'closed_on' => $validated['returned_on'],
-                'notes' => $validated['notes'] ?? ('Return against purchase #' . $purchase->id . ' @ ₹' . number_format($returnUnitCost, 2)),
-                'created_by' => $request->user()->id,
-            ]);
-
-            $asset->total_qty = max(0, (int) $asset->total_qty - $returnQty);
-            $asset->available_qty = max(0, (int) $asset->available_qty - $returnQty);
-            $asset->updateConditionFromStock();
-            $asset->save();
-
-            $this->record(
-                $asset,
-                $request->user(),
-                AmAssetLog::ACTION_STOCK_ADJUSTMENT,
-                $returnQty,
-                $validated['returned_on'],
-                'Returned ' . $returnQty . ' unit(s) to ' . $purchase->vendor_name . ' @ ₹' . number_format($returnUnitCost, 2) . '.',
-                $returnTx->id
-            );
-        }, 3);
-
-        return $this->respondAfterAction($request, $id, 'Purchase return recorded; stock and vendor ledger updated.');
-    }
-
     public function sendForRepair(Request $request, int $id): RedirectResponse|JsonResponse
     {
-        $companyId = $request->user()->company_id;
+        $companyId = (int)$request->user()->company_id;
 
         $repair = $request->validate([
             'vendor_id' => [
@@ -453,14 +144,13 @@ class AssetLifecycleController extends Controller
             ],
             'quantity' => ['required', 'integer', 'min:1', 'max:100000'],
             'source' => ['required', Rule::in(array_keys(self::StockSources))],
-            'vendor_name' => ['nullable', 'string', 'max:150'],
             'vendor_contact' => ['nullable', 'string', 'max:150'],
             'opened_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'expected_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:opened_on'],
             'notes' => ['required', 'string', 'max:1000'],
         ]);
 
-        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $repair['vendor_id']);
+        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int)$repair['vendor_id']);
         $vendorName = $vendor->vendor_name;
         $vendorContact = ! empty($repair['vendor_contact'])
             ? $repair['vendor_contact']
@@ -501,6 +191,8 @@ class AssetLifecycleController extends Controller
 
     public function receiveFromRepair(Request $request, int $id, int $repair): RedirectResponse|JsonResponse
     {
+        $companyId = (int)$request->user()->company_id;
+
         $completion = $request->validate([
             'closed_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
             'repair_cost' => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
@@ -509,15 +201,15 @@ class AssetLifecycleController extends Controller
             'result' => ['required', Rule::in(['available_qty', 'damaged_qty'])],
         ]);
 
-        DB::transaction(function () use ($request, $id, $repair, $completion): void {
+        DB::transaction(function () use ($request, $id, $repair, $completion, $companyId): void {
             $asset = $this->lockAsset($request->user(), $id);
             $service = $asset->transactions()
-                ->where('company_id', $asset->company_id)
+                ->where('company_id', $companyId)
                 ->where('type', AmAssetTransaction::TYPE_REPAIR)
                 ->lockForUpdate()
                 ->findOrFail($repair);
 
-            if ($service->closed_on || (int) $asset->in_repair_qty < (int) $service->quantity) {
+            if ($service->closed_on || (int) $asset->in_repair_qty < (int)$service->quantity) {
                 throw ValidationException::withMessages([
                     'closed_on' => 'This repair cannot be received again.',
                 ]);
@@ -528,9 +220,15 @@ class AssetLifecycleController extends Controller
                 ]);
             }
 
-            $service->update(collect($completion)->except('result')->all());
-            $asset->in_repair_qty = (int) $asset->in_repair_qty - (int) $service->quantity;
-            $asset->{$completion['result']} = (int) $asset->{$completion['result']} + (int) $service->quantity;
+            $service->update([
+                'closed_on' => $completion['closed_on'],
+                'repair_cost' => round((float) $completion['repair_cost'], 2),
+                'invoice_number' => $completion['invoice_number'] ?? null,
+                'completion_notes' => $completion['completion_notes'] ?? null,
+            ]);
+
+            $asset->in_repair_qty = (int) $asset->in_repair_qty - (int)$service->quantity;
+            $asset->{$completion['result']} = (int)$asset->{$completion['result']} + (int)$service->quantity;
             $asset->updateConditionFromStock();
             $asset->save();
 
@@ -559,9 +257,9 @@ class AssetLifecycleController extends Controller
 
         DB::transaction(function () use ($request, $id, $scrap): void {
             $asset = $this->lockAsset($request->user(), $id);
-            $quantity = (int) $scrap['quantity'];
+            $quantity = (int)$scrap['quantity'];
             $this->removeFromStockBucket($asset, $scrap['source'], $quantity);
-            $asset->total_qty = max(0, (int) $asset->total_qty - $quantity);
+            $asset->total_qty = max(0, (int)$asset->total_qty - $quantity);
             $asset->scrapped_qty = (int) $asset->scrapped_qty + $quantity;
             $asset->updateConditionFromStock();
             $asset->save();
@@ -581,7 +279,10 @@ class AssetLifecycleController extends Controller
 
     private function lockAsset(User $user, int $id): AmAsset
     {
-        return AmAsset::where('company_id', $user->company_id)->lockForUpdate()->findOrFail($id);
+        return AmAsset::withTrashed()
+            ->where('company_id', (int) $user->company_id)
+            ->lockForUpdate()
+            ->findOrFail($id);
     }
 
     private function removeFromStockBucket(AmAsset $asset, string $source, int $quantity): void
@@ -592,7 +293,7 @@ class AssetLifecycleController extends Controller
             ]);
         }
 
-        $asset->{$source} = (int) $asset->{$source} - $quantity;
+        $asset->{$source} = (int)$asset->{$source} - $quantity;
     }
 
     private function record(AmAsset $asset, User $user, string $action, int $quantity, string $date, string $notes, ?int $transactionId = null): void
@@ -617,11 +318,6 @@ class AssetLifecycleController extends Controller
             ]);
         }
 
-        return $this->redirectToAsset($id, $message);
-    }
-
-    private function redirectToAsset(int $id, string $message): RedirectResponse
-    {
         return redirect()->route('am.assets.lifecycle.show', $id)->with('success', $message);
     }
 }
