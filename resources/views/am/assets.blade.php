@@ -354,7 +354,7 @@
 
 <!-- 3. Add Stock Modal -->
 <div class="modal fade" id="am-add-stock-modal" tabindex="-1" aria-labelledby="am-add-stock-modal-title" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered">
+   <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content border-0 shadow">
          <form id="am-add-stock-form" novalidate>
             @csrf
@@ -373,13 +373,13 @@
             </div>
             <div class="modal-body p-3 p-md-4">
                <div class="row g-3">
-                  <div class="col-md-6">
+                  <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="1" max="100000" step="1" class="form-control" name="add_qty" id="am-add-stock-qty" value="1" placeholder=" " required>
                         <label class="form-label-joint" for="am-add-stock-qty">Quantity to Add*</label>
                      </div>
                   </div>
-                  <div class="col-md-6">
+                  <div class="col-md-4">
                      <div class="input-floating-wrap">
                         <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="unit_cost" id="am-add-stock-cost" placeholder=" ">
                         <label class="form-label-joint" for="am-add-stock-cost">Unit Cost (&#8377;)</label>
@@ -388,10 +388,16 @@
                         Total Amount: &#8377;0.00
                      </div>
                   </div>
+                  <div class="col-md-4">
+                     <div class="input-floating-wrap">
+                        <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder=" ">
+                        <label for="am-add-stock-invoice" class="form-label-joint">Invoice / Bill No.</label>
+                     </div>
+                  </div>
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
                         <select class="form-select" name="vendor_id" id="am-add-stock-vendor-id">
-                           <option value="" selected>None (Manual Stock In)</option>
+                           <option value="" selected>None / Third Party / Manual Stock In</option>
                            @foreach($purchaseVendors ?? [] as $vendor)
                            <option value="{{ $vendor->id }}">
                               {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
@@ -403,14 +409,66 @@
                   </div>
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
-                        <input type="text" class="form-control" name="invoice_number" id="am-add-stock-invoice" maxlength="100" placeholder=" ">
-                        <label for="am-add-stock-invoice" class="form-label-joint">Invoice / Bill No.</label>
-                     </div>
-                  </div>
-                  <div class="col-12">
-                     <div class="input-floating-wrap">
                         <input type="text" class="form-control" name="notes" id="am-add-stock-notes" maxlength="255" placeholder=" ">
                         <label class="form-label-joint" for="am-add-stock-notes">Notes</label>
+                     </div>
+                  </div>
+
+                  <!-- Optional Stock Payment Details -->
+                  <div class="col-12">
+                     <div class="p-3 rounded-3 border bg-light">
+                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                           <span class="small fw-bold text-uppercase text-muted">
+                              <i class="bi bi-cash-coin me-1 text-success" aria-hidden="true"></i>Payment Details (Optional)
+                           </span>
+                           <span class="small text-muted" id="am-stock-payment-bank-hint"></span>
+                        </div>
+                        <div class="row g-3">
+                           <div class="col-md-4">
+                              <div class="d-flex justify-content-end mb-1">
+                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-stock-pay-full-btn">
+                                    Pay Full
+                                 </button>
+                              </div>
+                              <div class="input-floating-wrap">
+                                 <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-stock-paid-amount" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-stock-paid-amount">Paid Amount (&#8377;)</label>
+                              </div>
+                              <div class="small mt-1" id="am-stock-payment-status-hint"></div>
+                           </div>
+                           <div class="col-md-4">
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="input-floating-wrap">
+                                 <select class="form-select" name="payment_mode" id="am-add-stock-payment-mode">
+                                    @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
+                                    <option value="{{ $modeKey }}">{{ $modeLabel }}</option>
+                                    @endforeach
+                                 </select>
+                                 <label class="form-label-joint" for="am-add-stock-payment-mode">Payment Mode</label>
+                              </div>
+                           </div>
+                           <div class="col-md-4">
+                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="input-floating-wrap">
+                                 <select class="form-select" name="bank_account_id" id="am-add-stock-bank-account-id">
+                                    <option value="" data-balance="">Select Account</option>
+                                 </select>
+                                 <label class="form-label-joint" for="am-add-stock-bank-account-id">Company / Cash Account</label>
+                              </div>
+                           </div>
+                           <div class="col-md-6">
+                              <div class="input-floating-wrap">
+                                 <input type="text" class="form-control" name="payment_reference_no" id="am-add-stock-payment-ref" maxlength="120" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-stock-payment-ref">Transaction / Reference No.</label>
+                              </div>
+                           </div>
+                           <div class="col-md-6">
+                              <div class="input-floating-wrap">
+                                 <input type="text" class="form-control" name="payment_notes" id="am-add-stock-payment-notes" maxlength="500" placeholder=" ">
+                                 <label class="form-label-joint" for="am-add-stock-payment-notes">Payment Remarks</label>
+                              </div>
+                           </div>
+                        </div>
                      </div>
                   </div>
                </div>
@@ -490,6 +548,7 @@ return [
 
    jQuery(function($) {
       let currentAddTotalAmount = 0;
+      let currentStockTotalAmount = 0;
 
       function formatInr(amount) {
          return Number(amount || 0).toLocaleString('en-IN', {
@@ -498,9 +557,8 @@ return [
          });
       }
 
-      function populateAmAccountDropdown(preferredAccountId = null, autoSelectDefault = true) {
-         const $select = $('#am-add-bank-account-id');
-         const isCashMode = String($('#am-add-payment-mode').val() || '') === amCashModeVal;
+      function populateAccountDropdown($select, $modeSelect, $hintEl, preferredAccountId = null, autoSelectDefault = true) {
+         const isCashMode = String($modeSelect.val() || '') === amCashModeVal;
 
          const filtered = amCompanyAccounts.filter(function(acc) {
             return isCashMode ? true : !acc.is_cash_account;
@@ -533,30 +591,39 @@ return [
          }
 
          $select.val(chosenId);
-         syncAddBankHint();
+         syncBankHint($select, $hintEl);
       }
 
-      function syncAddPaymentStatusHint() {
-         const paidRaw = $('#am-add-paid-amount').val();
+      function syncBankHint($select, $hintEl) {
+         const selected = $select.find('option:selected');
+         const bal = selected.attr('data-balance');
+         if (bal === undefined || bal === '') {
+            $hintEl.text('');
+            return;
+         }
+         $hintEl.html('Available: <strong>&#8377;' + formatInr(bal) + '</strong>');
+      }
+
+      function syncPaymentStatusHint($paidInput, $hintEl, totalAmount) {
+         const paidRaw = $paidInput.val();
          const paid = Math.max(0, Number(paidRaw || 0));
-         const hintEl = $('#am-add-payment-status-hint');
 
          if (paidRaw === '' || paid <= 0) {
-            hintEl.removeClass('text-danger text-info text-success').addClass('text-muted').text('');
+            $hintEl.removeClass('text-danger text-info text-success').addClass('text-muted').text('');
             return;
          }
 
-         const diff = Math.round((currentAddTotalAmount - paid) * 100) / 100;
+         const diff = Math.round((totalAmount - paid) * 100) / 100;
          if (diff > 0) {
-            hintEl.removeClass('text-muted text-info text-success')
+            $hintEl.removeClass('text-muted text-info text-success')
                .addClass('text-danger fw-semibold')
                .html('Remaining Due: &#8377;' + formatInr(diff));
          } else if (diff < 0) {
-            hintEl.removeClass('text-muted text-danger text-success')
+            $hintEl.removeClass('text-muted text-danger text-success')
                .addClass('text-info fw-semibold')
                .html('Advance Credit: &#8377;' + formatInr(Math.abs(diff)));
          } else {
-            hintEl.removeClass('text-muted text-danger text-info')
+            $hintEl.removeClass('text-muted text-danger text-info')
                .addClass('text-success fw-semibold')
                .html('Full Bill Settled');
          }
@@ -569,38 +636,50 @@ return [
 
          $('#am-add-total-amount-preview').html('Total Amount: <strong>&#8377;' + formatInr(currentAddTotalAmount) + '</strong>');
          $('#am-add-pay-full-btn').toggleClass('d-none', currentAddTotalAmount <= 0);
-         syncAddPaymentStatusHint();
+         syncPaymentStatusHint($('#am-add-paid-amount'), $('#am-add-payment-status-hint'), currentAddTotalAmount);
       }
 
       function syncAddStockTotalAmount() {
          const qty = Math.max(0, Number($('#am-add-stock-qty').val() || 0));
          const cost = Math.max(0, Number($('#am-add-stock-cost').val() || 0));
-         const total = Math.round(qty * cost * 100) / 100;
+         currentStockTotalAmount = Math.round(qty * cost * 100) / 100;
 
-         $('#am-add-stock-total-preview').html('Total Amount: <strong>&#8377;' + formatInr(total) + '</strong>');
-      }
-
-      function syncAddBankHint() {
-         const selected = $('#am-add-bank-account-id').find('option:selected');
-         const bal = selected.attr('data-balance');
-         if (bal === undefined || bal === '') {
-            $('#am-add-payment-bank-hint').text('');
-            return;
-         }
-         $('#am-add-payment-bank-hint').html('Available: <strong>&#8377;' + formatInr(bal) + '</strong>');
+         $('#am-add-stock-total-preview').html('Total Amount: <strong>&#8377;' + formatInr(currentStockTotalAmount) + '</strong>');
+         $('#am-stock-pay-full-btn').toggleClass('d-none', currentStockTotalAmount <= 0);
+         syncPaymentStatusHint($('#am-add-stock-paid-amount'), $('#am-stock-payment-status-hint'), currentStockTotalAmount);
       }
 
       $('#am-add-total-qty, #am-add-purchase-cost').on('input change', syncAddTotalAmount);
-      $('#am-add-paid-amount').on('input change', syncAddPaymentStatusHint);
-      $('#am-add-stock-qty, #am-add-stock-cost').on('input change', syncAddStockTotalAmount);
-      $('#am-add-bank-account-id').on('change', syncAddBankHint);
+      $('#am-add-paid-amount').on('input change', function() {
+         syncPaymentStatusHint($(this), $('#am-add-payment-status-hint'), currentAddTotalAmount);
+      });
+      $('#am-add-bank-account-id').on('change', function() {
+         syncBankHint($(this), $('#am-add-payment-bank-hint'));
+      });
       $('#am-add-payment-mode').on('change', function() {
-         populateAmAccountDropdown(null, true);
+         populateAccountDropdown($('#am-add-bank-account-id'), $(this), $('#am-add-payment-bank-hint'), null, true);
       });
 
       $('#am-add-pay-full-btn').on('click', function() {
          if (currentAddTotalAmount > 0) {
             $('#am-add-paid-amount').val(currentAddTotalAmount.toFixed(2)).trigger('change').focus();
+         }
+      });
+
+      $('#am-add-stock-qty, #am-add-stock-cost').on('input change', syncAddStockTotalAmount);
+      $('#am-add-stock-paid-amount').on('input change', function() {
+         syncPaymentStatusHint($(this), $('#am-stock-payment-status-hint'), currentStockTotalAmount);
+      });
+      $('#am-add-stock-bank-account-id').on('change', function() {
+         syncBankHint($(this), $('#am-stock-payment-bank-hint'));
+      });
+      $('#am-add-stock-payment-mode').on('change', function() {
+         populateAccountDropdown($('#am-add-stock-bank-account-id'), $(this), $('#am-stock-payment-bank-hint'), null, true);
+      });
+
+      $('#am-stock-pay-full-btn').on('click', function() {
+         if (currentStockTotalAmount > 0) {
+            $('#am-add-stock-paid-amount').val(currentStockTotalAmount.toFixed(2)).trigger('change').focus();
          }
       });
 
@@ -623,13 +702,14 @@ return [
          }
          syncSerializedInitialQty();
          syncAddTotalAmount();
-         populateAmAccountDropdown($('#am-add-bank-account-id').val() || null, true);
+         populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), $('#am-add-bank-account-id').val() || null, true);
       });
       $('#am-add-asset-modal').on('hidden.bs.modal', function() {
          $('#am-add-total-qty').prop('readOnly', false);
       });
 
-      populateAmAccountDropdown(null, true);
+      populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), null, true);
+      populateAccountDropdown($('#am-add-stock-bank-account-id'), $('#am-add-stock-payment-mode'), $('#am-stock-payment-bank-hint'), null, true);
 
       assetsTable = $('#am-assets-table').DataTable({
          processing: true,
@@ -746,7 +826,8 @@ return [
                $('#am-add-asset-form')[0].reset();
                $('#am-add-total-qty').val(1).prop('readOnly', false);
                syncAddTotalAmount();
-               populateAmAccountDropdown(null, true);
+               populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), null, true);
+               populateAccountDropdown($('#am-add-stock-bank-account-id'), $('#am-add-stock-payment-mode'), $('#am-stock-payment-bank-hint'), null, true);
                if (typeof showAlert === 'function') showAlert('success', response.message);
                assetsTable.ajax.reload(null, false);
             },
@@ -806,6 +887,11 @@ return [
          $('#am-add-stock-vendor-id').val('');
          $('#am-add-stock-invoice').val('');
          $('#am-add-stock-notes').val('');
+         $('#am-add-stock-paid-amount').val('');
+         $('#am-add-stock-payment-mode').val(amCashModeVal);
+         $('#am-add-stock-payment-ref').val('');
+         $('#am-add-stock-payment-notes').val('');
+         populateAccountDropdown($('#am-add-stock-bank-account-id'), $('#am-add-stock-payment-mode'), $('#am-stock-payment-bank-hint'), null, true);
          syncAddStockTotalAmount();
          $('#am-add-stock-modal').modal('show');
       });
@@ -814,6 +900,8 @@ return [
          event.preventDefault();
          if (!formValidation.validate(this)) return;
          const assetId = $('#am-stock-asset-id').val();
+         const paidAmt = Math.max(0, Number($('#am-add-stock-paid-amount').val() || 0));
+         const usedAccId = Number($('#am-add-stock-bank-account-id').val() || 0);
          const actionButton = $('#am-confirm-add-stock-btn');
          actionButton.prop('disabled', true).text('Adding...');
 
@@ -823,7 +911,17 @@ return [
             data: $(this).serialize(),
             success: function(response) {
                actionButton.prop('disabled', false).text('Add Stock');
+
+               if (paidAmt > 0 && usedAccId > 0) {
+                  const targetAcc = amCompanyAccounts.find(acc => Number(acc.id) === usedAccId);
+                  if (targetAcc) {
+                     targetAcc.current_balance = Math.round((Number(targetAcc.current_balance || 0) - paidAmt) * 100) / 100;
+                  }
+               }
+
                $('#am-add-stock-modal').modal('hide');
+               populateAccountDropdown($('#am-add-bank-account-id'), $('#am-add-payment-mode'), $('#am-add-payment-bank-hint'), $('#am-add-bank-account-id').val() || null, false);
+               populateAccountDropdown($('#am-add-stock-bank-account-id'), $('#am-add-stock-payment-mode'), $('#am-stock-payment-bank-hint'), null, true);
                if (typeof showAlert === 'function') showAlert('success', response.message);
                assetsTable.ajax.reload(null, false);
             },

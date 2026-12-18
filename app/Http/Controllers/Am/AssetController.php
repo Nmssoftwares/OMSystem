@@ -631,7 +631,7 @@ class AssetController extends Controller
 
     public function addStock(Request $request, int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         $validated = $request->validate([
             'add_qty' => 'required|integer|min:1|max:100000',
@@ -643,7 +643,18 @@ class AssetController extends Controller
             'unit_cost' => 'nullable|numeric|min:0|max:999999999.99',
             'invoice_number' => 'nullable|string|max:100',
             'notes' => 'nullable|string|max:255',
+            'paid_amount' => 'nullable|numeric|min:0|max:999999999.99|decimal:0,2',
+            'bank_account_id' => [
+                'nullable',
+                'integer',
+                Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)),
+            ],
+            'payment_mode' => ['nullable', Rule::in(array_keys(AmVendorPayment::MODES))],
+            'payment_reference_no' => 'nullable|string|max:120',
+            'payment_notes' => 'nullable|string|max:500',
         ]);
+
+        $paidAmount = round((float) ($validated['paid_amount'] ?? 0), 2);
 
         DB::beginTransaction();
         try {
@@ -667,6 +678,8 @@ class AssetController extends Controller
             $asset->save();
 
             $transactionId = null;
+            $vendor = null;
+
             if (! empty($validated['vendor_id'])) {
                 $vendor = AmVendor::forCompany($companyId)->active()->find((int) $validated['vendor_id']);
                 if ($vendor) {
@@ -693,6 +706,103 @@ class AssetController extends Controller
                         'created_by' => auth()->id(),
                     ]);
                     $transactionId = $purchaseTx->id;
+                }
+            }
+
+            if ($paidAmount > 0) {
+                $paymentMode = (int) ($validated['payment_mode'] ?? AmVendorPayment::MODE_CASH);
+                $isCashMode = $paymentMode === (int) AmVendorPayment::MODE_CASH;
+
+                $paymentRef = ! empty($validated['payment_reference_no'])
+                    ? trim((string) $validated['payment_reference_no'])
+                    : (! empty($validated['invoice_number']) ? trim((string) $validated['invoice_number']) : null);
+
+                $partyLabel = $vendor ? $vendor->vendor_name : 'Direct / Third Party';
+                $paymentNotes = ! empty($validated['payment_notes'])
+                    ? trim((string) $validated['payment_notes'])
+                    : 'Payment recorded while adding stock (' . $addQty . ' unit(s)): ' . $asset->asset_name;
+
+                $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
+                $bankTransactionId = null;
+                $bankAccount = null;
+
+                if ($bankAccountId !== null) {
+                    /** @var BaCompanyAccount $bankAccount */
+                    $bankAccount = BaCompanyAccount::forCompany($companyId)
+                        ->active()
+                        ->lockForUpdate()
+                        ->findOrFail($bankAccountId);
+
+                    $isSystemCash = (bool) $bankAccount->is_system_default
+                        || (int) $bankAccount->account_type === BaCompanyAccount::TYPE_CASH;
+
+                    if (! $isCashMode && $isSystemCash) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Default cash account can only be selected when Payment Mode is Cash.',
+                        ]);
+                    }
+                } elseif ($isCashMode) {
+                    $bankAccount = $this->resolveDefaultCashAccount($companyId, true);
+                    $bankAccountId = $bankAccount->id;
+                }
+
+                if ($bankAccount !== null) {
+                    $currentBalance = round((float) $bankAccount->current_balance, 2);
+                    $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
+                        || strtoupper((string) $bankAccount->account_type) === 'OD';
+
+                    if (! $isOdAccount && $currentBalance < $paidAmount) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Insufficient balance in ' . $bankAccount->bank_name . ' (Available: ₹' . number_format($currentBalance, 2) . ').',
+                        ]);
+                    }
+
+                    $newBalance = round($currentBalance - $paidAmount, 2);
+                    $bankAccount->current_balance = $newBalance;
+                    $bankAccount->save();
+
+                    $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
+                    $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
+
+                    $bankTxn = BaTransaction::create([
+                        'company_id'       => $companyId,
+                        'bank_account_id'  => $bankAccount->id,
+                        'project_id'       => null,
+                        'type'             => BaTransaction::TYPE_DEBIT,
+                        'source_module'    => $vendor ? BaTransaction::SOURCE_AM_VENDOR_PAYMENT : BaTransaction::SOURCE_MANUAL,
+                        'reference_id'     => null,
+                        'amount'           => $paidAmount,
+                        'balance_after'    => $newBalance,
+                        'transaction_date' => today()->toDateString(),
+                        'payment_mode'     => $modeCode,
+                        'reference_no'     => $isCashMode ? null : $paymentRef,
+                        'notes'            => $paymentNotes . ' — ' . ($vendor ? 'Vendor: ' : 'Party: ') . $partyLabel,
+                        'created_by'       => auth()->id(),
+                    ]);
+
+                    $bankTransactionId = $bankTxn->id;
+                }
+
+                if ($vendor) {
+                    $payment = AmVendorPayment::create([
+                        'company_id'           => $companyId,
+                        'vendor_id'            => $vendor->id,
+                        'asset_transaction_id' => $transactionId,
+                        'bank_account_id'      => $bankAccountId,
+                        'bank_transaction_id'  => $bankTransactionId,
+                        'amount'               => $paidAmount,
+                        'payment_date'         => today()->toDateString(),
+                        'payment_mode'         => $paymentMode,
+                        'reference_no'         => $isCashMode ? null : $paymentRef,
+                        'notes'                => $paymentNotes,
+                        'created_by'           => auth()->id(),
+                    ]);
+
+                    if ($bankTransactionId !== null) {
+                        BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                    }
+                } elseif ($bankTransactionId !== null) {
+                    BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $asset->id]);
                 }
             }
 
