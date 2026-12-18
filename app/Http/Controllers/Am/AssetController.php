@@ -83,6 +83,53 @@ class AssetController extends Controller
         return $account->fresh();
     }
 
+    /**
+     * Check whether an asset is eligible for archiving (zero stock, no movement, no linked payments).
+     */
+    private function isAssetArchivable(AmAsset $asset, int $companyId): bool
+    {
+        if ((int) $asset->total_qty > 0) {
+            return false;
+        }
+
+        $hasStockMovement = (int) $asset->issued_qty > 0
+            || (int) $asset->in_repair_qty > 0
+            || (int) $asset->needs_repair_qty > 0
+            || (int) $asset->damaged_qty > 0
+            || (int) $asset->scrapped_qty > 0;
+
+        if ($hasStockMovement) {
+            return false;
+        }
+
+        $purchaseTxIds = $asset->relationLoaded('transactions')
+            ? $asset->transactions->pluck('id')->filter()->values()->all()
+            : $asset->transactions()
+            ->where('company_id', $companyId)
+            ->where('type', AmAssetTransaction::TYPE_PURCHASE)
+            ->pluck('id')
+            ->filter()
+            ->values()
+            ->all();
+
+        if (! empty($purchaseTxIds)) {
+            $hasVendorPayments = AmVendorPayment::where('company_id', $companyId)
+                ->whereIn('asset_transaction_id', $purchaseTxIds)
+                ->exists();
+
+            if ($hasVendorPayments) {
+                return false;
+            }
+        }
+
+        $hasDirectBankTx = BaTransaction::where('company_id', $companyId)
+            ->whereIn('source_module', [BaTransaction::SOURCE_AM_VENDOR_PAYMENT, BaTransaction::SOURCE_MANUAL])
+            ->where('reference_id', $asset->id)
+            ->exists();
+
+        return ! $hasDirectBankTx;
+    }
+
     public function index(Request $request)
     {
         $companyId = (int) auth()->user()->company_id;
@@ -117,7 +164,7 @@ class AssetController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $conditionFilter = $request->input('condition_status');
         $statusFilter = $request->input('status');
 
@@ -196,7 +243,7 @@ class AssetController extends Controller
                     <input class="form-check-input am-asset-status-toggle" type="checkbox" data-id="' . $row->id . '" ' . $checked . ' style="cursor:pointer; width:38px; height:20px;">
                 </div>';
             })
-            ->addColumn('action', function ($row) {
+            ->addColumn('action', function ($row) use ($companyId) {
                 $latestPurchaseTx = $row->relationLoaded('transactions') && $row->transactions->isNotEmpty()
                     ? $row->transactions->last()
                     : null;
@@ -267,13 +314,7 @@ class AssetController extends Controller
                     . 'title="Edit Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-pencil fs-6"></i></button>';
 
-                $hasStockMovement = (int) $row->issued_qty > 0
-                    || (int) $row->in_repair_qty > 0
-                    || (int) $row->needs_repair_qty > 0
-                    || (int) $row->damaged_qty > 0
-                    || (int) $row->scrapped_qty > 0;
-
-                if (! $hasStockMovement) {
+                if ($this->isAssetArchivable($row, $companyId)) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-asset" '
                         . 'data-id="' . $row->id . '" '
                         . 'title="Archive Asset" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
@@ -865,10 +906,19 @@ class AssetController extends Controller
 
     public function destroy(int $id): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         DB::transaction(function () use ($companyId, $id): void {
-            $asset = AmAsset::where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
+            $asset = AmAsset::where('company_id', $companyId)
+                ->with(['transactions' => fn($q) => $q->where('type', AmAssetTransaction::TYPE_PURCHASE)])
+                ->lockForUpdate()
+                ->findOrFail($id);
+
+            if ((int) $asset->total_qty > 0) {
+                throw ValidationException::withMessages([
+                    'asset' => 'Cannot archive asset while stock quantity is greater than 0.',
+                ]);
+            }
 
             $hasStockMovement = (int) $asset->issued_qty > 0
                 || (int) $asset->in_repair_qty > 0
@@ -879,6 +929,30 @@ class AssetController extends Controller
             if ($hasStockMovement) {
                 throw ValidationException::withMessages([
                     'asset' => 'Cannot archive asset after stock is issued, repaired, damaged, or scrapped.',
+                ]);
+            }
+
+            $purchaseTxIds = $asset->transactions->pluck('id')->filter()->values()->all();
+            if (! empty($purchaseTxIds)) {
+                $hasVendorPayments = AmVendorPayment::where('company_id', $companyId)
+                    ->whereIn('asset_transaction_id', $purchaseTxIds)
+                    ->exists();
+
+                if ($hasVendorPayments) {
+                    throw ValidationException::withMessages([
+                        'asset' => 'Cannot archive asset with recorded vendor payments.',
+                    ]);
+                }
+            }
+
+            $hasDirectBankTx = BaTransaction::where('company_id', $companyId)
+                ->whereIn('source_module', [BaTransaction::SOURCE_AM_VENDOR_PAYMENT, BaTransaction::SOURCE_MANUAL])
+                ->where('reference_id', $asset->id)
+                ->exists();
+
+            if ($hasDirectBankTx) {
+                throw ValidationException::withMessages([
+                    'asset' => 'Cannot archive asset with linked bank or cash ledger entries.',
                 ]);
             }
 
@@ -906,14 +980,14 @@ class AssetController extends Controller
                 'action_type' => AmAssetLog::ACTION_ARCHIVE,
                 'qty' => 0,
                 'occurred_on' => today(),
-                'condition_note' => 'Asset archived and linked purchase bills reverted.',
+                'condition_note' => 'Asset archived.',
                 'performed_by' => auth()->id(),
             ]);
 
             $asset->delete();
         }, 3);
 
-        return response()->json(['status' => 'success', 'message' => 'Asset archived and linked purchase bills reverted.']);
+        return response()->json(['status' => 'success', 'message' => 'Asset archived successfully.']);
     }
 
     public function exportPdf(Request $request)

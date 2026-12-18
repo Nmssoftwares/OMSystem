@@ -187,12 +187,12 @@
                            <span class="small text-muted" id="am-add-payment-bank-hint"></span>
                         </div>
                         <div class="row g-3">
+                           <div class="d-flex justify-content-start mb-1">
+                              <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
+                                 Pay Full
+                              </button>
+                           </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1">
-                                 <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-add-pay-full-btn">
-                                    Pay Full
-                                 </button>
-                              </div>
                               <div class="input-floating-wrap">
                                  <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="paid_amount" id="am-add-paid-amount" placeholder=" ">
                                  <label class="form-label-joint" for="am-add-paid-amount">Paid Amount (&#8377;)</label>
@@ -200,7 +200,7 @@
                               <div class="small mt-1" id="am-add-payment-status-hint"></div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="d-flex justify-content-end mb-1"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="payment_mode" id="am-add-payment-mode">
                                     @foreach($paymentModes ?? \App\Models\AmVendorPayment::MODES as $modeKey => $modeLabel)
@@ -211,7 +211,7 @@
                               </div>
                            </div>
                            <div class="col-md-4">
-                              <div class="d-flex justify-content-end mb-1" style="min-height: 21px;"></div>
+                              <div class="d-flex justify-content-end mb-1"></div>
                               <div class="input-floating-wrap">
                                  <select class="form-select" name="bank_account_id" id="am-add-bank-account-id">
                                     <option value="" data-balance="">Select Account</option>
