@@ -252,7 +252,7 @@
    </div>
 </div>
 
-<!-- 2. Edit Asset Modal -->
+<!-- 2. Edit Asset Modal (Basic Info Only; Qty, Cost & Vendor Disabled) -->
 <div class="modal fade" id="am-edit-asset-modal" tabindex="-1" aria-labelledby="am-edit-asset-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered">
       <div class="modal-content border-0 shadow">
@@ -267,7 +267,7 @@
                   </div>
                   <div>
                      <h5 class="modal-title fw-bold mb-0" id="am-edit-asset-modal-title">Edit Asset / Machine</h5>
-                     <small class="text-muted">Update asset details, vendor link, or purchase cost safely.</small>
+                     <small class="text-muted">Update basic asset details. Quantity, purchase cost, and source vendor are disabled.</small>
                   </div>
                </div>
                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -298,11 +298,10 @@
                         <input class="form-control" name="serial_number" id="am-edit-serial-number" maxlength="100" placeholder=" ">
                         <label for="am-edit-serial-number" class="form-label-joint">Serial Number (1 unit max)</label>
                      </div>
-                     <small class="text-muted d-block mt-1">Serialized machine can have at most 1 unit.</small>
                   </div>
                   <div class="col-md-6">
                      <div class="input-floating-wrap">
-                        <select class="form-select" name="vendor_id" id="am-edit-vendor-id">
+                        <select class="form-select" id="am-edit-vendor-id" disabled>
                            <option value="">None / Third Party / Opening Stock</option>
                            @foreach($purchaseVendors ?? [] as $vendor)
                            <option value="{{ $vendor->id }}">
@@ -310,23 +309,21 @@
                            </option>
                            @endforeach
                         </select>
-                        <label for="am-edit-vendor-id" class="form-label-joint">Source Vendor (Optional)</label>
+                        <label for="am-edit-vendor-id" class="form-label-joint">Source Vendor (Disabled)</label>
                      </div>
-                     <small class="text-muted d-block mt-1">Changing vendor updates payment &amp; ledger notes without altering cash/bank balance.</small>
                   </div>
 
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <input type="number" min="0" max="100000" step="1" class="form-control" name="total_qty" id="am-edit-total-qty" placeholder=" " required>
-                        <label class="form-label-joint" for="am-edit-total-qty">Total Quantity*</label>
+                        <input type="number" class="form-control" id="am-edit-total-qty" disabled>
+                        <label class="form-label-joint" for="am-edit-total-qty">Total Quantity (Disabled)</label>
                      </div>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
-                        <input type="number" min="0" max="999999999.99" step="0.01" class="form-control" name="purchase_cost" id="am-edit-purchase-cost" placeholder=" ">
-                        <label class="form-label-joint" for="am-edit-purchase-cost">Purchase Cost (&#8377;)</label>
+                        <input type="number" step="0.01" class="form-control" id="am-edit-purchase-cost" disabled>
+                        <label class="form-label-joint" for="am-edit-purchase-cost">Purchase Cost (&#8377;) (Disabled)</label>
                      </div>
-                     <small class="text-muted d-block mt-1">Updates bill/due without changing already recorded cash/bank balance.</small>
                   </div>
                   <div class="col-md-4">
                      <div class="input-floating-wrap">
@@ -619,20 +616,6 @@ return [
          syncAddTotalAmount();
       }
 
-      function syncEditSerializedQty() {
-         const hasSerial = $.trim($('#am-edit-serial-number').val()) !== '';
-         const qtyInput = $('#am-edit-total-qty');
-
-         if (hasSerial) {
-            qtyInput.attr('max', 1);
-            if (Number(qtyInput.val() || 0) > 1) {
-               qtyInput.val(1);
-            }
-         } else {
-            qtyInput.attr('max', 100000);
-         }
-      }
-
       $('#am-add-serial-number').on('input change', syncSerializedInitialQty);
       $('#am-add-asset-modal').on('shown.bs.modal', function() {
          if (!$('#am-add-total-qty').val()) {
@@ -645,8 +628,6 @@ return [
       $('#am-add-asset-modal').on('hidden.bs.modal', function() {
          $('#am-add-total-qty').prop('readOnly', false);
       });
-
-      $('#am-edit-serial-number').on('input change', syncEditSerializedQty);
 
       populateAmAccountDropdown(null, true);
 
@@ -779,22 +760,17 @@ return [
       $(document).on('click', '.am-edit-asset', function() {
          const assetData = $(this).data();
          const freshVendorId = this.getAttribute('data-vendor_id') || '';
-         const minQty = Math.max(0, Number(assetData.total_qty || 0) - Number(assetData.available_qty || 0));
 
          $('#am-edit-asset-id').val(assetData.id);
          $('#am-edit-asset-name').val(assetData.asset_name);
          $('#am-edit-asset-code').val(assetData.asset_code);
          $('#am-edit-category').val(assetData.category);
-         $('#am-edit-vendor-id').val(freshVendorId ? String(freshVendorId) : '');
-         $('#am-edit-total-qty')
-            .val(assetData.total_qty)
-            .attr('min', minQty)
-            .prop('readOnly', false);
-         $('#am-edit-purchase-cost').val(assetData.purchase_cost);
+         $('#am-edit-vendor-id').val(freshVendorId ? String(freshVendorId) : '').prop('disabled', true);
+         $('#am-edit-total-qty').val(assetData.total_qty).prop('disabled', true);
+         $('#am-edit-purchase-cost').val(assetData.purchase_cost).prop('disabled', true);
          $('#am-edit-serial-number').val(assetData.serial_number);
          $('#am-edit-status').val(assetData.status);
          $('#am-edit-notes').val(assetData.notes);
-         syncEditSerializedQty();
          $('#am-edit-asset-modal').modal('show');
       });
 
