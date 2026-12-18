@@ -1,7 +1,7 @@
 <style>
    .am-lc-tabs {
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(2, 1fr);
       gap: 6px;
       padding: 5px;
       background-color: #f1f5f9;
@@ -120,13 +120,7 @@
             <!-- Full-Width Segmented Tabs -->
             <ul class="nav am-lc-tabs mb-3" id="am-lc-tablist" role="tablist">
                <li class="nav-item" role="presentation">
-                  <button class="nav-link active" id="am-lc-tab-purchase" data-bs-toggle="pill" data-bs-target="#am-lc-pane-purchase" data-am-lc-action="purchase" type="button" role="tab" aria-selected="true">
-                     <i class="bi bi-cart-plus" aria-hidden="true"></i>
-                     <span>Purchase</span>
-                  </button>
-               </li>
-               <li class="nav-item" role="presentation">
-                  <button class="nav-link" id="am-lc-tab-repair" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" data-am-lc-action="repair" type="button" role="tab" aria-selected="false">
+                  <button class="nav-link active" id="am-lc-tab-repair" data-bs-toggle="pill" data-bs-target="#am-lc-pane-repair" data-am-lc-action="repair" type="button" role="tab" aria-selected="true">
                      <i class="bi bi-wrench-adjustable" aria-hidden="true"></i>
                      <span>Send for Repair</span>
                   </button>
@@ -140,76 +134,8 @@
             </ul>
 
             <div class="tab-content pt-1">
-               <!-- Purchase Form -->
-               <div class="tab-pane fade show active" id="am-lc-pane-purchase" role="tabpanel">
-                  <form id="am-lc-purchase-form" method="POST" class="row g-3" novalidate>
-                     @csrf
-                     <input type="hidden" name="vendor_name" id="am-lc-purchase-vendor-name">
-                     <div class="col-md-4">
-                        <div class="input-floating-wrap">
-                           <select name="vendor_id" id="am-lc-purchase-vendor-id" class="form-select" required>
-                              <option value="" selected disabled></option>
-                              @foreach($purchaseVendors ?? [] as $vendor)
-                              @php
-                              $contact = $vendor->phone ?: ($vendor->email ?? '');
-                              @endphp
-                              <option value="{{ $vendor->id }}"
-                                 data-name="{{ $vendor->vendor_name }}"
-                                 data-contact="{{ $contact }}">
-                                 {{ $vendor->vendor_name }}{{ $vendor->vendor_code ? ' (' . $vendor->vendor_code . ')' : '' }}
-                              </option>
-                              @endforeach
-                           </select>
-                           <label class="form-label-joint" for="am-lc-purchase-vendor-id">Purchase Vendor*</label>
-                        </div>
-                     </div>
-                     <div class="col-md-4">
-                        <div class="input-floating-wrap">
-                           <input name="invoice_number" id="am-lc-purchase-invoice" class="form-control" maxlength="100" placeholder=" " required>
-                           <label class="form-label-joint" for="am-lc-purchase-invoice">Invoice Number*</label>
-                        </div>
-                     </div>
-                     <div class="col-md-4">
-                        <div class="input-floating-wrap">
-                           <input name="vendor_contact" id="am-lc-purchase-vendor-contact" class="form-control" maxlength="150" placeholder=" ">
-                           <label class="form-label-joint" for="am-lc-purchase-vendor-contact">Vendor Contact</label>
-                        </div>
-                     </div>
-                     <div class="col-6 col-md-3">
-                        <div class="input-floating-wrap">
-                           <input type="number" name="quantity" id="am-lc-purchase-qty" class="form-control" min="1" max="100000" value="1" placeholder=" " required>
-                           <label class="form-label-joint" for="am-lc-purchase-qty">Quantity*</label>
-                        </div>
-                     </div>
-                     <div class="col-6 col-md-3">
-                        <div class="input-floating-wrap">
-                           <input type="number" name="unit_cost" id="am-lc-purchase-cost" class="form-control" min="0" step="0.01" placeholder=" " required>
-                           <label class="form-label-joint" for="am-lc-purchase-cost">Unit Cost (&#8377;)*</label>
-                        </div>
-                     </div>
-                     <div class="col-6 col-md-3">
-                        <div class="input-floating-wrap">
-                           <input type="date" name="opened_on" id="am-lc-purchase-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " onkeydown="return false" onpaste="return false" required>
-                           <label class="form-label-joint" for="am-lc-purchase-date">Purchase Date*</label>
-                        </div>
-                     </div>
-                     <div class="col-6 col-md-3">
-                        <div class="input-floating-wrap">
-                           <input type="date" name="warranty_until" id="am-lc-purchase-warranty" class="form-control" placeholder=" " onkeydown="return false" onpaste="return false">
-                           <label class="form-label-joint" for="am-lc-purchase-warranty">Warranty Until</label>
-                        </div>
-                     </div>
-                     <div class="col-12">
-                        <div class="input-floating-wrap">
-                           <input name="notes" id="am-lc-purchase-notes" class="form-control" maxlength="1000" placeholder=" ">
-                           <label class="form-label-joint" for="am-lc-purchase-notes">Notes</label>
-                        </div>
-                     </div>
-                  </form>
-               </div>
-
                <!-- Send for Repair Form -->
-               <div class="tab-pane fade" id="am-lc-pane-repair" role="tabpanel">
+               <div class="tab-pane fade show active" id="am-lc-pane-repair" role="tabpanel">
                   <form id="am-lc-repair-form" method="POST" class="row g-3" novalidate>
                      @csrf
                      <input type="hidden" name="vendor_name" id="am-lc-repair-vendor-name">
@@ -305,7 +231,7 @@
 
          <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-primary" id="am-lc-footer-submit">Receive Stock</button>
+            <button type="button" class="btn btn-warning text-dark fw-semibold" id="am-lc-footer-submit">Send to Repair</button>
          </div>
       </div>
    </div>
@@ -315,14 +241,9 @@
 <script>
    jQuery(function($) {
       let currentLifecycleAssetId = null;
-      let activeLifecycleAction = 'purchase';
+      let activeLifecycleAction = 'repair';
 
       const actionConfig = {
-         purchase: {
-            form: '#am-lc-purchase-form',
-            label: 'Receive Stock',
-            btnClass: 'btn btn-primary'
-         },
          repair: {
             form: '#am-lc-repair-form',
             label: 'Send to Repair',
@@ -342,32 +263,28 @@
          $(contactInputId).val(contact);
       }
 
-      $('#am-lc-purchase-vendor-id').on('change', function() {
-         syncVendorSelection('#am-lc-purchase-vendor-id', '#am-lc-purchase-vendor-name', '#am-lc-purchase-vendor-contact');
-      });
-
       $('#am-lc-repair-vendor-id').on('change', function() {
          syncVendorSelection('#am-lc-repair-vendor-id', '#am-lc-repair-vendor-name', '#am-lc-repair-vendor-contact');
       });
 
       function syncFooterButton() {
-         const cfg = actionConfig[activeLifecycleAction] || actionConfig.purchase;
+         const cfg = actionConfig[activeLifecycleAction] || actionConfig.repair;
          $('#am-lc-footer-submit')
             .attr('class', cfg.btnClass)
             .text(cfg.label);
       }
 
       $('#am-lc-tablist button[data-bs-toggle="pill"]').on('shown.bs.tab', function(e) {
-         activeLifecycleAction = $(e.target).data('am-lc-action') || 'purchase';
+         activeLifecycleAction = $(e.target).data('am-lc-action') || 'repair';
          syncFooterButton();
       });
 
       function resetLifecycleTabs() {
-         activeLifecycleAction = 'purchase';
+         activeLifecycleAction = 'repair';
          $('#am-lc-tablist .nav-link').removeClass('active').attr('aria-selected', 'false');
-         $('#am-lc-tab-purchase').addClass('active').attr('aria-selected', 'true');
-         $('#am-lc-pane-repair, #am-lc-pane-scrap').removeClass('show active');
-         $('#am-lc-pane-purchase').addClass('show active');
+         $('#am-lc-tab-repair').addClass('active').attr('aria-selected', 'true');
+         $('#am-lc-pane-scrap').removeClass('show active');
+         $('#am-lc-pane-repair').addClass('show active');
          syncFooterButton();
       }
 
@@ -422,11 +339,9 @@
          $('#am-lc-in-repair').text(Number(asset.in_repair_qty || 0));
          $('#am-lc-scrapped').text(Number(asset.scrapped_qty || 0));
 
-         $('#am-lc-purchase-qty').attr('max', asset.serial_number ? 1 : 100000);
          populateStockBuckets(asset);
 
          const baseLifecycleUrl = "{{ route('am.assets.lifecycle.show', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(asset.id));
-         $('#am-lc-purchase-form').attr('action', baseLifecycleUrl + '/purchases');
          $('#am-lc-repair-form').attr('action', baseLifecycleUrl + '/repairs');
          $('#am-lc-scrap-form').attr('action', baseLifecycleUrl + '/scrap');
 
@@ -456,7 +371,7 @@
       });
 
       $('#am-lc-footer-submit').on('click', function() {
-         const cfg = actionConfig[activeLifecycleAction] || actionConfig.purchase;
+         const cfg = actionConfig[activeLifecycleAction] || actionConfig.repair;
          $(cfg.form).trigger('submit');
       });
 
@@ -502,7 +417,6 @@
          });
       }
 
-      handleLifecycleSubmit('#am-lc-purchase-form');
       handleLifecycleSubmit('#am-lc-repair-form');
       handleLifecycleSubmit('#am-lc-scrap-form');
    });
