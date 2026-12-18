@@ -341,9 +341,10 @@
 
          populateStockBuckets(asset);
 
-         const baseLifecycleUrl = "{{ route('am.assets.lifecycle.show', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(asset.id));
-         $('#am-lc-repair-form').attr('action', baseLifecycleUrl + '/repairs');
-         $('#am-lc-scrap-form').attr('action', baseLifecycleUrl + '/scrap');
+         const repairUrl = "{{ route('am.assets.repairs.store', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(asset.id));
+         const scrapUrl = "{{ route('am.assets.scrap.store', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(asset.id));
+         $('#am-lc-repair-form').attr('action', repairUrl);
+         $('#am-lc-scrap-form').attr('action', scrapUrl);
 
          syncFooterButton();
       }
