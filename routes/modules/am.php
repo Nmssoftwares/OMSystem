@@ -3,7 +3,6 @@
 use App\Http\Controllers\Am\AssetAssignmentController;
 use App\Http\Controllers\Am\AssetController;
 use App\Http\Controllers\Am\AssetHistoryController;
-use App\Http\Controllers\Am\AssetLifecycleController;
 use App\Http\Controllers\Am\AssetLogController;
 use App\Http\Controllers\Am\DashboardController;
 use App\Http\Controllers\Am\VendorController;
@@ -26,19 +25,12 @@ Route::controller(AssetController::class)->prefix('assets')->name('assets.')->gr
     Route::post('/update-status', 'updateStatus')->name('update-status');
     Route::delete('/delete/{id}', 'destroy')->name('destroy');
     Route::get('/export-pdf', 'exportPdf')->name('export.pdf');
-});
 
-// 3. Asset Lifecycle Routes (Purchase, Purchase Return, Repair, Scrap)
-Route::controller(AssetLifecycleController::class)->prefix('assets/{id}/lifecycle')->name('assets.lifecycle.')->group(function () {
-    Route::get('/', 'show')->name('show');
-    Route::get('/data', 'data')->name('data');
-    Route::post('/purchases', 'purchase')->name('purchases.store');
-    Route::put('/purchases/{transaction}', 'updatePurchase')->name('purchases.update');
-    Route::delete('/purchases/{transaction}', 'destroyPurchase')->name('purchases.destroy');
-    Route::post('/purchases/{transaction}/return', 'returnPurchase')->name('purchases.return');
-    Route::post('/repairs', 'sendForRepair')->name('repairs.store');
-    Route::post('/repairs/{repair}/receive', 'receiveFromRepair')->name('repairs.receive');
-    Route::post('/scrap', 'scrap')->name('scrap.store');
+    // Lifecycle modal endpoints (moved from AssetLifecycleController)
+    Route::get('/{id}/lifecycle-data', 'lifecycleData')->name('lifecycle.data');
+    Route::post('/{id}/repairs', 'sendForRepair')->name('repairs.store');
+    Route::post('/{id}/repairs/{repair}/receive', 'receiveFromRepair')->name('repairs.receive');
+    Route::post('/{id}/scrap', 'scrap')->name('scrap.store');
 });
 
 // 3b. Selected Asset History Routes

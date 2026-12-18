@@ -23,6 +23,12 @@ use Yajra\DataTables\Facades\DataTables;
 
 class AssetController extends Controller
 {
+    private const LIFECYCLE_STOCK_SOURCES = [
+        'available_qty'    => 'Available',
+        'needs_repair_qty' => 'Needs Repair',
+        'damaged_qty'      => 'Damaged',
+    ];
+
     /**
      * Ensure a company has its system-default Cash account and return it.
      */
@@ -173,7 +179,7 @@ class AssetController extends Controller
             : AmAsset::query())
             ->where('company_id', $companyId)
             ->with([
-                'transactions' => fn($q) => $q->where('type', AmAssetTransaction::TYPE_PURCHASE)->orderBy('id'),
+                'transactions' => fn($q) => $q->where('type', AmAssetTransaction::TYPE_PURCHASE)->orderByDesc('id'),
             ])
             ->when(! empty($conditionFilter), function ($q) use ($conditionFilter) {
                 $q->where('condition_status', $conditionFilter);
@@ -245,7 +251,7 @@ class AssetController extends Controller
             })
             ->addColumn('action', function ($row) use ($companyId) {
                 $latestPurchaseTx = $row->relationLoaded('transactions') && $row->transactions->isNotEmpty()
-                    ? $row->transactions->last()
+                    ? $row->transactions->first()
                     : null;
                 $vendorId = $latestPurchaseTx?->vendor_id ?? '';
 
@@ -258,11 +264,6 @@ class AssetController extends Controller
                     . '<i class="bi bi-clock-history fs-6" aria-hidden="true"></i></a>';
 
                 if ($row->trashed()) {
-                    $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
-                        . 'class="btn btn-sm btn-outline-dark rounded-circle" '
-                        . 'title="Full Lifecycle Page" aria-label="Full Lifecycle Page" '
-                        . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                        . '<i class="bi bi-box-arrow-up-right fs-6" aria-hidden="true"></i></a>';
                     $html .= '</div>';
 
                     return $html;
@@ -275,16 +276,10 @@ class AssetController extends Controller
                 if ($canOpenQuickLifecycle) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle am-open-lifecycle" '
                         . 'data-id="' . $row->id . '" '
-                        . 'title="Quick Lifecycle (Repair &amp; Scrap)" aria-label="Quick Lifecycle" '
+                        . 'title="Repair &amp; Scrap" aria-label="Repair and Scrap" '
                         . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                         . '<i class="bi bi-arrow-repeat fs-6" aria-hidden="true"></i></button>';
                 }
-
-                $html .= '<a href="' . e(route('am.assets.lifecycle.show', $row->id)) . '" '
-                    . 'class="btn btn-sm btn-outline-dark rounded-circle" '
-                    . 'title="Full Lifecycle Page (History, Holders &amp; Repairs)" aria-label="Full Lifecycle Page" '
-                    . 'style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-box-arrow-up-right fs-6" aria-hidden="true"></i></a>';
 
                 if ((int) $row->in_repair_qty > 0) {
                     $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle am-open-repair-return" '
@@ -333,6 +328,340 @@ class AssetController extends Controller
             })
             ->rawColumns(['asset_info', 'stock_col', 'cost_col', 'condition_badge', 'status_badge', 'action'])
             ->make(true);
+    }
+
+    public function lifecycleData(Request $request, int $id): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+        $asset = AmAsset::withTrashed()->where('company_id', $companyId)->findOrFail($id);
+
+        $totalLostQty = (int) $asset->logs()
+            ->where('action_type', AmAssetLog::ACTION_LOSS)
+            ->sum('qty');
+
+        $openRepairs = $asset->transactions()
+            ->where('type', AmAssetTransaction::TYPE_REPAIR)
+            ->whereNull('closed_on')
+            ->orderBy('opened_on')
+            ->orderBy('id')
+            ->get()
+            ->map(fn(AmAssetTransaction $repair) => [
+                'id'                => $repair->id,
+                'vendor_id'         => $repair->vendor_id,
+                'vendor_name'       => $repair->vendor_name,
+                'vendor_contact'    => $repair->vendor_contact,
+                'quantity'          => (int) $repair->quantity,
+                'opened_on'         => $repair->opened_on?->toDateString(),
+                'opened_on_label'   => $repair->opened_on?->format('d-M-Y'),
+                'expected_on_label' => $repair->expected_on?->format('d-M-Y'),
+                'notes'             => $repair->notes,
+                'receive_url'       => route('am.assets.repairs.receive', [$asset->id, $repair->id]),
+            ])
+            ->values();
+
+        return response()->json([
+            'asset' => [
+                'id'               => $asset->id,
+                'asset_name'       => $asset->asset_name,
+                'asset_code'       => $asset->asset_code,
+                'serial_number'    => $asset->serial_number,
+                'trashed'          => $asset->trashed(),
+                'status'           => (int) $asset->status,
+                'available_qty'    => (int) $asset->available_qty,
+                'issued_qty'       => (int) $asset->issued_qty,
+                'needs_repair_qty' => (int) $asset->needs_repair_qty,
+                'damaged_qty'      => (int) $asset->damaged_qty,
+                'in_repair_qty'    => (int) $asset->in_repair_qty,
+                'scrapped_qty'     => (int) $asset->scrapped_qty,
+                'lost_qty'         => $totalLostQty,
+            ],
+            'open_repairs' => $openRepairs,
+        ]);
+    }
+
+    public function sendForRepair(Request $request, int $id): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+
+        $repair = $request->validate([
+            'vendor_id'      => [
+                'required',
+                'integer',
+                Rule::exists('am_vendors', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)->whereNull('deleted_at')),
+            ],
+            'quantity'       => ['required', 'integer', 'min:1', 'max:100000'],
+            'source'         => ['required', Rule::in(array_keys(self::LIFECYCLE_STOCK_SOURCES))],
+            'vendor_contact' => ['nullable', 'string', 'max:150'],
+            'opened_on'      => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'expected_on'    => ['nullable', 'date_format:Y-m-d', 'after_or_equal:opened_on'],
+            'notes'          => ['required', 'string', 'max:1000'],
+        ]);
+
+        $vendor = AmVendor::forCompany($companyId)->active()->findOrFail((int) $repair['vendor_id']);
+        $vendorContact = ! empty($repair['vendor_contact'])
+            ? $repair['vendor_contact']
+            : ($vendor->phone ?: ($vendor->email ?? null));
+
+        DB::transaction(function () use ($request, $id, $repair, $vendor, $vendorContact, $companyId): void {
+            $asset = AmAsset::withTrashed()->where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
+            $quantity = (int) $repair['quantity'];
+
+            if ($quantity > (int) $asset->{$repair['source']}) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The selected stock condition does not have that many units.',
+                ]);
+            }
+
+            $asset->{$repair['source']} = (int) $asset->{$repair['source']} - $quantity;
+            $asset->in_repair_qty = (int) $asset->in_repair_qty + $quantity;
+            $asset->updateConditionFromStock();
+            $asset->save();
+
+            $service = $asset->transactions()->create([
+                ...collect($repair)->except('source')->all(),
+                'vendor_id'             => $vendor->id,
+                'parent_transaction_id' => null,
+                'vendor_name'           => $vendor->vendor_name,
+                'vendor_contact'        => $vendorContact,
+                'type'                  => AmAssetTransaction::TYPE_REPAIR,
+                'company_id'            => $asset->company_id,
+                'created_by'            => auth()->id(),
+            ]);
+
+            $asset->logs()->create([
+                'company_id'           => $asset->company_id,
+                'action_type'          => AmAssetLog::ACTION_REPAIR_SENT,
+                'qty'                  => $quantity,
+                'occurred_on'          => $repair['opened_on'],
+                'condition_note'       => Str::limit(trim($repair['notes']), 255, ''),
+                'performed_by'         => auth()->id(),
+                'asset_transaction_id' => $service->id,
+            ]);
+        }, 3);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Vendor repair recorded. The units are out of available stock.',
+        ]);
+    }
+
+    public function receiveFromRepair(Request $request, int $id, int $repair): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+
+        $completion = $request->validate([
+            'closed_on'            => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'repair_cost'          => ['required', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
+            'invoice_number'       => ['nullable', 'string', 'max:100'],
+            'completion_notes'     => ['nullable', 'string', 'max:1000'],
+            'result'               => ['required', Rule::in(['available_qty', 'damaged_qty'])],
+            'paid_amount'          => ['nullable', 'numeric', 'min:0', 'max:999999999.99', 'decimal:0,2'],
+            'bank_account_id'      => [
+                'nullable',
+                'integer',
+                Rule::exists('ba_company_accounts', 'id')->where(fn($q) => $q->where('company_id', $companyId)->where('status', 1)),
+            ],
+            'payment_mode'         => ['nullable', Rule::in(array_keys(AmVendorPayment::MODES))],
+            'payment_reference_no' => ['nullable', 'string', 'max:120'],
+            'payment_notes'        => ['nullable', 'string', 'max:500'],
+        ]);
+
+        $paidAmount = round((float) ($completion['paid_amount'] ?? 0), 2);
+
+        DB::transaction(function () use ($request, $id, $repair, $completion, $paidAmount, $companyId): void {
+            $asset = AmAsset::withTrashed()->where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
+            $service = $asset->transactions()
+                ->where('company_id', $companyId)
+                ->where('type', AmAssetTransaction::TYPE_REPAIR)
+                ->lockForUpdate()
+                ->findOrFail($repair);
+
+            if ($service->closed_on || (int) $asset->in_repair_qty < (int) $service->quantity) {
+                throw ValidationException::withMessages([
+                    'closed_on' => 'This repair cannot be received again.',
+                ]);
+            }
+            if ($service->opened_on->isAfter($completion['closed_on'])) {
+                throw ValidationException::withMessages([
+                    'closed_on' => 'The return date must be on or after the sent date.',
+                ]);
+            }
+
+            $service->update([
+                'closed_on'        => $completion['closed_on'],
+                'repair_cost'      => round((float) $completion['repair_cost'], 2),
+                'invoice_number'   => $completion['invoice_number'] ?? null,
+                'completion_notes' => $completion['completion_notes'] ?? null,
+            ]);
+
+            $asset->in_repair_qty = (int) $asset->in_repair_qty - (int) $service->quantity;
+            $asset->{$completion['result']} = (int) $asset->{$completion['result']} + (int) $service->quantity;
+            $asset->updateConditionFromStock();
+            $asset->save();
+
+            $asset->logs()->create([
+                'company_id'           => $asset->company_id,
+                'action_type'          => AmAssetLog::ACTION_REPAIR_COMPLETED,
+                'qty'                  => (int) $service->quantity,
+                'occurred_on'          => $completion['closed_on'],
+                'condition_note'       => Str::limit(
+                    trim(self::LIFECYCLE_STOCK_SOURCES[$completion['result']] . '. ' . ($completion['completion_notes'] ?? '')),
+                    255,
+                    ''
+                ),
+                'performed_by'         => auth()->id(),
+                'asset_transaction_id' => $service->id,
+            ]);
+
+            if ($paidAmount > 0) {
+                $paymentMode = (int) ($completion['payment_mode'] ?? AmVendorPayment::MODE_CASH);
+                $isCashMode = $paymentMode === (int) AmVendorPayment::MODE_CASH;
+
+                $paymentRef = ! empty($completion['payment_reference_no'])
+                    ? trim((string) $completion['payment_reference_no'])
+                    : (! empty($completion['invoice_number']) ? trim((string) $completion['invoice_number']) : null);
+
+                $vendor = $service->vendor_id
+                    ? AmVendor::forCompany($companyId)->active()->find($service->vendor_id)
+                    : null;
+
+                $partyLabel = $vendor ? $vendor->vendor_name : ($service->vendor_name ?: 'Repair Vendor');
+                $paymentNotes = ! empty($completion['payment_notes'])
+                    ? trim((string) $completion['payment_notes'])
+                    : 'Repair payment recorded for ' . $asset->asset_name;
+
+                $bankAccountId = ! empty($completion['bank_account_id']) ? (int) $completion['bank_account_id'] : null;
+                $bankTransactionId = null;
+                $bankAccount = null;
+
+                if ($bankAccountId !== null) {
+                    /** @var BaCompanyAccount $bankAccount */
+                    $bankAccount = BaCompanyAccount::forCompany($companyId)
+                        ->active()
+                        ->lockForUpdate()
+                        ->findOrFail($bankAccountId);
+
+                    $isSystemCash = (bool) $bankAccount->is_system_default
+                        || (int) $bankAccount->account_type === BaCompanyAccount::TYPE_CASH;
+
+                    if (! $isCashMode && $isSystemCash) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Default cash account can only be selected when Payment Mode is Cash.',
+                        ]);
+                    }
+                } elseif ($isCashMode) {
+                    $bankAccount = $this->resolveDefaultCashAccount($companyId, true);
+                    $bankAccountId = $bankAccount->id;
+                }
+
+                if ($bankAccount !== null) {
+                    $currentBalance = round((float) $bankAccount->current_balance, 2);
+                    $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
+                        || strtoupper((string) $bankAccount->account_type) === 'OD';
+
+                    if (! $isOdAccount && $currentBalance < $paidAmount) {
+                        throw ValidationException::withMessages([
+                            'bank_account_id' => 'Insufficient balance in ' . $bankAccount->bank_name . ' (Available: ₹' . number_format($currentBalance, 2) . ').',
+                        ]);
+                    }
+
+                    $newBalance = round($currentBalance - $paidAmount, 2);
+                    $bankAccount->current_balance = $newBalance;
+                    $bankAccount->save();
+
+                    $modeLabel = AmVendorPayment::MODES[$paymentMode] ?? 'Bank Transfer';
+                    $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
+
+                    $bankTxn = BaTransaction::create([
+                        'company_id'       => $companyId,
+                        'bank_account_id'  => $bankAccount->id,
+                        'project_id'       => null,
+                        'type'             => BaTransaction::TYPE_DEBIT,
+                        'source_module'    => $vendor ? BaTransaction::SOURCE_AM_VENDOR_PAYMENT : BaTransaction::SOURCE_MANUAL,
+                        'reference_id'     => null,
+                        'amount'           => $paidAmount,
+                        'balance_after'    => $newBalance,
+                        'transaction_date' => $completion['closed_on'],
+                        'payment_mode'     => $modeCode,
+                        'reference_no'     => $isCashMode ? null : $paymentRef,
+                        'notes'            => $paymentNotes . ' — Vendor: ' . $partyLabel,
+                        'created_by'       => auth()->id(),
+                    ]);
+
+                    $bankTransactionId = $bankTxn->id;
+                }
+
+                if ($vendor) {
+                    $payment = AmVendorPayment::create([
+                        'company_id'           => $companyId,
+                        'vendor_id'            => $vendor->id,
+                        'asset_transaction_id' => $service->id,
+                        'bank_account_id'      => $bankAccountId,
+                        'bank_transaction_id'  => $bankTransactionId,
+                        'amount'               => $paidAmount,
+                        'payment_date'         => $completion['closed_on'],
+                        'payment_mode'         => $paymentMode,
+                        'reference_no'         => $isCashMode ? null : $paymentRef,
+                        'notes'                => $paymentNotes,
+                        'created_by'           => auth()->id(),
+                    ]);
+
+                    if ($bankTransactionId !== null) {
+                        BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $payment->id]);
+                    }
+                } elseif ($bankTransactionId !== null) {
+                    BaTransaction::where('id', $bankTransactionId)->update(['reference_id' => $asset->id]);
+                }
+            }
+        }, 3);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Vendor return recorded and stock updated.',
+        ]);
+    }
+
+    public function scrap(Request $request, int $id): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+
+        $scrap = $request->validate([
+            'quantity'    => ['required', 'integer', 'min:1', 'max:100000'],
+            'source'      => ['required', Rule::in(array_keys(self::LIFECYCLE_STOCK_SOURCES))],
+            'occurred_on' => ['required', 'date_format:Y-m-d', 'before_or_equal:today'],
+            'notes'       => ['required', 'string', 'max:1000'],
+        ]);
+
+        DB::transaction(function () use ($request, $id, $scrap, $companyId): void {
+            $asset = AmAsset::withTrashed()->where('company_id', $companyId)->lockForUpdate()->findOrFail($id);
+            $quantity = (int) $scrap['quantity'];
+
+            if ($quantity > (int) $asset->{$scrap['source']}) {
+                throw ValidationException::withMessages([
+                    'quantity' => 'The selected stock condition does not have that many units.',
+                ]);
+            }
+
+            $asset->{$scrap['source']} = (int) $asset->{$scrap['source']} - $quantity;
+            $asset->total_qty = max(0, (int) $asset->total_qty - $quantity);
+            $asset->scrapped_qty = (int) $asset->scrapped_qty + $quantity;
+            $asset->updateConditionFromStock();
+            $asset->save();
+
+            $asset->logs()->create([
+                'company_id'     => $asset->company_id,
+                'action_type'    => AmAssetLog::ACTION_SCRAP,
+                'qty'            => $quantity,
+                'occurred_on'    => $scrap['occurred_on'],
+                'condition_note' => Str::limit(trim($scrap['notes']), 255, ''),
+                'performed_by'   => auth()->id(),
+            ]);
+        }, 3);
+
+        return response()->json([
+            'status'  => 'success',
+            'message' => 'Scrap recorded and stock updated.',
+        ]);
     }
 
     public function store(Request $request): JsonResponse
@@ -711,7 +1040,7 @@ class AssetController extends Controller
 
             if ($asset->serial_number !== null) {
                 throw ValidationException::withMessages([
-                    'add_qty' => 'Use Record Purchase to receive a serialized machine.',
+                    'add_qty' => 'Cannot add additional stock units to a serialized machine. Create a separate asset record instead.',
                 ]);
             }
 
@@ -889,7 +1218,7 @@ class AssetController extends Controller
 
     public function updateStatus(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
 
         $validated = $request->validate([
             'id' => [
@@ -998,7 +1327,7 @@ class AssetController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $statusFilter = $request->input('status');
 
         $assets = ($statusFilter === 'archived'
