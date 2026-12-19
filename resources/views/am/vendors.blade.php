@@ -363,7 +363,7 @@
                         </div>
                      </div>
 
-                     <!-- 4. Amount -->
+                     <!-- 3. Amount -->
                      <div class="col-sm-12">
                         <div class="d-flex justify-content-start mb-1">
                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-fill-full-due-btn">
@@ -379,7 +379,7 @@
                         </div>
                      </div>
 
-                     <!-- 3. Payment Mode (Synced after Account selection) -->
+                     <!-- 4. Payment Mode (Synced after Account selection) -->
                      <div class="col-sm-6">
                         <div class="input-floating-wrap">
                            <select name="payment_mode" id="am-payment-mode" class="form-select" required>
@@ -425,6 +425,51 @@
 
          <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+         </div>
+      </div>
+   </div>
+</div>
+
+<!-- Revert Payment Confirmation Modal -->
+<div class="modal fade" id="am-revert-payment-modal" tabindex="-1" aria-labelledby="am-revert-payment-modal-title" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-arrow-counterclockwise fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="am-revert-payment-modal-title">Revert Payment?</h5>
+                  <small class="text-muted">Bank/cash ledger will be credited back.</small>
+               </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body p-3 p-md-4">
+            <p class="mb-3">Are you sure you want to revert this payment of <strong class="text-danger" id="am-revert-payment-amount">&#8377;0.00</strong>?</p>
+            <div class="small bg-light border rounded-3 p-3">
+               <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Date</span>
+                  <span class="fw-semibold" id="am-revert-payment-date">-</span>
+               </div>
+               <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Mode</span>
+                  <span class="fw-semibold" id="am-revert-payment-mode">-</span>
+               </div>
+               <div class="d-flex justify-content-between">
+                  <span class="text-muted">Account</span>
+                  <span class="fw-semibold" id="am-revert-payment-bank">None (Cash / Outside Bank)</span>
+               </div>
+            </div>
+            <input type="hidden" id="am-revert-payment-id">
+            <input type="hidden" id="am-revert-payment-vendor-id">
+         </div>
+         <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="am-confirm-revert-payment-btn">
+               <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Confirm Revert
+            </button>
          </div>
       </div>
    </div>
@@ -516,6 +561,7 @@
       const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
       const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
       const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
+      const revertPaymentModal = new bootstrap.Modal(document.getElementById('am-revert-payment-modal'));
       let activeLedgerVendorId = null;
       let activeLedgerVendorName = 'Vendor';
       let currentBalanceDue = 0;
@@ -584,13 +630,13 @@
             $('#am-payment-bank-balance-hint')
                .removeClass('text-success text-warning')
                .addClass('text-muted')
-               .text('Select an account to see available balance & payment modes.');
+               .text('Select an account to debit balance & record bank transaction.');
          } else {
             const typeText = accType ? ' · ' + escapeHtml(accType) : '';
             $('#am-payment-bank-balance-hint')
                .removeClass('text-muted text-warning')
                .addClass('text-success')
-               .html('Available Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
+               .html('Available Bank Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
          }
 
          syncPaymentModeByAccount();
@@ -696,7 +742,12 @@
                   '<td class="text-end pe-3"><div class="fw-semibold text-success">' + formatMoney(p.amount) + '</div>' +
                   balAfterText +
                   '<button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1 am-revert-payment" ' +
-                  'data-payment-id="' + Number(p.id) + '" data-amount="' + escapeHtml(formatMoney(p.amount)) + '" title="Revert Payment">' +
+                  'data-payment-id="' + Number(p.id) + '" ' +
+                  'data-amount="' + escapeHtml(formatMoney(p.amount)) + '" ' +
+                  'data-date="' + escapeHtml(p.payment_date_label) + '" ' +
+                  'data-mode="' + escapeHtml(p.payment_mode_label) + '" ' +
+                  'data-bank="' + escapeHtml(p.bank_info || 'None (Cash / Outside Bank)') + '" ' +
+                  'title="Revert Payment">' +
                   '<i class="bi bi-arrow-counterclockwise me-1"></i>Revert</button></td>' +
                   '</tr>'
                );
@@ -719,15 +770,27 @@
       }
 
       $(document).on('click', '.am-revert-payment', function() {
-         const paymentId = $(this).data('payment-id');
-         const amtLabel = $(this).data('amount') || '';
+         const btn = $(this);
+         const paymentId = btn.data('payment-id');
          const vendorId = activeLedgerVendorId || $('#am-khata-vendor-id').val();
          if (!vendorId || !paymentId) return;
 
-         if (!confirm('Revert payment of ' + amtLabel + '? Bank balance (if debited) will be restored.')) {
-            return;
-         }
+         $('#am-revert-payment-id').val(paymentId);
+         $('#am-revert-payment-vendor-id').val(vendorId);
+         $('#am-revert-payment-amount').html(btn.attr('data-amount') || '&#8377;0.00');
+         $('#am-revert-payment-date').text(btn.attr('data-date') || '-');
+         $('#am-revert-payment-mode').text(btn.attr('data-mode') || '-');
+         $('#am-revert-payment-bank').text(btn.attr('data-bank') || 'None (Cash / Outside Bank)');
 
+         revertPaymentModal.show();
+      });
+
+      $('#am-confirm-revert-payment-btn').on('click', function() {
+         const paymentId = $('#am-revert-payment-id').val();
+         const vendorId = $('#am-revert-payment-vendor-id').val() || activeLedgerVendorId;
+         if (!vendorId || !paymentId) return;
+
+         const revertBtn = $(this).prop('disabled', true).text('Reverting...');
          const url = "{{ route('am.vendors.payments.destroy', ['id' => '__id__', 'paymentId' => '__pid__']) }}"
             .replace('__id__', encodeURIComponent(vendorId))
             .replace('__pid__', encodeURIComponent(paymentId));
@@ -740,6 +803,7 @@
                _token: csrfToken
             },
             success: function(res) {
+               revertPaymentModal.hide();
                if (typeof showAlert === 'function') {
                   showAlert('success', res.message || 'Payment reverted.');
                }
@@ -748,8 +812,11 @@
             },
             error: function(xhr) {
                if (typeof formValidation !== 'undefined') {
-                  formValidation.requestError(document.body, xhr, 'Error reverting payment.');
+                  formValidation.requestError(document.getElementById('am-revert-payment-modal'), xhr, 'Error reverting payment.');
                }
+            },
+            complete: function() {
+               revertBtn.prop('disabled', false).html('<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Confirm Revert');
             }
          });
       });
