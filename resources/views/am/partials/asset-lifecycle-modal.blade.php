@@ -256,22 +256,18 @@
          }
       };
 
-      function syncVendorSelection(selectId, nameInputId, contactInputId) {
-         const selected = $(selectId).find('option:selected');
-         $(nameInputId).val(selected.data('name') || '');
-         const contact = selected.data('contact') || '';
-         $(contactInputId).val(contact);
-      }
-
       $('#am-lc-repair-vendor-id').on('change', function() {
-         syncVendorSelection('#am-lc-repair-vendor-id', '#am-lc-repair-vendor-name', '#am-lc-repair-vendor-contact');
+         if (window.AmAssetsPage) {
+            window.AmAssetsPage.syncVendorContact('#am-lc-repair-vendor-id', '#am-lc-repair-vendor-contact', '#am-lc-repair-vendor-name');
+         }
       });
 
       function syncFooterButton() {
          const cfg = actionConfig[activeLifecycleAction] || actionConfig.repair;
          $('#am-lc-footer-submit')
             .attr('class', cfg.btnClass)
-            .text(cfg.label);
+            .text(cfg.label)
+            .data('originalHtml', cfg.label);
       }
 
       $('#am-lc-tablist button[data-bs-toggle="pill"]').on('shown.bs.tab', function(e) {
@@ -380,41 +376,23 @@
          $(formSelector).on('submit', function(e) {
             e.preventDefault();
             const form = this;
-            if (typeof formValidation !== 'undefined' && !formValidation.validate(form)) return;
 
-            const btn = $('#am-lc-footer-submit');
-            const originalText = btn.text();
-            btn.prop('disabled', true).text('Saving...');
-
-            $.ajax({
-               url: $(form).attr('action'),
-               type: 'POST',
-               data: $(form).serialize(),
-               headers: {
-                  'Accept': 'application/json',
-                  'X-Requested-With': 'XMLHttpRequest'
-               },
-               success: function(response) {
-                  btn.prop('disabled', false).text(originalText);
-                  form.reset();
-                  $(form).find('input[name="vendor_name"]').val('');
-                  if (typeof showAlert === 'function') {
-                     showAlert('success', response.message || 'Lifecycle updated.');
+            if (window.AmAssetsPage) {
+               window.AmAssetsPage.submitAjax({
+                  form: form,
+                  button: '#am-lc-footer-submit',
+                  loadingText: 'Saving...',
+                  successMessage: 'Lifecycle updated.',
+                  errorMessage: 'Failed to save lifecycle update.',
+                  onSuccess: function() {
+                     form.reset();
+                     $(form).find('input[name="vendor_name"]').val('');
+                     if (currentLifecycleAssetId) {
+                        loadLifecycleModal(currentLifecycleAssetId, false);
+                     }
                   }
-                  if (typeof assetsTable !== 'undefined' && assetsTable) {
-                     assetsTable.ajax.reload(null, false);
-                  }
-                  if (currentLifecycleAssetId) {
-                     loadLifecycleModal(currentLifecycleAssetId, false);
-                  }
-               },
-               error: function(xhr) {
-                  btn.prop('disabled', false).text(originalText);
-                  if (typeof formValidation !== 'undefined') {
-                     formValidation.requestError(form, xhr, 'Failed to save lifecycle update.');
-                  }
-               }
-            });
+               });
+            }
          });
       }
 

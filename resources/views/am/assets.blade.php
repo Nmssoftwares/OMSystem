@@ -157,7 +157,7 @@ return [
 @endphp
 
 <div id="amAccountsMetaHolder"
-   data-accounts="{{ json_encode($amAccountsPayload) }}"
+   data-accounts='@json($amAccountsPayload)'
    data-default-cash-id="{{ (int) ($defaultCashAccountId ?? 0) }}"
    data-cash-mode-val="{{ (int) \App\Models\AmVendorPayment::MODE_CASH }}"
    class="d-none"></div>
@@ -273,6 +273,60 @@ return [
          });
       }
 
+      function syncVendorContact(selectSelector, contactSelector, nameSelector = null) {
+         const $opt = jQuery(selectSelector).find('option:selected');
+         if (nameSelector) {
+            jQuery(nameSelector).val($opt.data('name') || '');
+         }
+         jQuery(contactSelector).val($opt.data('contact') || '');
+      }
+
+      function submitAjax(options) {
+         const $form = jQuery(options.form);
+         const $btn = jQuery(options.button);
+         const originalHtml = $btn.data('originalHtml') || $btn.html();
+         $btn.data('originalHtml', originalHtml);
+
+         if (typeof formValidation !== 'undefined' && options.validate !== false) {
+            if (!formValidation.validate($form[0])) return null;
+         }
+
+         $btn.prop('disabled', true).text(options.loadingText || 'Saving...');
+
+         return jQuery.ajax({
+            url: options.url || $form.attr('action'),
+            type: options.type || $form.attr('method') || 'POST',
+            data: options.data || $form.serialize(),
+            headers: {
+               'Accept': 'application/json',
+               'X-Requested-With': 'XMLHttpRequest'
+            }
+         }).done(function(response) {
+            if (typeof showAlert === 'function') {
+               showAlert('success', response.message || options.successMessage || 'Saved successfully.');
+            }
+            if (options.deductAccount) {
+               deductAccountBalance(options.deductAccount.accountId, options.deductAccount.amount);
+               refreshAllAccountDropdowns();
+            }
+            if (options.reloadTable !== false && assetsTable) {
+               assetsTable.ajax.reload(null, false);
+            }
+            if (typeof options.onSuccess === 'function') {
+               options.onSuccess(response);
+            }
+         }).fail(function(xhr) {
+            if (typeof formValidation !== 'undefined') {
+               formValidation.requestError($form[0], xhr, options.errorMessage || 'Request failed.');
+            }
+            if (typeof options.onError === 'function') {
+               options.onError(xhr);
+            }
+         }).always(function() {
+            $btn.prop('disabled', false).html($btn.data('originalHtml'));
+         });
+      }
+
       function getFilters() {
          return {
             condition_status: jQuery(filterSelectors.condition).val() || '',
@@ -329,6 +383,8 @@ return [
          syncPaymentStatusHint: syncPaymentStatusHint,
          deductAccountBalance: deductAccountBalance,
          refreshAllAccountDropdowns: refreshAllAccountDropdowns,
+         syncVendorContact: syncVendorContact,
+         submitAjax: submitAjax,
          getFilters: getFilters,
          syncFilterIndicator: syncFilterIndicator,
          reloadTable: function() {
@@ -480,6 +536,7 @@ return [
             },
             success: function(response) {
                if (typeof showAlert === 'function') showAlert('success', response.message);
+               assetsTable.ajax.reload(null, false);
             },
             error: function(xhr) {
                toggle.checked = !status;
