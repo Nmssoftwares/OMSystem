@@ -330,6 +330,7 @@
                      @csrf
                      <input type="hidden" name="vendor_id" id="am-khata-vendor-id">
 
+                     <!-- 1. Against Specific Bill -->
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
                            <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select"></select>
@@ -337,30 +338,34 @@
                         </div>
                      </div>
 
+                     <!-- 2. Company Account (First) -->
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
-                           <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select">
+                           <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select" required>
                               @foreach($bankAccounts ?? [] as $acc)
                               @php
                               $accNoStr = (string) $acc->account_number;
                               $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+                              $isCash = (bool) $acc->is_system_default || (int) $acc->account_type === \App\Models\BaCompanyAccount::TYPE_CASH;
                               @endphp
                               <option value="{{ $acc->id }}"
                                  data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}"
-                                 data-type="{{ $acc->account_type ?? '' }}">
-                                 {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                 data-type="{{ $acc->account_type ?? '' }}"
+                                 data-is-cash="{{ $isCash ? '1' : '0' }}">
+                                 {{ $acc->bank_name }} ({{ $lastFour }}){{ $isCash ? ' [Default Cash]' : ($acc->is_default ? ' [Default]' : '') }} — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
                               </option>
                               @endforeach
                            </select>
-                           <label for="am-payment-bank-account-id" class="form-label-joint">Company Bank Account</label>
+                           <label for="am-payment-bank-account-id" class="form-label-joint">Company Account (Cash / Bank)*</label>
                         </div>
                         <div class="small text-muted mt-1" id="am-payment-bank-balance-hint">
-                           Select a bank account to debit balance &amp; record bank transaction.
+                           Select an account to see available balance &amp; payment modes.
                         </div>
                      </div>
 
+                     <!-- 4. Amount -->
                      <div class="col-sm-12">
-                        <div class="d-flex justify-content-start">
+                        <div class="d-flex justify-content-start mb-1">
                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-fill-full-due-btn">
                               Fill Due
                            </button>
@@ -374,14 +379,7 @@
                         </div>
                      </div>
 
-                     <div class="col-sm-6">
-                        <div class="d-flex justify-content-end mb-1"></div>
-                        <div class="input-floating-wrap">
-                           <input type="date" name="payment_date" id="am-payment-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " required>
-                           <label for="am-payment-date" class="form-label-joint">Payment Date*</label>
-                        </div>
-                     </div>
-
+                     <!-- 3. Payment Mode (Synced after Account selection) -->
                      <div class="col-sm-6">
                         <div class="input-floating-wrap">
                            <select name="payment_mode" id="am-payment-mode" class="form-select" required>
@@ -393,13 +391,23 @@
                         </div>
                      </div>
 
+                     <!-- 5. Payment Date -->
                      <div class="col-sm-6">
+                        <div class="input-floating-wrap">
+                           <input type="date" name="payment_date" id="am-payment-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " required>
+                           <label for="am-payment-date" class="form-label-joint">Payment Date*</label>
+                        </div>
+                     </div>
+
+                     <!-- 6. Reference No (Hidden for Cash mode) -->
+                     <div class="col-sm-6" id="am-payment-ref-wrap">
                         <div class="input-floating-wrap">
                            <input type="text" name="reference_no" id="am-payment-ref" class="form-control" maxlength="120" placeholder=" ">
                            <label for="am-payment-ref" class="form-label-joint">Transaction / Reference No.</label>
                         </div>
                      </div>
 
+                     <!-- 7. Notes -->
                      <div class="col-12">
                         <div class="input-floating-wrap">
                            <input type="text" name="notes" id="am-payment-notes" class="form-control" maxlength="500" placeholder=" ">
@@ -458,6 +466,7 @@
 <script>
    $(function() {
       const csrfToken = "{{ csrf_token() }}";
+      const CASH_MODE_VAL = "{{ (int) \App\Models\AmVendorPayment::MODE_CASH }}";
       const TYPE_PURCHASE = 1;
       const TYPE_PURCHASE_RETURN = 2;
       const TYPE_REPAIR = 3;
@@ -528,6 +537,45 @@
             .replace(/"/g, '&quot;');
       }
 
+      function syncPaymentModeByAccount() {
+         const $accOpt = $('#am-payment-bank-account-id').find('option:selected');
+         const isCashAccount = String($accOpt.attr('data-is-cash') || '0') === '1';
+         const hasAccount = Boolean($accOpt.val());
+         const $modeSelect = $('#am-payment-mode');
+         const $refWrap = $('#am-payment-ref-wrap');
+         const $refInput = $('#am-payment-ref');
+
+         if (!hasAccount) {
+            $modeSelect.find('option').prop('disabled', false).show();
+            $refWrap.removeClass('d-none');
+            return;
+         }
+
+         $modeSelect.find('option').each(function() {
+            const val = String($(this).val());
+            const isCashOpt = val === CASH_MODE_VAL;
+            if (isCashAccount) {
+               $(this).prop('disabled', !isCashOpt).toggle(isCashOpt);
+            } else {
+               $(this).prop('disabled', isCashOpt).toggle(!isCashOpt);
+            }
+         });
+
+         if (isCashAccount) {
+            $modeSelect.val(CASH_MODE_VAL);
+            $refInput.val('');
+            $refWrap.addClass('d-none');
+         } else {
+            if (String($modeSelect.val()) === CASH_MODE_VAL || !$modeSelect.val()) {
+               const firstEnabled = $modeSelect.find('option:not(:disabled)').first();
+               if (firstEnabled.length) {
+                  $modeSelect.val(firstEnabled.val());
+               }
+            }
+            $refWrap.removeClass('d-none');
+         }
+      }
+
       function syncBankBalanceHint() {
          const selected = $('#am-payment-bank-account-id').find('option:selected');
          const bal = selected.attr('data-balance');
@@ -536,14 +584,16 @@
             $('#am-payment-bank-balance-hint')
                .removeClass('text-success text-warning')
                .addClass('text-muted')
-               .text('Select a bank account to debit balance & record bank transaction.');
-            return;
+               .text('Select an account to see available balance & payment modes.');
+         } else {
+            const typeText = accType ? ' · ' + escapeHtml(accType) : '';
+            $('#am-payment-bank-balance-hint')
+               .removeClass('text-muted text-warning')
+               .addClass('text-success')
+               .html('Available Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
          }
-         const typeText = accType ? ' · ' + escapeHtml(accType) : '';
-         $('#am-payment-bank-balance-hint')
-            .removeClass('text-muted text-warning')
-            .addClass('text-success')
-            .html('Available Bank Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
+
+         syncPaymentModeByAccount();
       }
 
       $('#am-payment-bank-account-id').on('change', syncBankBalanceHint);

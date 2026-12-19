@@ -26,6 +26,7 @@ class VendorController extends Controller
 
         $bankAccounts = BaCompanyAccount::forCompany($companyId)
             ->active()
+            ->orderByDesc('is_system_default')
             ->orderByDesc('is_default')
             ->orderBy('bank_name')
             ->get();
@@ -350,8 +351,8 @@ class VendorController extends Controller
                     ->lockForUpdate()
                     ->findOrFail($bankAccountId);
 
-                $currentBalance = round((float) $bankAccount->current_balance, 2);
-                $isOdAccount = (int) $bankAccount->account_type === BaCompanyAccount::TYPE_OD
+                $currentBalance = round((float)$bankAccount->current_balance, 2);
+                $isOdAccount = (int)$bankAccount->account_type === BaCompanyAccount::TYPE_OD
                     || strtoupper((string) $bankAccount->account_type) === 'OD';
 
                 if (! $isOdAccount && $currentBalance < $amount) {
@@ -429,7 +430,7 @@ class VendorController extends Controller
                 ->lockForUpdate()
                 ->findOrFail($paymentId);
 
-            $amount = round((float) $payment->amount, 2);
+            $amount = round((float)$payment->amount, 2);
 
             if ($payment->bank_account_id !== null) {
                 /** @var BaCompanyAccount|null $bankAccount */
@@ -442,7 +443,7 @@ class VendorController extends Controller
                     $bankAccount->current_balance = $restoredBalance;
                     $bankAccount->save();
 
-                    $modeLabel = AmVendorPayment::MODES[(int) $payment->payment_mode] ?? 'Bank Transfer';
+                    $modeLabel = AmVendorPayment::MODES[(int)$payment->payment_mode] ?? 'Bank Transfer';
                     $modeCode = BaTransaction::resolvePaymentModeId($modeLabel);
 
                     BaTransaction::create([
@@ -596,7 +597,7 @@ class VendorController extends Controller
 
         $vendors = AmVendor::forCompany($companyId)
             ->when($request->filled('vendor_type'), fn($q) => $q->where('vendor_type', $request->string('vendor_type')->toString()))
-            ->when($request->filled('status'), fn($q) => $q->where('status', (int) $request->input('status')))
+            ->when($request->filled('status'), fn($q) => $q->where('status', (int)$request->input('status')))
             ->orderBy('vendor_name')
             ->get();
 
