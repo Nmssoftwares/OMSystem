@@ -210,37 +210,6 @@
    </div>
 </div>
 
-<!-- Delete / Archive Vendor Modal -->
-<div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow">
-         <div class="modal-header bg-light border-bottom py-3">
-            <div class="d-flex align-items-center gap-2">
-               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
-                  <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
-               </div>
-               <div>
-                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Delete Vendor?</h5>
-                  <small class="text-muted">Past bills and ledger records remain intact.</small>
-               </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-         </div>
-         <div class="modal-body p-3 p-md-4">
-            <p class="mb-2">Are you sure you want to delete <strong id="am-delete-vendor-name">this vendor</strong>?</p>
-            <div class="small text-muted bg-light p-2 rounded border">
-               If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
-            </div>
-            <input type="hidden" id="am-delete-vendor-id">
-         </div>
-         <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Yes, Delete</button>
-         </div>
-      </div>
-   </div>
-</div>
-
 <!-- Vendor Ledger Modal -->
 <div class="modal fade" id="am-vendor-ledger-modal" tabindex="-1" aria-labelledby="am-vendor-ledger-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -363,9 +332,7 @@
 
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
-                           <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select">
-                              <option value="" selected>General / Overall Vendor Balance</option>
-                           </select>
+                           <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select"></select>
                            <label for="am-payment-bill-id" class="form-label-joint">Against Specific Bill (Optional)</label>
                         </div>
                      </div>
@@ -373,7 +340,6 @@
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
                            <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select">
-                              <option value="" data-balance="" selected>None (Cash / Outside Bank)</option>
                               @foreach($bankAccounts ?? [] as $acc)
                               @php
                               $accNoStr = (string) $acc->account_number;
@@ -393,12 +359,15 @@
                         </div>
                      </div>
 
-                     <div class="col-sm-6">
-                        <div class="d-flex justify-content-end mb-1">
+                     <div class="col-sm-12">
+                        <div class="d-flex justify-content-start">
                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-fill-full-due-btn">
                               Fill Due
                            </button>
                         </div>
+                     </div>
+
+                     <div class="col-sm-6">
                         <div class="input-floating-wrap">
                            <input type="number" name="amount" id="am-payment-amount" class="form-control" min="0.01" max="999999999.99" step="0.01" placeholder=" " required>
                            <label for="am-payment-amount" class="form-label-joint">Amount (&#8377;)*</label>
@@ -448,6 +417,37 @@
 
          <div class="modal-footer bg-light">
             <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+         </div>
+      </div>
+   </div>
+</div>
+
+<!-- Delete / Archive Vendor Modal -->
+<div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Delete Vendor?</h5>
+                  <small class="text-muted">Past bills and ledger records remain intact.</small>
+               </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body p-3 p-md-4">
+            <p class="mb-2">Are you sure you want to delete <strong id="am-delete-vendor-name">this vendor</strong>?</p>
+            <div class="small text-muted bg-light p-2 rounded border">
+               If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
+            </div>
+            <input type="hidden" id="am-delete-vendor-id">
+         </div>
+         <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Yes, Delete</button>
          </div>
       </div>
    </div>
@@ -584,7 +584,6 @@
          $('#am-payments-count-badge').text(payments.length);
 
          const billSelect = $('#am-payment-bill-id').empty();
-         billSelect.append('<option value="">General / Overall Vendor Balance</option>');
          billOptions.forEach(function(opt) {
             billSelect.append(
                $('<option>').val(opt.id).text(opt.label)
