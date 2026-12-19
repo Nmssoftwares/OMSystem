@@ -968,14 +968,14 @@
             },
             error: function(xhr) {
                $toggle.prop('checked', status === 0);
-               const msg = xhr?.responseJSON?.errors?.status?.[0]
-                  || xhr?.responseJSON?.message
-                  || 'Cannot update vendor status.';
+               const msg = xhr?.responseJSON?.errors?.status?.[0] ||
+                  xhr?.responseJSON?.message ||
+                  'Cannot update vendor status.';
+
                if (typeof showAlert === 'function') {
                   showAlert('danger', msg);
-               }
-               if (typeof formValidation !== 'undefined') {
-                  formValidation.requestError(scope, xhr, msg);
+               } else if (typeof showToast === 'function') {
+                  showToast('danger', msg);
                }
             },
             complete: function() {
