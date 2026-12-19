@@ -474,37 +474,6 @@
       </div>
    </div>
 </div>
-
-<!-- Delete / Archive Vendor Modal -->
-<div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow">
-         <div class="modal-header bg-light border-bottom py-3">
-            <div class="d-flex align-items-center gap-2">
-               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
-                  <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
-               </div>
-               <div>
-                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Delete Vendor?</h5>
-                  <small class="text-muted">Past bills and ledger records remain intact.</small>
-               </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-         </div>
-         <div class="modal-body p-3 p-md-4">
-            <p class="mb-2">Are you sure you want to delete <strong id="am-delete-vendor-name">this vendor</strong>?</p>
-            <div class="small text-muted bg-light p-2 rounded border">
-               If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
-            </div>
-            <input type="hidden" id="am-delete-vendor-id">
-         </div>
-         <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Yes, Delete</button>
-         </div>
-      </div>
-   </div>
-</div>
 @endsection
 
 @section('scripts')
@@ -559,7 +528,6 @@
       }
 
       const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
-      const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
       const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
       const revertPaymentModal = new bootstrap.Modal(document.getElementById('am-revert-payment-modal'));
       let activeLedgerVendorId = null;
@@ -680,6 +648,7 @@
          $('#am-payments-count-badge').text(payments.length);
 
          const billSelect = $('#am-payment-bill-id').empty();
+         billSelect.append('<option value="">General / Overall Vendor Balance</option>');
          billOptions.forEach(function(opt) {
             billSelect.append(
                $('<option>').val(opt.id).text(opt.label)
@@ -972,8 +941,16 @@
       });
 
       $(document).on('change', '.am-vendor-status-toggle', function() {
-         const id = $(this).data('id');
-         const status = $(this).is(':checked') ? 1 : 0;
+         const $toggle = $(this);
+         const id = $toggle.data('id');
+         const status = $toggle.is(':checked') ? 1 : 0;
+         const scope = document.getElementById('am-vendors-table').closest('.card-soft');
+
+         if (typeof formValidation !== 'undefined') {
+            formValidation.clear(scope);
+         }
+
+         $toggle.prop('disabled', true);
 
          $.ajax({
             url: "{{ route('am.vendors.update-status') }}",
@@ -988,36 +965,21 @@
                   showAlert('success', res.message || 'Status updated.');
                }
                vendorsTable.ajax.reload(null, false);
-            }
-         });
-      });
-
-      $(document).on('click', '.am-delete-vendor', function() {
-         $('#am-delete-vendor-id').val($(this).data('id'));
-         $('#am-delete-vendor-name').text($(this).data('name'));
-         deleteModal.show();
-      });
-
-      $('#am-confirm-delete-vendor-btn').on('click', function() {
-         const id = $('#am-delete-vendor-id').val();
-         const deleteBtn = $(this).prop('disabled', true).text('Removing...');
-
-         $.ajax({
-            url: "{{ route('am.vendors.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
-            type: 'POST',
-            data: {
-               _method: 'DELETE',
-               _token: csrfToken
             },
-            success: function(res) {
-               deleteModal.hide();
+            error: function(xhr) {
+               $toggle.prop('checked', status === 0);
+               const msg = xhr?.responseJSON?.errors?.status?.[0]
+                  || xhr?.responseJSON?.message
+                  || 'Cannot update vendor status.';
                if (typeof showAlert === 'function') {
-                  showAlert('success', res.message || 'Vendor removed.');
+                  showAlert('danger', msg);
                }
-               vendorsTable.ajax.reload(null, false);
+               if (typeof formValidation !== 'undefined') {
+                  formValidation.requestError(scope, xhr, msg);
+               }
             },
             complete: function() {
-               deleteBtn.prop('disabled', false).html('<i class="bi bi-trash3 me-1" aria-hidden="true"></i>Confirm Remove');
+               $toggle.prop('disabled', false);
             }
          });
       });

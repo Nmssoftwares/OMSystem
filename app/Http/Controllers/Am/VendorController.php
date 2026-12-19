@@ -131,11 +131,6 @@ class VendorController extends Controller
                     . 'data-status="' . (int) $row->status . '" '
                     . 'title="Edit Vendor" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
                     . '<i class="bi bi-pencil fs-6"></i></button>'
-                    . '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle am-delete-vendor" '
-                    . 'data-id="' . $row->id . '" '
-                    . 'data-name="' . e($row->vendor_name) . '" '
-                    . 'title="Delete Vendor" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;">'
-                    . '<i class="bi bi-trash3 fs-6"></i></button>'
                     . '</div>';
             })
             ->rawColumns(['vendor_info', 'type_badge', 'contact_col', 'balance_due_col', 'status_badge', 'action'])
@@ -342,7 +337,7 @@ class VendorController extends Controller
 
         DB::transaction(function () use ($request, $companyId, $vendor, $validated, $paymentMode, $amount, $referenceNo, $notes): void {
             $bankTransactionId = null;
-            $bankAccountId = ! empty($validated['bank_account_id']) ? (int) $validated['bank_account_id'] : null;
+            $bankAccountId = ! empty($validated['bank_account_id']) ? (int)$validated['bank_account_id'] : null;
 
             if ($bankAccountId !== null) {
                 /** @var BaCompanyAccount $bankAccount */
@@ -535,11 +530,16 @@ class VendorController extends Controller
             'status' => 'required|in:0,1',
         ]);
 
+        $newStatus = (int)$validated['status'];
+        if ($newStatus === 0 && (int)$vendor->status === 1) {
+            $this->assertVendorCanBeDeactivated($vendor);
+        }
+
         $vendor->update([
             ...$validated,
             'vendor_name' => trim($validated['vendor_name']),
             'vendor_code' => ! empty($validated['vendor_code']) ? Str::upper(trim($validated['vendor_code'])) : null,
-            'status' => (int) $validated['status'],
+            'status' => $newStatus,
         ]);
 
         return response()->json([
@@ -557,8 +557,14 @@ class VendorController extends Controller
             'status' => 'required|in:0,1',
         ]);
 
-        $vendor = AmVendor::forCompany($companyId)->findOrFail((int) $validated['id']);
-        $vendor->status = (int) $validated['status'];
+        $vendor = AmVendor::forCompany($companyId)->findOrFail((int)$validated['id']);
+        $newStatus = (int)$validated['status'];
+
+        if ($newStatus === 0 && (int)$vendor->status === 1) {
+            $this->assertVendorCanBeDeactivated($vendor);
+        }
+
+        $vendor->status = $newStatus;
         $vendor->save();
 
         return response()->json([
@@ -567,28 +573,34 @@ class VendorController extends Controller
         ]);
     }
 
-    public function destroy(Request $request, int $id): JsonResponse
+    /**
+     * Block deactivation if vendor has unsettled balance (due or advance) or open repairs.
+     */
+    private function assertVendorCanBeDeactivated(AmVendor $vendor): void
     {
-        $companyId = $request->user()->company_id;
-        $vendor = AmVendor::forCompany($companyId)->findOrFail($id);
+        $summary = $vendor->getLedgerSummary();
+        $balanceDue = round((float) ($summary['balance_due'] ?? 0), 2);
 
-        if ($vendor->transactions()->exists() || $vendor->payments()->exists()) {
-            $vendor->status = 0;
-            $vendor->save();
-            $vendor->delete();
+        $openRepairsCount = $vendor->transactions()
+            ->where('type', AmAssetTransaction::TYPE_REPAIR)
+            ->whereNull('closed_on')
+            ->count();
 
-            return response()->json([
-                'status' => 'success',
-                'message' => 'Vendor archived. Past purchase, repair, and payment records are preserved.',
+        if (abs($balanceDue) >= 0.01 || $openRepairsCount > 0) {
+            $reasons = [];
+            if ($balanceDue > 0) {
+                $reasons[] = 'balance due of ₹' . number_format($balanceDue, 2) . ' is still pending';
+            } elseif ($balanceDue < 0) {
+                $reasons[] = 'advance credit of ₹' . number_format(abs($balanceDue), 2) . ' is still unsettled';
+            }
+            if ($openRepairsCount > 0) {
+                $reasons[] = $openRepairsCount . ' open repair(s) are still pending';
+            }
+
+            throw ValidationException::withMessages([
+                'status' => 'Cannot mark vendor inactive while ' . implode(' and ', $reasons) . '.',
             ]);
         }
-
-        $vendor->delete();
-
-        return response()->json([
-            'status' => 'success',
-            'message' => 'Vendor deleted successfully.',
-        ]);
     }
 
     public function exportPdf(Request $request)
@@ -597,7 +609,7 @@ class VendorController extends Controller
 
         $vendors = AmVendor::forCompany($companyId)
             ->when($request->filled('vendor_type'), fn($q) => $q->where('vendor_type', $request->string('vendor_type')->toString()))
-            ->when($request->filled('status'), fn($q) => $q->where('status', (int)$request->input('status')))
+            ->when($request->filled('status'), fn($q) => $q->where('status', (int) $request->input('status')))
             ->orderBy('vendor_name')
             ->get();
 
