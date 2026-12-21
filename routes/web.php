@@ -24,6 +24,7 @@ Route::middleware(['auth', 'superadmin'])->prefix('superadmin')->name('superadmi
 Route::middleware(['auth', 'role:2'])->prefix('admin')->name('admin.')->group(base_path('routes/modules/admin.php'));
 Route::middleware(['auth', 'module:UM'])->prefix('um')->name('um.')->group(base_path('routes/modules/um.php'));
 Route::middleware(['auth', 'module:CS'])->prefix('cs')->name('cs.')->group(base_path('routes/modules/cs.php'));
+Route::middleware(['auth', 'module:CB'])->prefix('cb')->name('cb.')->group(base_path('routes/modules/cb.php'));
 Route::middleware(['auth', 'module:PS'])->prefix('ps')->name('ps.')->group(base_path('routes/modules/ps.php'));
 Route::middleware(['auth', 'module:PC'])->prefix('pc')->name('pc.')->group(base_path('routes/modules/pc.php'));
 Route::middleware(['auth', 'module:BA'])->prefix('ba')->name('ba.')->group(base_path('routes/modules/ba.php'));

@@ -77,8 +77,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-truck',
                 'dashboard_url' => 'vh/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
 
             // 3. Finance & Accounts
@@ -112,19 +110,26 @@ class ModuleSeeder extends Seeder
                 'dashboard_url' => 'pr/dashboard',
                 'status'        => 1,
             ],
+            [
+                'name'          => 'Client Billing',
+                'short_name'    => 'CB',
+                'group_name'    => 'Finance & Accounts',
+                'group_order'   => 4,
+                'description'   => 'Manage company letterpads for client billing.',
+                'icon'          => 'bi bi-receipt',
+                'dashboard_url' => 'cb/dashboard',
+                'status'        => 1,
+            ],
         ];
 
         // Group fields are trusted seed data outside Module's fillable list.
         Module::unguarded(function () use ($modules) {
             DB::transaction(function () use ($modules) {
-                foreach ($modules as $module) {
-                    $code = $module['short_name'];
-                    unset($module['short_name']);
+                // Serialize seed runs on MySQL even without a unique short_name index.
+                Module::orderBy('id')->lockForUpdate()->get(['id']);
 
-                    Module::orderBy('id')->lockForUpdate()->updateOrCreate(
-                        ['short_name' => $code],
-                        $module
-                    );
+                foreach ($modules as $module) {
+                    Module::updateOrCreate(['short_name' => $module['short_name']], $module);
                 }
             });
         });

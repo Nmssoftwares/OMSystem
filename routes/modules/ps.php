@@ -1,6 +1,7 @@
 <?php
 
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\Ps\ClientBillController;
 use App\Http\Controllers\Ps\DashboardController as PsDashboardController;
 use App\Http\Controllers\Ps\ProjectController;
 use App\Http\Controllers\Ps\ProjectPaymentController;
@@ -39,4 +40,12 @@ Route::prefix('project-payments')->name('project-payments.')->controller(Project
     Route::put('update/{id}', 'update')->name('update');
     Route::delete('delete/{id}', 'destroy')->name('destroy');
     Route::get('export/pdf', 'exportPdf')->name('export.pdf');
+});
+
+Route::name('client-bills.')->controller(ClientBillController::class)->group(function () {
+    Route::get('client-bills', 'index')->name('index');
+    Route::get('projects/{project}/bills', 'index')->whereNumber('project')->name('project');
+    Route::get('client-bills/{bill}/view', 'show')->whereNumber('bill')->name('view');
+    Route::delete('client-bills/{bill}', 'destroy')->whereNumber('bill')->name('destroy');
+    Route::get('client-bills/{bill}/pdf', 'pdf')->whereNumber('bill')->name('pdf');
 });

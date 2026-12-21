@@ -52,7 +52,7 @@
                                 <th>Address</th>
                                 <th>Timeline</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center">Action</th>
+                                <th class="text-center" style="min-width: 135px">Action</th>
                             </tr>
                         </thead>
                     </table>
@@ -157,7 +157,7 @@
                     name: 'action',
                     orderable: false,
                     searchable: false,
-                    className: 'text-center'
+                    className: 'text-center text-nowrap'
                 }
             ]
         });
