@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Module;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -12,9 +13,7 @@ class ModuleSeeder extends Seeder
      */
     public function run(): void
     {
-        $now = now();
-
-        DB::table('modules')->upsert([
+        $modules = [
             // 1. System & Access Control
             [
                 'name'          => 'User Management',
@@ -25,8 +24,17 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-people',
                 'dashboard_url' => 'um/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
+            ],
+
+            [
+                'name'          => 'Company Setting',
+                'short_name'    => 'CS',
+                'group_name'    => 'System & Access Control',
+                'group_order'   => 2,
+                'description'   => 'Manage company categories and units of measure.',
+                'icon'          => 'bi bi-gear',
+                'dashboard_url' => 'cs/dashboard',
+                'status'        => 1,
             ],
 
             // 2. Construction & Operations
@@ -39,8 +47,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-buildings',
                 'dashboard_url' => 'ps/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Asset Management',
@@ -51,8 +57,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-tools',
                 'dashboard_url' => 'am/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Attendance',
@@ -63,8 +67,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-calendar-check',
                 'dashboard_url' => 'at/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Vehicle Management',
@@ -75,8 +77,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-truck',
                 'dashboard_url' => 'vh/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
 
             // 3. Finance & Accounts
@@ -89,8 +89,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-bank',
                 'dashboard_url' => 'ba/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Petty Cash',
@@ -101,8 +99,6 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-wallet2',
                 'dashboard_url' => 'pc/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
             [
                 'name'          => 'Payroll',
@@ -113,18 +109,29 @@ class ModuleSeeder extends Seeder
                 'icon'          => 'bi bi-cash-stack',
                 'dashboard_url' => 'pr/dashboard',
                 'status'        => 1,
-                'created_at'    => $now,
-                'updated_at'    => $now,
             ],
-        ], ['short_name'], [
-            'name',
-            'group_name',
-            'group_order',
-            'description',
-            'icon',
-            'dashboard_url',
-            'status',
-            'updated_at',
-        ]);
+            [
+                'name'          => 'Client Billing',
+                'short_name'    => 'CB',
+                'group_name'    => 'Finance & Accounts',
+                'group_order'   => 4,
+                'description'   => 'Manage company letterpads for client billing.',
+                'icon'          => 'bi bi-receipt',
+                'dashboard_url' => 'cb/dashboard',
+                'status'        => 1,
+            ],
+        ];
+
+        // Group fields are trusted seed data outside Module's fillable list.
+        Module::unguarded(function () use ($modules) {
+            DB::transaction(function () use ($modules) {
+                // Serialize seed runs on MySQL even without a unique short_name index.
+                Module::orderBy('id')->lockForUpdate()->get(['id']);
+
+                foreach ($modules as $module) {
+                    Module::updateOrCreate(['short_name' => $module['short_name']], $module);
+                }
+            });
+        });
     }
 }

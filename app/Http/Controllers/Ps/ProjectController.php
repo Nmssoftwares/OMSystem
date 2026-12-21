@@ -52,7 +52,11 @@ class ProjectController extends Controller
         $companyId = auth()->user()->company_id;
 
         // Eager load projectType and siteIncharge relations
-        $projects = Project::with(['projectType', 'siteIncharge'])->where('company_id', $companyId);
+        $projects = Project::with(['projectType', 'siteIncharge'])
+            ->where('company_id', $companyId)
+            ->withCount(['clientBills' => fn ($bills) => $bills->whereHas('letterpad',
+                fn ($pad) => $pad->where('company_id', $companyId)
+            )]);
 
         return DataTables::of($projects)
             ->addColumn('project_info', function ($row) {
@@ -93,7 +97,12 @@ class ProjectController extends Controller
                 </div>';
             })
             ->addColumn('action', function ($row) {
+                $count = (int) $row->client_bills_count;
                 $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
+                $html .= '<a href="' . route('ps.client-bills.project', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1" title="Bills" aria-label="Bills (' . $count . ')">'
+                    . '<i class="bi bi-receipt fs-6" aria-hidden="true"></i>'
+                    . ($count > 0 ? '<span class="badge rounded-pill bg-primary">' . $count . '</span>' : '')
+                    . '</a>';
                 $html .= '<a href="' . route('ps.projects.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></a>';
                 $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteProjectBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';

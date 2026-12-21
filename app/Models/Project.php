@@ -45,6 +45,12 @@ class Project extends Model
         return $this->hasMany(ProjectPayment::class, 'project_id');
     }
 
+    public function clientBills(): HasMany
+    {
+        return $this->hasMany(CbBill::class, 'project_id')
+            ->where('cb_bills.company_id', auth()->user()->company_id);
+    }
+
     public function getReceivedAmountAttribute(): float
     {
         if ($this->relationLoaded('payments')) {

@@ -30,6 +30,12 @@
                 <span>Project Payments</span>
             </a>
         </li>
+        <li class="nav-item">
+            <a class="nav-link {{ request()->routeIs('ps.client-bills.*') ? '' : 'collapsed' }}" href="{{ route('ps.client-bills.index') }}">
+                <i class="bi bi-receipt"></i>
+                <span>Client Bills</span>
+            </a>
+        </li>
     </ul>
     @include('shared.theme_toggle')
 </aside>
