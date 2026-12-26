@@ -49,3 +49,15 @@ Route::name('client-bills.')->controller(ClientBillController::class)->group(fun
     Route::delete('client-bills/{bill}', 'destroy')->whereNumber('bill')->name('destroy');
     Route::get('client-bills/{bill}/pdf', 'pdf')->whereNumber('bill')->name('pdf');
 });
+
+Route::controller(\App\Http\Controllers\Ps\QuotationController::class)->group(function () {
+    Route::get('projects/{project}/quotation-modal', 'modal')->whereNumber('project')->name('projects.quotation-modal');
+    Route::get('projects/{project}/quotation-revisions', 'revisions')->whereNumber('project')->name('projects.quotation-revisions');
+    Route::get('projects/{project}/quotation', 'open')->whereNumber('project')->name('quotations.open');
+    Route::post('projects/{project}/quotations', 'storeDraft')->whereNumber('project')->name('projects.quotations.store');
+    Route::post('quotations', 'store')->name('quotations.store');
+    Route::get('quotations/{quotation}/edit', 'edit')->whereNumber('quotation')->name('quotations.edit');
+    Route::delete('quotations/{quotation}', 'destroy')->whereNumber('quotation')->name('quotations.destroy');
+    Route::put('quotations/{quotation}', 'update')->whereNumber('quotation')->name('quotations.update');
+    Route::post('quotations/{quotation}/revise', 'revise')->whereNumber('quotation')->name('quotations.revise');
+});

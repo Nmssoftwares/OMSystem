@@ -22,7 +22,7 @@ class BillSheet
 
         return [
             'rows' => $this->details($bill, 'cb_bill_items')->orderBy('position')
-                ->get(['type', 'description', 'length', 'width', 'nung', 'rate']),
+                ->get(['type', 'category_id', 'description', 'length', 'width', 'nung', 'rate']),
             'charges' => $this->details($bill, 'cb_bill_extras')->orderBy('position')
                 ->get(['description', 'qty', 'rate as amount']),
         ];
@@ -48,6 +48,7 @@ class BillSheet
         foreach ($rows as $i => $row) {
             $items[$i] = $keys + [
                 'position' => $i, 'type' => $row['type'], 'description' => $row['description'] ?? null,
+                'category_id' => $row['type'] === 'category' ? ($row['category_id'] ?? null) : null,
                 'length' => $row['length'] ?? null, 'width' => $row['width'] ?? null,
                 'nung' => $row['nung'] ?? null, 'rate' => $row['rate'] ?? null,
                 'total' => 0, 'amount' => 0,

@@ -62,6 +62,7 @@ $endDateValue = $project->end_date ? \Carbon\Carbon::parse($project->end_date)->
 
                     <div class="section-title mt-0 mb-3 fw-bold text-dark d-flex justify-content-between align-items-center ps-project-form-heading" style="font-size: 15px;">
                         <span><i class="bi bi-kanban text-primary me-1" aria-hidden="true"></i>Edit Project / Site</span>
+                        <a class="btn btn-outline-primary btn-sm ms-auto" href="{{ route('ps.quotations.open', $project->id) }}">Quotation</a>
                         <a href="{{ route('ps.projects.index') }}" class="btn btn-outline-secondary btn-sm px-3 fw-semibold" style="height: 32px; display: inline-flex; align-items: center; border-radius: 8px; font-size: 0.78rem;">
                             <i class="bi bi-arrow-left me-1" aria-hidden="true"></i>View Projects
                         </a>
