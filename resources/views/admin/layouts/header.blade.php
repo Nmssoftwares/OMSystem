@@ -13,8 +13,8 @@
    </div>
 
    <div class="header-page-title d-none d-lg-flex align-items-center gap-2 text-white fw-semibold" style="font-size: 14px; letter-spacing: 0.4px;">
-      <i class="bi bi-buildings"></i>
-      <span>{{ auth()->user()->company?->company_name ?? 'Company Admin' }}</span>
+      <i class="bi bi-person-fill-gear"></i>
+      <span>Admin</span>
    </div>
 
    <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->

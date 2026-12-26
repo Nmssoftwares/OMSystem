@@ -7,12 +7,6 @@
          </a>
       </li>
       <li class="nav-item">
-         <a class="nav-link {{ request()->routeIs('admin.settings') ? '' : 'collapsed' }}" href="{{ route('admin.settings') }}">
-            <i class="bi bi-gear-fill"></i>
-            <span>Settings</span>
-         </a>
-      </li>
-      <li class="nav-item">
          <a class="nav-link {{ request()->routeIs('admin.profile*') ? '' : 'collapsed' }}" href="{{ route('admin.profile') }}">
             <i class="bi bi-person-circle"></i>
             <span>Profile</span>

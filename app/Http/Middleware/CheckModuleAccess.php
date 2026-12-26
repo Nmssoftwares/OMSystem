@@ -20,25 +20,30 @@ class CheckModuleAccess
     public function handle(Request $request, Closure $next, string $moduleShortName): Response
     {
         // 1. Check user login
-        if (!Auth::check()) {
+        if (! Auth::check()) {
             return redirect()->route('login');
         }
 
         $user = Auth::user();
+        $role = (int) $user->role;
 
         // Super Admins bypass company and individual module assignments.
-        if ((int) $user->role === User::ROLE_SUPER_ADMIN) {
+        if ($role === User::ROLE_SUPER_ADMIN) {
             return $next($request);
         }
 
-        if (!in_array((int) $user->role, [User::ROLE_COMPANY_ADMIN, User::ROLE_USER], true)) {
+        if (! in_array($role, [User::ROLE_COMPANY_ADMIN, User::ROLE_USER], true)) {
             return $this->denyAccess($request, $moduleShortName, 'Your account does not have module access.');
         }
 
         $companyId = $user->company_id;
+        if (! $companyId) {
+            return $this->denyAccess($request, $moduleShortName, 'Company context is missing for your account.');
+        }
+
         $targetShortName = strtoupper(trim($moduleShortName));
 
-        // 3. Step 1: Verify Company Subscription (assign_modules)
+        // 2. Verify Company Subscription (assign_modules)
         $companyHasModule = DB::table('assign_modules')
             ->join('modules', 'assign_modules.module_id', '=', 'modules.id')
             ->where('assign_modules.company_id', $companyId)
@@ -46,11 +51,16 @@ class CheckModuleAccess
             ->whereRaw('UPPER(modules.short_name) = ?', [$targetShortName])
             ->exists();
 
-        if (!$companyHasModule) {
+        if (! $companyHasModule) {
             return $this->denyAccess($request, $moduleShortName, "The '{$moduleShortName}' module is not subscribed or is inactive for your organization.");
         }
 
-        // Company Admins and employees must both have an individual assignment.
+        // Company Admins have access to company-assigned modules without user_modules entries.
+        if ($role === User::ROLE_COMPANY_ADMIN) {
+            return $next($request);
+        }
+
+        // 3. Regular users require explicit assignment in user_modules.
         $userHasPermission = DB::table('user_modules')
             ->join('modules', 'user_modules.module_id', '=', 'modules.id')
             ->where('user_modules.company_id', $companyId)
@@ -59,7 +69,7 @@ class CheckModuleAccess
             ->whereRaw('UPPER(modules.short_name) = ?', [$targetShortName])
             ->exists();
 
-        if (!$userHasPermission) {
+        if (! $userHasPermission) {
             return $this->denyAccess($request, $moduleShortName, "You do not have permission to access the '{$moduleShortName}' workspace. Please contact your company administrator.");
         }
 

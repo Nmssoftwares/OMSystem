@@ -1,7 +1,7 @@
 <header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: linear-gradient(90deg, #1d3557 0%, #2b4c7e 100%) !important; height: 60px; z-index: 997;">
     <!-- Left: Logo & Sidebar Toggle Button -->
     <div class="d-flex align-items-center gap-3">
-        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('user.dashboard') }}" class="logo d-flex align-items-center text-decoration-none">
+        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('um.dashboard') }}" class="logo d-flex align-items-center text-decoration-none">
             <i class="bi bi-shield-lock-fill fs-3 text-white me-2"></i>
             <span class="fs-4 fw-bold text-white tracking-wide">OmSystem</span>
         </a>
@@ -12,10 +12,9 @@
         </button>
     </div>
 
-    <!-- Center: Clean Module Title -->
     <div class="header-page-title d-none d-lg-flex align-items-center gap-2 text-white fw-semibold" style="font-size: 14px; letter-spacing: 0.4px;">
-        <i class="bi bi-people-fill"></i>
-        <span>User Management</span>
+        <i class="bi bi-tools"></i>
+        <span>Asset Management</span>
     </div>
 
     <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->
