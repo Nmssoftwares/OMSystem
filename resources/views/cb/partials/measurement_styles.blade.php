@@ -51,6 +51,15 @@
     #cbSheet input::-webkit-inner-spin-button { appearance: none; }
     #cbSheet table button { font-size: 12px; padding: 5px 7px; margin-inline: 2px; }
     #cbSheet table select { font-size: 12px; padding-inline: 4px; }
+    #cbSheet .cb-choices {
+        margin-top: 4px; max-height: 11rem; overflow-y: auto; padding: 3px;
+        border: 1px solid #cbd5e1; background: #fff; border-radius: 7px;
+    }
+    #cbSheet .cb-choices button {
+        display: flex; align-items: center; justify-content: space-between; gap: 8px;
+        text-align: left; width: 100%; margin: 0; border: 0; white-space: normal; overflow-wrap: anywhere;
+    }
+    #cbSheet .cb-choices button:is(:hover,[aria-selected="true"]) { background: #e8eff9; color: #0f2a52; }
     #cbSheet output { font-weight: 600; }
     #cbSheet .bill-grand-total td { background: #0f2a52; color: white; padding: 13px 10px; font-size: 16px; text-transform: uppercase; white-space: nowrap; }
     #cbSheet .save-bill { background: #0f2a52; color: white; padding: 10px 20px; font-weight: 600; }

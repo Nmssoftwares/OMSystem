@@ -52,7 +52,7 @@
                                 <th>Address</th>
                                 <th>Timeline</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center" style="min-width: 135px">Action</th>
+                                <th class="text-center" style="min-width: 260px">Action</th>
                             </tr>
                         </thead>
                     </table>
@@ -61,6 +61,8 @@
         </div>
     </div>
 </section>
+
+@include('ps.quotation_modal')
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalTitle" aria-hidden="true">

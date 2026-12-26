@@ -29,7 +29,7 @@
                 <h2 class="bill-caption text-center fw-bold text-body">INVOICE</h2>
                 <div class="row g-3">
                     @foreach(['bill_no' => 'BILL NO', 'bill_date' => 'BILL DATE', 'to_name' => 'TO', 'to_address' => 'ADD'] as $field => $label)
-                        <div class="{{ str_starts_with($field, 'bill_') ? 'col-sm-6' : 'col-12' }}">
+                        <div class="{{ str_starts_with($field, 'bill_') ? 'col-sm-4' : 'col-12' }}">
                             <label class="form-label fw-semibold small text-body" for="{{ $field }}">{{ $label }}</label>
                             @if($field === 'to_address')
                                 <textarea class="form-control @error($field) is-invalid @enderror" name="{{ $field }}" id="{{ $field }}" maxlength="16000" rows="2">{{ old($field, $bill->$field) }}</textarea>
@@ -40,6 +40,24 @@
                             @endif
                             @error($field)<div class="invalid-feedback">{{ $message }}</div>@enderror
                         </div>
+                        @if($field === 'bill_date')
+                            <div class="col-sm-4 d-print-none">
+                                <label for="quotation_id" class="form-label fw-semibold small text-body">Quotation SR No.</label>
+                                <select id="quotation_id" name="quotation_id" class="form-select"
+                                    data-project="{{ $bill->project_id }}"
+                                    data-letterpad="{{ $bill->letterpad_id }}"
+                                    data-category-rates="{{ route('cb.projects.quotation-category-rates', ['project' => $bill->project_id, 'letterpad_id' => $bill->letterpad_id]) }}" aria-describedby="quotation-feedback">
+                                    <option value="">None / Manual Rates</option>
+                                    @foreach($quotations as $quote)
+                                        <option value="{{ $quote->id }}" @selected($bill->quotation_id == $quote->id)
+                                            data-rates="{{ route('cb.quotations.rates', $quote->id) }}">
+                                            SR #{{ $quote->sr_no }} - {{ $quote->quotation_no }}{{ $quote->quotation_date ? ' ('.date('d-m-Y', strtotime($quote->quotation_date)).')' : '' }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                <small id="quotation-feedback" role="status"></small>
+                            </div>
+                        @endif
                     @endforeach
                 </div>
                 @include('cb.partials.measurements')

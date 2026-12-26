@@ -19,10 +19,17 @@ Route::prefix('letterpads')->name('letterpads.')->controller(LetterpadController
     Route::delete('delete/{id}', 'destroy')->whereNumber('id')->name('destroy');
 });
 
+Route::get('projects/{project}/quotation-category-rates', [BillController::class, 'categoryRates'])
+    ->whereNumber('project')->name('projects.quotation-category-rates');
+
+Route::get('quotations/{quotation}/rates', [BillController::class, 'rates'])
+    ->whereNumber('quotation')->name('quotations.rates');
+
 Route::prefix('bills')->name('bills.')->controller(BillController::class)->group(function () {
     Route::get('options', 'options')->name('options');
     Route::post('/', 'store')->name('store');
     Route::get('{id}/edit', 'edit')->whereNumber('id')->name('edit');
     Route::post('{id}/scan', [BillScanController::class, 'scan'])->whereNumber('id')->middleware('throttle:10,1')->name('scan');
+    Route::delete('{id}', 'destroy')->whereNumber('id')->name('destroy');
     Route::put('{id}', 'update')->whereNumber('id')->name('update');
 });

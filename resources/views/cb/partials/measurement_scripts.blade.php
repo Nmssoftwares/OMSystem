@@ -34,7 +34,7 @@
                             this.rows.push(this.makeRow('category'), this.makeRow('measurement'));
                         } else {
                             this.rows = saved.rows.map(row => ({
-                                ...this.makeRow(row.type), description: row.description ?? '',
+                                ...this.makeRow(row.type), category_id: row.category_id ?? null, description: row.description ?? '',
                                 rate: numeric(row.rate), length: numeric(row.length),
                                 width: numeric(row.width), nung: numeric(row.nung),
                             }));
@@ -44,6 +44,11 @@
                             }));
                         }
                         const form = this.$root.closest('form');
+                        const quotation = form.elements.quotation_id;
+                        this.loadCategories(quotation.dataset.categoryRates);
+                        this.appliedQuotation = quotation.value;
+                        this.latestQuotation = quotation.options[1]?.value ?? '';
+                        quotation.addEventListener('change', () => this.applyQuotation(quotation));
                         form.addEventListener('input', () => { this.saveMessage = ''; });
                         form.addEventListener('submit', event => {
                             event.preventDefault();
@@ -62,7 +67,165 @@
                         });
                     },
 
+                    quotedCategories: [],
+                    activeCategory: null,
+                    highlighted: -1,
+                    appliedQuotation: '',
+                    latestQuotation: '',
+                    revisionRates: null,
+                    suggestedPrices: {},
+                    categoryError: false,
+
+                    async loadCategories(url) {
+                        try {
+                            const response = await fetch(url, {headers: {Accept: 'application/json'}, cache: 'no-store'});
+                            if (!response.ok) throw new Error();
+                            this.quotedCategories = await response.json();
+                        } catch {
+                            this.categoryError = true;
+                        }
+                    },
+
+                    normalizeName(name) {
+                        return (name || '').trim().replace(/\s+/g, ' ').toLowerCase();
+                    },
+
+                    suggestions(row) {
+                        if (this.activeCategory !== row.id || row.type !== 'category') return [];
+                        const term = this.normalizeName(row.description);
+                        return this.quotedCategories.filter(entry => this.normalizeName(entry.category_name).includes(term));
+                    },
+
+                    rateKey(row) {
+                        return row.category_id != null
+                            ? 'cat_' + row.category_id : 'custom:' + this.normalizeName(row.description);
+                    },
+
+                    setSuggestedPrice(row, rate) {
+                        row.rate = rate ? Number(rate.price) : '';
+                        if (rate) this.suggestedPrices[row.id] = row.rate;
+                        else delete this.suggestedPrices[row.id];
+                    },
+
+                    openCategories(row) {
+                        this.activeCategory = row.type === 'category' ? row.id : null;
+                        this.highlighted = -1;
+                    },
+
+                    editCategory(row) {
+                        if (row.type !== 'category') return;
+                        // A typed label no longer identifies a permanent CS category.
+                        row.category_id = null;
+                        if (this.suggestedPrices[row.id] === row.rate) row.rate = '';
+                        delete this.suggestedPrices[row.id];
+                        this.openCategories(row);
+                    },
+
+                    categoryKey(row, event) {
+                        const choices = this.suggestions(row);
+                        if (!choices.length) return;
+                        if (event.key === 'Escape') {
+                            this.activeCategory = null;
+                        } else if (event.key === 'Enter') {
+                            event.preventDefault();
+                            const exact = choices.filter(entry => this.normalizeName(entry.category_name) === this.normalizeName(row.description));
+                            const choice = choices[this.highlighted] || (exact.length === 1 ? exact[0] : null);
+                            if (choice) this.chooseCategory(row, choice);
+                        } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                            event.preventDefault();
+                            this.highlighted = Math.min(choices.length - 1, Math.max(0,
+                                this.highlighted + (event.key === 'ArrowDown' ? 1 : -1)));
+                            this.$nextTick(() => document.getElementById('cb-choice-' + row.id + '-' + this.highlighted)
+                                ?.scrollIntoView({block: 'nearest'}));
+                        }
+                    },
+
+                    chooseCategory(row, category) {
+                        row.category_id = category.category_id ?? null;
+                        row.description = category.category_name;
+                        this.activeCategory = null;
+                        this.saveMessage = '';
+                        // Manual mode only seeds an empty input. Never replace a typed amount.
+                        if (!this.appliedQuotation && row.rate !== '' && row.rate != null
+                            && this.suggestedPrices[row.id] !== row.rate) return;
+
+                        const target = this.appliedQuotation || this.latestQuotation;
+                        const rate = this.appliedQuotation && this.revisionRates
+                            ? this.revisionRates.get(this.rateKey(row))
+                            : category.rates.find(entry => String(entry.quotation_id) === target);
+                        this.setSuggestedPrice(row, rate);
+                    },
+
+                    loadingRates: false,
+
+                    async applyQuotation(select) {
+                        const feedback = document.getElementById('quotation-feedback');
+                        const option = select.selectedOptions[0];
+                        if (this.scanning || this.saving || this.loadingRates) {
+                            select.value = this.appliedQuotation;
+                            feedback.textContent = 'Finish the current operation before switching rates.';
+                            return;
+                        }
+                        this.saveMessage = '';
+                        if (!option.value) {
+                            this.appliedQuotation = '';
+                            this.revisionRates = null;
+                            this.suggestedPrices = {};
+                            feedback.textContent = 'Current rates kept for manual editing.';
+                            return;
+                        }
+
+                        this.loadingRates = true;
+                        select.disabled = true;
+                        feedback.textContent = 'Loading rates…';
+                        try {
+                            const response = await fetch(option.dataset.rates, {headers: {Accept: 'application/json'}, cache: 'no-store'});
+                            const result = await response.json();
+                            if (!response.ok || String(result.project_id) !== select.dataset.project || String(result.letterpad_id) !== select.dataset.letterpad) {
+                                throw new Error(result.message || 'Unable to load this quotation.');
+                            }
+
+                            const rates = new Map();
+                            for (const rate of Object.values(result.rates)) {
+                                const key = this.rateKey({category_id: rate.category_id, description: rate.custom_category_name});
+                                if (rates.has(key)) throw new Error('Ambiguous category rates. Check the quotation.');
+                                rates.set(key, rate);
+                            }
+                            this.revisionRates = rates;
+                            this.appliedQuotation = option.value;
+                            let count = 0;
+                            let missing = 0;
+                            for (const row of this.rows) {
+                                if (row.type !== 'category') continue;
+                                const key = this.rateKey(row);
+                                const rate = rates.get(key);
+                                if (rate) {
+                                    this.setSuggestedPrice(row, rate);
+                                    count++;
+                                } else if (row.category_id != null || this.quotedCategories.some(entry => entry.key === key)
+                                    || this.suggestedPrices[row.id] !== undefined) {
+                                    // Never carry a different revision's price into the selected one.
+                                    this.setSuggestedPrice(row, null);
+                                    missing++;
+                                }
+                            }
+                            feedback.textContent = count + ' rates updated.' + (missing ? ' ' + missing + ' unavailable in this revision and cleared.' : '');
+
+                        } catch (error) {
+                            select.value = this.appliedQuotation;
+                            feedback.textContent = error instanceof SyntaxError ? 'Could not load rates. Try again.' : error.message;
+                        } finally {
+                            select.disabled = false;
+                            this.loadingRates = false;
+                        }
+                    },
+
                     async saveBill(form) {
+                        if (this.loadingRates) {
+                            this.saveError = true;
+                            this.saveMessage = 'Wait for the quotation rates to load, then save again.';
+                            return;
+                        }
                         if (this.saving || this.scanning) return;
                         this.saving = true;
                         this.saveError = false;
@@ -89,7 +252,7 @@
                     },
 
                     async scanPhoto() {
-                        if (this.scanning || this.saving) {
+                        if (this.scanning || this.saving || this.loadingRates) {
                             return;
                         }
 
@@ -156,6 +319,9 @@
                     },
 
                     onTypeChange(row) {
+                        row.category_id = null;
+                        delete this.suggestedPrices[row.id];
+                        this.activeCategory = null;
                         if (row.type === 'measurement' && (row.nung === '' || row.nung === null)) {
                             row.nung = 1;
                         }
@@ -164,6 +330,7 @@
                     makeRow(type) {
                         return {
                             id: this.nextId++,
+                            category_id: null,
                             type,
                             description: '',
                             rate: '',
