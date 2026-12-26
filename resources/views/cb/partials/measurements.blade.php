@@ -1,4 +1,87 @@
 <div id="cbSheet" class="mt-4" x-data="cbMeasurements">
+    <section x-cloak aria-labelledby="summary-title">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <h2 id="summary-title" class="font-bold">Grand Total Summary</h2>
+            <button type="button" x-on:click="addCharge()"
+                class="bill-no-print font-semibold text-teal-800">
+                + Add Extra / Fixed Item
+            </button>
+        </div>
+
+        <div class="bill-table-wrap" tabindex="0" role="region" aria-label="Grand total summary table">
+            <table class="w-full">
+                <thead class="font-semibold">
+                    <tr>
+                        <th scope="col" class="w-16 text-center">Sr No.</th>
+                        <th scope="col" class="text-left">Item Description</th>
+                        <th scope="col" class="w-28 text-right">Total</th>
+                        <th scope="col" class="w-28 text-right">Rate</th>
+                        <th scope="col" class="w-32 text-right">Amount</th>
+                        <th scope="col" class="bill-no-print w-20 text-center">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <template x-for="(group, idx) in summary" :key="group.id">
+                        <tr>
+                            <td class="text-center font-semibold" x-text="idx + 1"></td>
+                            <th scope="row" class="text-left font-semibold" x-text="group.name"></th>
+                            <td class="text-right" x-text="formatArea(group.area)"></td>
+                            <td class="text-right">
+                                <input type="number" min="0" step="any" inputmode="decimal"
+                                    :value="group.rate || ''" :disabled="group.id === 'uncategorized'"
+                                    x-on:input="updateCategoryRate(group.id, $event.target.value)"
+                                    placeholder="0"
+                                    :aria-label="'Rate for ' + group.name"
+                                    class="bill-no-print w-20 text-right">
+                                <span class="bill-print-value" x-text="formatMoney(group.rate)"></span>
+                            </td>
+                            <td class="text-right font-semibold" x-text="formatMoney(group.amount)"></td>
+                            <td class="bill-no-print text-center text-slate-400">Auto</td>
+                        </tr>
+                    </template>
+
+                    <template x-for="(charge, cIdx) in charges" :key="charge.id">
+                        <tr>
+                            <td class="text-center font-semibold" x-text="summary.length + cIdx + 1"></td>
+                            <td>
+                                <input type="text" maxlength="1000" aria-label="Extra item description" x-model="charge.description" placeholder="e.g. Machine return tempo rent"
+                                    :id="'bill-charge-' + charge.id"
+                                    class="bill-no-print w-full">
+                                <span class="bill-print-value font-semibold" x-text="charge.description"></span>
+                            </td>
+                            <td class="text-right">
+                                <input type="number" min="0" step="any" inputmode="decimal" aria-label="Extra quantity" x-model.number="charge.qty"
+                                    placeholder="1"
+                                    class="bill-no-print w-20 text-right">
+                                <span class="bill-print-value" x-text="charge.qty || ''"></span>
+                            </td>
+                            <td class="text-right">
+                                <input type="number" min="0" step="any" inputmode="decimal" aria-label="Fixed amount or unit rate" x-model.number="charge.amount"
+                                    placeholder="Rate/Amt"
+                                    class="bill-no-print w-20 text-right">
+                                <span class="bill-print-value" x-text="formatMoney(charge.amount)"></span>
+                            </td>
+                            <td class="text-right font-semibold" x-text="formatMoney(chargeTotal(charge))"></td>
+                            <td class="bill-no-print text-center">
+                                <button type="button" x-on:click="charges.splice(cIdx, 1)"
+                                    class="font-semibold text-red-700">
+                                    Delete
+                                </button>
+                            </td>
+                        </tr>
+                    </template>
+                </tbody>
+                <tfoot>
+                    <tr class="bill-grand-total font-bold text-white">
+                        <td colspan="4" class="text-right">Total Amount</td>
+                        <td class="text-right" x-text="formatMoney(grandTotal)"></td>
+                        <td class="bill-no-print"></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    </section>
+
     <section x-cloak aria-labelledby="measurements-title">
         <small x-show="categoryError" class="bill-no-print">Quotation suggestions unavailable. You can still enter rates manually.</small>
         <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -7,7 +90,6 @@
                 <button type="button" x-on:click="addRow('category')" class="font-semibold text-teal-800">+ Add Category</button>
                 <button type="button" x-on:click="addRow('heading')" class="font-semibold">+ Add Heading</button>
                 <button type="button" x-on:click="addRow('measurement')" class="bg-teal-800 font-semibold text-white">+ Add Measurement</button>
-                <button type="button" x-on:click="window.print()" class="font-semibold">Print / Save as PDF</button>
             </div>
         </div>
 
@@ -130,91 +212,9 @@
             </table>
         </div>
     </section>
-
-    <section x-cloak aria-labelledby="summary-title">
-        <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-            <h2 id="summary-title" class="font-bold">Grand Total Summary</h2>
-            <button type="button" x-on:click="addCharge()"
-                class="bill-no-print font-semibold text-teal-800">
-                + Add Extra / Fixed Item
-            </button>
-        </div>
-
-        <div class="bill-table-wrap" tabindex="0" role="region" aria-label="Grand total summary table">
-            <table class="w-full">
-                <thead class="font-semibold">
-                    <tr>
-                        <th scope="col" class="w-16 text-center">Sr No.</th>
-                        <th scope="col" class="text-left">Item Description</th>
-                        <th scope="col" class="w-28 text-right">Total</th>
-                        <th scope="col" class="w-28 text-right">Rate</th>
-                        <th scope="col" class="w-32 text-right">Amount</th>
-                        <th scope="col" class="bill-no-print w-20 text-center">Action</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    <template x-for="(group, idx) in summary" :key="group.id">
-                        <tr>
-                            <td class="text-center font-semibold" x-text="idx + 1"></td>
-                            <th scope="row" class="text-left font-semibold" x-text="group.name"></th>
-                            <td class="text-right" x-text="formatArea(group.area)"></td>
-                            <td class="text-right">
-                                <input type="number" min="0" step="any" inputmode="decimal"
-                                    :value="group.rate || ''" :disabled="group.id === 'uncategorized'"
-                                    x-on:input="updateCategoryRate(group.id, $event.target.value)"
-                                    placeholder="0"
-                                    :aria-label="'Rate for ' + group.name"
-                                    class="bill-no-print w-20 text-right">
-                                <span class="bill-print-value" x-text="formatMoney(group.rate)"></span>
-                            </td>
-                            <td class="text-right font-semibold" x-text="formatMoney(group.amount)"></td>
-                            <td class="bill-no-print text-center text-slate-400">Auto</td>
-                        </tr>
-                    </template>
-
-                    <template x-for="(charge, cIdx) in charges" :key="charge.id">
-                        <tr>
-                            <td class="text-center font-semibold" x-text="summary.length + cIdx + 1"></td>
-                            <td>
-                                <input type="text" maxlength="1000" aria-label="Extra item description" x-model="charge.description" placeholder="e.g. Machine return tempo rent"
-                                    :id="'bill-charge-' + charge.id"
-                                    class="bill-no-print w-full">
-                                <span class="bill-print-value font-semibold" x-text="charge.description"></span>
-                            </td>
-                            <td class="text-right">
-                                <input type="number" min="0" step="any" inputmode="decimal" aria-label="Extra quantity" x-model.number="charge.qty"
-                                    placeholder="1"
-                                    class="bill-no-print w-20 text-right">
-                                <span class="bill-print-value" x-text="charge.qty || ''"></span>
-                            </td>
-                            <td class="text-right">
-                                <input type="number" min="0" step="any" inputmode="decimal" aria-label="Fixed amount or unit rate" x-model.number="charge.amount"
-                                    placeholder="Rate/Amt"
-                                    class="bill-no-print w-20 text-right">
-                                <span class="bill-print-value" x-text="formatMoney(charge.amount)"></span>
-                            </td>
-                            <td class="text-right font-semibold" x-text="formatMoney(chargeTotal(charge))"></td>
-                            <td class="bill-no-print text-center">
-                                <button type="button" x-on:click="charges.splice(cIdx, 1)"
-                                    class="font-semibold text-red-700">
-                                    Delete
-                                </button>
-                            </td>
-                        </tr>
-                    </template>
-                </tbody>
-                <tfoot>
-                    <tr class="bill-grand-total font-bold text-white">
-                        <td colspan="4" class="text-right">Total Amount</td>
-                        <td class="text-right" x-text="formatMoney(grandTotal)"></td>
-                        <td class="bill-no-print"></td>
-                    </tr>
-                </tfoot>
-            </table>
-        </div>
-    </section>
-    <div x-cloak class="bill-no-print d-flex flex-wrap justify-content-end align-items-center gap-3">
+    <div x-cloak class="bill-no-print d-flex flex-wrap justify-content-end align-items-center gap-2">
         <span role="status" x-text="saveMessage" :class="saveError ? 'text-red-700' : 'text-success'"></span>
+        <button type="button" x-on:click="window.print()" class="font-semibold" style="color: #0f2a52; border-color: #0f2a52;">Print / Save as PDF</button>
         <button class="save-bill" type="submit" :disabled="saving || scanning">
             <i class="bi bi-floppy me-1"></i><span x-text="saving ? 'Saving...' : 'Save Bill'">Save Bill</span>
         </button>

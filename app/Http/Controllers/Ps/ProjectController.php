@@ -98,17 +98,17 @@ class ProjectController extends Controller
             })
             ->addColumn('action', function ($row) {
                 $count = (int) $row->client_bills_count;
-                $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-                $html .= '<a href="' . route('ps.client-bills.project', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1" title="Bills" aria-label="Bills (' . $count . ')">'
+                $html = '<div class="project-actions d-inline-flex align-items-center justify-content-center gap-2 flex-nowrap">';
+                $html .= '<a href="' . route('ps.client-bills.project', $row->id) . '" class="btn btn-sm btn-outline-primary position-relative" title="Client Bills" aria-label="Client Bills (' . $count . ')">'
                     . '<i class="bi bi-receipt fs-6" aria-hidden="true"></i>'
-                    . ($count > 0 ? '<span class="badge rounded-pill bg-primary">' . $count . '</span>' : '')
+                    . ($count > 0 ? '<span class="badge rounded-pill bg-primary project-bill-count" aria-hidden="true">' . $count . '</span>' : '')
                     . '</a>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-primary rounded-pill d-inline-flex align-items-center gap-1"'
-                    . ' title="Quotation" data-bs-toggle="modal" data-bs-target="#quotationManager"'
-                    . ' data-url="' . e(route('ps.projects.quotation-modal', $row->id)) . '">'
-                    . '<i class="bi bi-file-earmark-text fs-6" aria-hidden="true"></i>Quotation</button>';
-                $html .= '<a href="' . route('ps.projects.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6" aria-hidden="true"></i></a>';
-                $html .= '<button type="button" class="btn btn-sm btn-outline-danger rounded-circle deleteProjectBtn" data-id="' . $row->id . '" title="Delete" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
+                $html .= '<a href="' . e(route('ps.projects.quotations', $row->id)) . '" class="btn btn-sm btn-outline-primary" title="Project Quotation" aria-label="Project Quotation">'
+                    . '<i class="bi bi-file-earmark-text fs-6" aria-hidden="true"></i></a>';
+                $html .= '<a href="' . route('ps.projects.edit', $row->id) . '" class="btn btn-sm btn-outline-primary" title="Edit Project" aria-label="Edit Project">'
+                    . '<i class="bi bi-pencil fs-6" aria-hidden="true"></i></a>';
+                $html .= '<button type="button" class="btn btn-sm btn-outline-danger deleteProjectBtn" data-id="' . $row->id . '" title="Delete Project" aria-label="Delete Project">'
+                    . '<i class="bi bi-trash fs-6" aria-hidden="true"></i></button>';
                 $html .= '</div>';
                 return $html;
             })

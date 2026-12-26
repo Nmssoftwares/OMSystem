@@ -1,4 +1,4 @@
-@extends('cs.layouts.settings', [
+@extends('cs.layouts.import_settings', [
     'label' => 'Category',
     'heading' => 'Categories',
     'icon' => 'tags',

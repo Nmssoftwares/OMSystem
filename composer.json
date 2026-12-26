@@ -10,6 +10,7 @@
         "barryvdh/laravel-dompdf": "^3.1",
         "laravel/framework": "^13.17",
         "laravel/tinker": "^3.0",
+        "shuchkin/simplexls": "^1.0",
         "yajra/laravel-datatables-oracle": "^13.3"
     },
     "require-dev": {

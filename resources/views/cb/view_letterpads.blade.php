@@ -61,6 +61,29 @@
     </div>
 </section>
 
+<div class="modal fade" id="deleteLetterpadModal" tabindex="-1" aria-labelledby="deleteLetterpadTitle"
+    aria-describedby="deleteLetterpadMessage" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-sm" style="--dialog-width: 23rem">
+        <div class="modal-content shadow">
+            <div class="modal-body text-center pt-4">
+                <span class="d-inline-flex align-items-center justify-content-center rounded-circle bg-danger-subtle text-danger-emphasis mb-3"
+                    style="width:48px;height:48px" aria-hidden="true">
+                    <i class="bi bi-trash3 fs-5"></i>
+                </span>
+                <h2 class="modal-title mb-2" id="deleteLetterpadTitle">Delete Letterpad?</h2>
+                <p class="text-body-secondary mb-0" id="deleteLetterpadMessage">Delete this letterpad and its logo? This action cannot be undone.</p>
+            </div>
+            <div class="modal-footer justify-content-center gap-2">
+                <button type="button" id="cancelLetterpadDelete" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" id="confirmLetterpadDelete" class="btn btn-danger">
+                    <span class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                    <span data-caption>Yes, Delete</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
 @include('cb.partials.bill_selection')
 @include('cb.partials.letterpad_editor')
 
@@ -118,9 +141,18 @@ $(function () {
                     (active ? 'checked' : '') + '></div>';
             }},
             {data: null, orderable: false, searchable: false, className: 'text-center text-nowrap', render() {
-                return '<button class="btn btn-sm btn-outline-primary preview" title="View Preview" aria-label="View Preview"><i class="bi bi-eye"></i></button> ' +
-                    '<button class="btn btn-sm btn-outline-primary edit" title="Edit" aria-label="Edit"><i class="bi bi-pencil"></i></button> ' +
-                    '<button class="btn btn-sm btn-outline-danger remove" title="Delete" aria-label="Delete"><i class="bi bi-trash"></i></button>';
+                const circle = 'btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0';
+                return `<div class="d-inline-flex gap-2 align-middle">
+                    <button type="button" class="${circle} btn-outline-primary preview" style="width:32px;height:32px" title="View Preview" aria-label="View Preview">
+                        <i class="bi bi-eye fs-6" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="${circle} btn-outline-primary edit" style="width:32px;height:32px" title="Edit" aria-label="Edit">
+                        <i class="bi bi-pencil fs-6" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="${circle} btn-outline-danger remove" style="width:32px;height:32px" title="Delete" aria-label="Delete">
+                        <i class="bi bi-trash fs-6" aria-hidden="true"></i>
+                    </button>
+                </div>`;
             }}
         ]
     });
@@ -146,11 +178,9 @@ $(function () {
             .fail(() => notice('Could not load this letterpad.', true));
     });
 
-    function changeRecord(control, deleting) {
-        if (deleting && !confirm('Delete this letterpad and its logo?')) return;
-        const id = table.row($(control).closest('tr')).data().id;
+    function changeRecord(control, deleting, id = table.row($(control).closest('tr')).data().id) {
         control.disabled = true;
-        $.ajax({
+        return $.ajax({
             headers, method: deleting ? 'DELETE' : 'POST',
             url: base + (deleting ? '/delete/' : '/toggle-status/') + id
         }).done(() => notice(deleting ? 'Letterpad deleted.' : 'Status updated.'))
@@ -161,8 +191,46 @@ $(function () {
           });
     }
 
+    const deleteDialog = document.getElementById('deleteLetterpadModal');
+    const deleteModal = bootstrap.Modal.getOrCreateInstance(deleteDialog);
+    const cancelDelete = document.getElementById('cancelLetterpadDelete');
+    const confirmDelete = document.getElementById('confirmLetterpadDelete');
+    let pendingDelete = null;
+
+    deleteDialog.addEventListener('shown.bs.modal', () => {
+        confirmDelete.disabled = false;
+        cancelDelete.focus();
+    });
+    deleteDialog.addEventListener('hide.bs.modal', event => {
+        if (cancelDelete.disabled) event.preventDefault();
+    });
+    deleteDialog.addEventListener('hidden.bs.modal', () => {
+        if (pendingDelete?.control.isConnected && !pendingDelete.control.disabled) {
+            pendingDelete.control.focus();
+        }
+        pendingDelete = null;
+    });
+    confirmDelete.addEventListener('click', () => {
+        if (!pendingDelete || confirmDelete.disabled) return;
+        confirmDelete.disabled = cancelDelete.disabled = true;
+        confirmDelete.setAttribute('aria-busy', 'true');
+        confirmDelete.querySelector('.spinner-border').classList.remove('d-none');
+        confirmDelete.querySelector('[data-caption]').textContent = 'Deleting…';
+        changeRecord(pendingDelete.control, true, pendingDelete.id).always(() => {
+            cancelDelete.disabled = false;
+            confirmDelete.removeAttribute('aria-busy');
+            confirmDelete.querySelector('.spinner-border').classList.add('d-none');
+            confirmDelete.querySelector('[data-caption]').textContent = 'Yes, Delete';
+            deleteModal.hide();
+        });
+    });
+
     $('#letterpadsTable').on('change', '.status-toggle', function () { changeRecord(this, false); })
-        .on('click', '.remove', function () { changeRecord(this, true); });
+        .on('click', '.remove', function () {
+            pendingDelete = {control: this, id: table.row($(this).closest('tr')).data().id};
+            confirmDelete.disabled = true;
+            deleteModal.show();
+        });
 });
 </script>
 @endsection

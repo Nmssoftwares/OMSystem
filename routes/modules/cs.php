@@ -7,6 +7,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
+Route::get('categories/download-template', [CategoryController::class, 'downloadTemplate'])->name('categories.download-template');
+Route::post('categories/import', [CategoryController::class, 'import'])->name('categories.import');
+
+Route::get('units/download-template', [UnitController::class, 'downloadTemplate'])->name('units.download-template');
+Route::post('units/import', [UnitController::class, 'import'])->name('units.import');
+
 foreach (['categories' => CategoryController::class, 'units' => UnitController::class] as $key => $controller) {
     Route::prefix($key)->name($key.'.')->controller($controller)->group(function () {
         Route::get('/', 'index')->name('index');

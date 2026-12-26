@@ -51,6 +51,9 @@ Route::name('client-bills.')->controller(ClientBillController::class)->group(fun
 });
 
 Route::controller(\App\Http\Controllers\Ps\QuotationController::class)->group(function () {
+    Route::get('projects/{project}/quotations', 'index')->whereNumber('project')->name('projects.quotations');
+    Route::get('quotations/{quotation}/export-excel', 'exportExcel')->whereNumber('quotation')->name('quotations.export-excel');
+    Route::get('quotations/{quotation}/export-pdf', 'exportPdf')->whereNumber('quotation')->name('quotations.export-pdf');
     Route::get('projects/{project}/quotation-modal', 'modal')->whereNumber('project')->name('projects.quotation-modal');
     Route::get('projects/{project}/quotation-revisions', 'revisions')->whereNumber('project')->name('projects.quotation-revisions');
     Route::get('projects/{project}/quotation', 'open')->whereNumber('project')->name('quotations.open');

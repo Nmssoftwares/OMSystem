@@ -3,7 +3,9 @@
 namespace App\Http\Controllers\Ps;
 
 use App\Http\Controllers\Controller;
+use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -28,14 +30,69 @@ class QuotationController extends Controller
             ->whereIn('quotation_id', $this->owned('quotations')->select('id'));
     }
 
+    public function index(Request $request, int $project)
+    {
+        $data = $request->validate(['quotation_id' => ['nullable', 'integer', 'min:1']]);
+
+        return view('ps.quotations', $this->quotationData($project, $data['quotation_id'] ?? null)
+            + ['title' => 'PS - Project Quotation']);
+    }
+
+    private function exportData(int $id): array
+    {
+        $quote = $this->owned('quotations')->where('id', $id)->firstOrFail();
+        $project = $this->owned('projects')->where('id', $quote->project_id)->firstOrFail();
+        $letterpad = $this->owned('cb_letterpads')->where('id', $quote->letterpad_id)->firstOrFail();
+        $categories = $this->owned('cs_categories')->pluck('name', 'id');
+        $units = $this->owned('cs_units')->pluck('name', 'id');
+        $items = $this->items($id)->orderBy('id')->get();
+        foreach ($items as $item) {
+            $item->category = $categories[$item->category_id] ?? '';
+            $item->unit = $units[$item->unit_id] ?? '';
+            $item->price = number_format((float) $item->price, 2, '.', '');
+        }
+
+        return compact('quote', 'project', 'letterpad', 'items');
+    }
+
+    public function exportExcel(int $quotation, QuotationWorkbook $workbook)
+    {
+        $data = $this->exportData($quotation);
+        $quote = $data['quote'];
+
+        return response($workbook->render($data['items']), 200, [
+            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'Content-Disposition' => 'attachment; filename="quotation-'.$quote->project_id.'-sr-'.$quote->sr_no.'.xlsx"',
+        ]);
+    }
+
+    public function exportPdf(int $quotation)
+    {
+        $data = $this->exportData($quotation);
+        $quote = $data['quote'];
+        $logo = null;
+        $path = $data['letterpad']->logo_path;
+        $disk = Storage::disk('public');
+        if ($path && str_starts_with($path, "cb/{$quote->company_id}/letterpads/")
+            && !str_contains($path, '..') && $disk->exists($path)) {
+            $mime = $disk->mimeType($path);
+            if (in_array($mime, ['image/png', 'image/jpeg', 'image/webp'], true)) {
+                $logo = 'data:'.$mime.';base64,'.base64_encode($disk->get($path));
+            }
+        }
+
+        return Pdf::loadView('ps.pdf.quotation', $data + ['logo' => $logo])->setPaper('a4')
+            ->download("quotation-{$quote->project_id}-sr-{$quote->sr_no}.pdf");
+    }
+
     public function modal(Request $request, int $project)
     {
         $data = $request->validate(['quotation_id' => ['nullable', 'integer', 'min:1']]);
 
-        return response()->json($this->modalData($project, $data['quotation_id'] ?? null));
+        return response()->json($this->quotationData($project, $data['quotation_id'] ?? null));
     }
 
-    private function modalData(int $project, ?int $selected): array
+    private function quotationData(int $project, ?int $selected): array
     {
         $site = $this->owned('projects')->where('id', $project)->firstOrFail(['id', 'project_name as name']);
         $versions = $this->versions($project)->orderByDesc('sr_no')
@@ -48,8 +105,12 @@ class QuotationController extends Controller
         abort_if($selected && !$current, 404, 'Quotation not found for this project.');
         if ($current) {
             $current = clone $current;
+            $current->can_remove = $current->is_latest && (int) $current->sr_no === 1
+                && !$this->owned('cb_bills')->where('quotation_id', $current->id)->exists();
+            $current->excel_url = route('ps.quotations.export-excel', $current->id);
+            $current->pdf_url = route('ps.quotations.export-pdf', $current->id);
             $current->items = $this->items($current->id)->orderBy('id')
-                ->get(['category_id', 'custom_category_name', 'unit_id', 'price']);
+                ->get(['id', 'category_id', 'custom_category_name', 'unit_id', 'price']);
             // Preview a previous sheet for legacy empty drafts without writing on GET.
             if ($current->is_latest && $current->sr_no > 1 && $current->items->isEmpty()) {
                 $previous = $this->versions($project)->where('sr_no', '<', $current->sr_no)
@@ -82,10 +143,10 @@ class QuotationController extends Controller
     private function saved(int $project, int $id, string $message)
     {
         if (request()->expectsJson()) {
-            return response()->json(['success' => true, 'message' => $message] + $this->modalData($project, $id));
+            return response()->json(['success' => true, 'message' => $message] + $this->quotationData($project, $id));
         }
 
-        return to_route('ps.quotations.edit', $id)->with('success', $message);
+        return to_route('ps.projects.quotations', ['project' => $project, 'quotation_id' => $id])->with('success', $message);
     }
 
     public function revisions(int $project)
@@ -100,46 +161,24 @@ class QuotationController extends Controller
 
     public function open(int $project)
     {
-        $site = $this->owned('projects')->where('id', $project)->firstOrFail();
-        $latest = $this->versions($project)->orderByDesc('sr_no')->first();
+        $this->owned('projects')->where('id', $project)->firstOrFail();
 
-        return $latest ? to_route('ps.quotations.edit', $latest->id) : $this->editor($site, null);
+        return to_route('ps.projects.quotations', $project);
     }
 
     public function edit(int $quotation)
     {
         $quote = $this->owned('quotations')->where('id', $quotation)->firstOrFail();
 
-        return $this->editor($this->owned('projects')->where('id', $quote->project_id)->firstOrFail(), $quote);
+        return to_route('ps.projects.quotations', ['project' => $quote->project_id, 'quotation_id' => $quote->id]);
     }
 
-    private function editor($project, $quote)
-    {
-        $versions = $this->versions($project->id)->select('quotations.*')
-            ->selectSub(DB::table('quotation_items')->selectRaw('count(*)')
-                ->whereColumn('quotation_id', 'quotations.id'), 'items_count')
-            ->selectSub($this->owned('cb_bills')->selectRaw('count(*)')
-                ->where('project_id', $project->id)->whereColumn('quotation_sr_no', 'quotations.sr_no'), 'bills_count')
-            ->orderByDesc('sr_no')->get();
-        $latest = $versions->first();
-        $next = (int) ($latest->sr_no ?? 0) + 1;
-        $historical = $quote && $quote->sr_no < $latest->sr_no;
-        $readOnly = $historical || ($quote && request()->boolean('sheet'));
-        $items = $quote ? $this->items($quote->id)->orderBy('id')->get()->map(fn ($row) => (array) $row)->all() : [];
-        $letterpads = $this->owned('cb_letterpads')->orderBy('name')->pluck('name', 'id');
-        $categories = $this->owned('cs_categories')->orderBy('name')->pluck('name', 'id');
-        $units = $this->owned('cs_units')->orderBy('name')->pluck('name', 'id');
-
-        return view('ps.quotation_edit', compact('project', 'quote', 'versions', 'latest', 'next',
-            'historical', 'readOnly', 'items', 'letterpads', 'categories', 'units'));
-    }
-
-    private function validated(Request $request, iterable $existing = [], ?int $lockedPad = null): array
+    private function validated(Request $request, iterable $existing = [], ?int $lockedPad = null, bool $allowEmpty = false): array
     {
         $exists = fn ($table) => Rule::exists($table, 'id')->where('company_id', auth()->user()->company_id);
         $data = $request->validate([
             'letterpad_id' => ['required', 'integer', $lockedPad ? $exists('cb_letterpads')->where('id', $lockedPad) : $exists('cb_letterpads')->where('status', 1)],
-            'items' => ['required', 'array', 'min:1'],
+            'items' => ['present', 'array',  $allowEmpty ? 'min:0' : 'min:1'],
             'items.*' => ['array:category_id,custom_category_name,unit_id,price'],
             'items.*.category_id' => ['nullable', 'integer', $exists('cs_categories')],
             'items.*.custom_category_name' => ['nullable', 'required_without:items.*.category_id', 'string', 'max:255'],
@@ -289,7 +328,7 @@ class QuotationController extends Controller
                 throw ValidationException::withMessages(['items' => 'Select a revision with saved rates to copy.']);
             }
 
-            // createDraft inserts every source row with the new ID, then reloads the modal data.
+            // createDraft inserts every source row with the new ID, then reloads the selected revision.
             return $this->createDraft($source->project_id, $next, $source->letterpad_id, $items);
         });
     }
@@ -305,11 +344,25 @@ class QuotationController extends Controller
             if ($request->boolean('append_only')) {
                 abort_unless((int) $quote->sr_no === 1 && $saved->isNotEmpty(),
                     409, 'Only saved SR #1 accepts append-only changes.');
-                // Validate only new rows against the locked base. Never replace historical prices.
-                $data = $this->validated($request, $saved, $quote->letterpad_id);
-                $this->insertItems($quote->id, $data['items']);
+                $removed = $request->validate([
+                    'remove_ids' => ['sometimes', 'array'],
+                    'remove_ids.*' => ['integer', 'distinct', 'min:1'],
+                ])['remove_ids'] ?? [];
+                if ($removed) {
+                    abort_if($latest !== 1 || $this->owned('cb_bills')->where('quotation_id', $quote->id)->exists(),
+                        422, 'Saved categories cannot be removed from historical or billed revisions.');
+                    abort_if(array_diff($removed, $saved->pluck('id')->all()), 409, 'Reload the quotation before removing categories.');
+                    $saved = $saved->whereNotIn('id', $removed);
+                }
+                $data = $this->validated($request, $saved, $quote->letterpad_id, (bool) $removed);
+                if ($removed) {
+                    $this->items($quote->id)->whereIn('id', $removed)->delete();
+                }
+                if ($data['items']) {
+                    $this->insertItems($quote->id, $data['items']);
+                }
 
-                return $this->saved($quote->project_id, $quote->id, 'Categories added to SR #1.');
+                return $this->saved($quote->project_id, $quote->id, 'SR #1 categories saved.');
             }
 
             abort_if((int) $quote->sr_no !== $latest, 409, 'A newer revision exists. Open the latest revision before saving.');
@@ -366,7 +419,7 @@ class QuotationController extends Controller
             return response()->json([
                 'success' => true,
                 'message' => 'Deleted SR No. #'.$quote->sr_no.'.',
-            ] + $this->modalData($project, null));
+            ] + $this->quotationData($project, null));
         }, 3);
     }
 }

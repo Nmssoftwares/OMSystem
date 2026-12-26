@@ -62,6 +62,8 @@
     </div>
 </section>
 
+@yield('settingTools')
+
 <div class="modal fade" id="settingModal" tabindex="-1" aria-labelledby="settingTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <form id="settingForm" class="modal-content">
@@ -75,8 +77,8 @@
                 <input class="form-control" id="name" name="name" required maxlength="{{ $nameLimit }}" pattern=".*\S.*">
                 <div class="invalid-feedback"></div>
                 @if($hasShortName)
-                    <label class="form-label mt-3" for="short_name">Short Name</label>
-                    <input class="form-control" id="short_name" name="short_name" maxlength="20" placeholder="Kg, Pcs, Bag, Sqft">
+                    <label class="form-label mt-3" for="short_name">Short Name *</label>
+                    <input class="form-control" id="short_name" name="short_name" required maxlength="20" placeholder="Kg, Pcs, Bag, Sqft">
                     <div class="invalid-feedback"></div>
                 @endif
                 <div class="row mt-3">
@@ -153,8 +155,15 @@ $(function () {
                     (active ? 'checked' : '') + '></div>';
             }},
             {data: null, searchable: false, orderable: false, className: 'text-center', render() {
-                return '<button class="btn btn-sm btn-outline-primary edit" title="Edit"><i class="bi bi-pencil"></i></button> ' +
-                    '<button class="btn btn-sm btn-outline-danger remove" title="Delete"><i class="bi bi-trash"></i></button>';
+                const circle = 'btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center';
+                return `<div class="d-inline-flex align-items-center gap-2">
+                    <button type="button" class="${circle} btn-outline-primary edit" style="width:30px;height:30px" title="Edit" aria-label="Edit">
+                        <i class="bi bi-pencil fs-6" aria-hidden="true"></i>
+                    </button>
+                    <button type="button" class="${circle} btn-outline-danger remove" style="width:30px;height:30px" title="Delete" aria-label="Delete">
+                        <i class="bi bi-trash fs-6" aria-hidden="true"></i>
+                    </button>
+                </div>`;
             }}
         ]
     });
@@ -180,6 +189,7 @@ $(function () {
         modal.show();
     }
 
+    @yield('settingToolsScript')
     $('#addSetting').on('click', () => openForm());
     $('#settingsTable').on('click', '.edit', function () {
         const id = table.row($(this).closest('tr')).data().id;

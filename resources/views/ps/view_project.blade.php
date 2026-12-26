@@ -1,5 +1,31 @@
 @extends('ps.layouts.app')
 
+@section('styles')
+<style>
+    #projectsTable .project-actions > .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex: 0 0 34px;
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        border-radius: 50%;
+    }
+    #projectsTable .project-bill-count {
+        position: absolute;
+        top: -5px;
+        right: -4px;
+        min-width: 16px;
+        padding: 2px 4px;
+        font-size: 10px;
+        line-height: 1.1;
+        border: 1px solid var(--bs-body-bg);
+        pointer-events: none;
+    }
+</style>
+@endsection
+
 @section('content')
 <section class="section">
     <div class="row">
@@ -52,7 +78,7 @@
                                 <th>Address</th>
                                 <th>Timeline</th>
                                 <th class="text-center">Status</th>
-                                <th class="text-center" style="min-width: 260px">Action</th>
+                                <th class="text-center" style="min-width: 176px">Action</th>
                             </tr>
                         </thead>
                     </table>
@@ -61,8 +87,6 @@
         </div>
     </div>
 </section>
-
-@include('ps.quotation_modal')
 
 <!-- Delete Confirmation Modal -->
 <div class="modal fade" id="deleteProjectModal" tabindex="-1" aria-labelledby="deleteProjectModalTitle" aria-hidden="true">
