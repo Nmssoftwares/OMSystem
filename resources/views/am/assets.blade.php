@@ -1,6 +1,49 @@
 @extends('am.layouts.app')
 
 @section('content')
+<style>
+   #am-assets-table_wrapper .dt-buttons,
+   #am-assets-table_wrapper .dataTables_filter {
+      display: none !important;
+   }
+
+   .card-edge-filter-btn {
+      position: relative;
+   }
+
+   .card-edge-filter-btn.has-active-filters {
+      background-color: #334e68 !important;
+      color: #ffffff !important;
+      border-color: #334e68 !important;
+   }
+
+   .card-edge-filter-btn .filter-active-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 0 2px #ffffff;
+   }
+
+   .card-edge-filter-btn.has-active-filters .filter-active-badge {
+      display: inline-block;
+   }
+
+   [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+      box-shadow: 0 0 0 2px #1e293b;
+   }
+</style>
+
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
@@ -25,25 +68,37 @@
                   </div>
 
                   <div class="card-edge-filter-wrap">
-                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Assets">
+                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Assets" aria-label="Filter Assets" aria-expanded="false" aria-controls="customFilterMenu">
                         <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                        <span class="filter-active-badge" id="filterActiveCount">0</span>
                      </button>
-                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                        <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-condition-filter">Filter by Condition:</label>
-                        <select class="form-select mb-2" id="am-assets-condition-filter">
-                           <option value="">All Conditions</option>
-                           @foreach($conditionLabels as $value => $label)
-                           <option value="{{ $value }}">{{ $label }}</option>
-                           @endforeach
-                        </select>
+                     <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                        <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                           <span class="small fw-bold text-dark">Filter Assets</span>
+                           <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="am-assets-reset-filters" style="font-size: 0.75rem;">
+                              <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                           </button>
+                        </div>
 
-                        <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Filter by Status:</label>
-                        <select class="form-select" id="am-assets-status-filter">
-                           <option value="">All Active &amp; Inactive</option>
-                           <option value="1">Active</option>
-                           <option value="0">Inactive</option>
-                           <option value="archived">Archived</option>
-                        </select>
+                        <div class="mb-2">
+                           <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-condition-filter">Condition</label>
+                           <select class="form-select form-select-sm" id="am-assets-condition-filter">
+                              <option value="">All Conditions</option>
+                              @foreach($conditionLabels as $value => $label)
+                              <option value="{{ $value }}">{{ $label }}</option>
+                              @endforeach
+                           </select>
+                        </div>
+
+                        <div>
+                           <label class="form-label small fw-semibold text-muted mb-1" for="am-assets-status-filter">Status</label>
+                           <select class="form-select form-select-sm" id="am-assets-status-filter">
+                              <option value="">All Active &amp; Inactive</option>
+                              <option value="1">Active</option>
+                              <option value="0">Inactive</option>
+                              <option value="archived">Archived</option>
+                           </select>
+                        </div>
                      </div>
                   </div>
                </div>
@@ -102,7 +157,7 @@ return [
 @endphp
 
 <div id="amAccountsMetaHolder"
-   data-accounts="{{ json_encode($amAccountsPayload) }}"
+   data-accounts='@json($amAccountsPayload)'
    data-default-cash-id="{{ (int) ($defaultCashAccountId ?? 0) }}"
    data-cash-mode-val="{{ (int) \App\Models\AmVendorPayment::MODE_CASH }}"
    class="d-none"></div>
@@ -115,6 +170,11 @@ return [
       const accounts = JSON.parse((amMetaEl && amMetaEl.dataset.accounts) ? amMetaEl.dataset.accounts : '[]');
       const defaultCashId = Number((amMetaEl && amMetaEl.dataset.defaultCashId) ? amMetaEl.dataset.defaultCashId : 0);
       const cashModeVal = String((amMetaEl && amMetaEl.dataset.cashModeVal) ? amMetaEl.dataset.cashModeVal : '1');
+
+      const filterSelectors = {
+         condition: '#am-assets-condition-filter',
+         status: '#am-assets-status-filter'
+      };
 
       function formatInr(amount) {
          return Number(amount || 0).toLocaleString('en-IN', {
@@ -200,13 +260,106 @@ return [
       }
 
       function refreshAllAccountDropdowns() {
-         const addSel = jQuery('#am-add-bank-account-id');
-         const stockSel = jQuery('#am-add-stock-bank-account-id');
-         if (addSel.length) {
-            populateAccountDropdown(addSel, jQuery('#am-add-payment-mode'), jQuery('#am-add-payment-bank-hint'), addSel.val() || null, false);
+         const configs = [
+            ['#am-add-bank-account-id', '#am-add-payment-mode', '#am-add-payment-bank-hint'],
+            ['#am-add-stock-bank-account-id', '#am-add-stock-payment-mode', '#am-stock-payment-bank-hint'],
+            ['#am-rr-bank-account-id', '#am-rr-payment-mode', '#am-rr-payment-bank-hint']
+         ];
+         configs.forEach(function([sel, mode, hint]) {
+            const $sel = jQuery(sel);
+            if ($sel.length) {
+               populateAccountDropdown($sel, jQuery(mode), jQuery(hint), $sel.val() || null, false);
+            }
+         });
+      }
+
+      function syncVendorContact(selectSelector, contactSelector, nameSelector = null) {
+         const $opt = jQuery(selectSelector).find('option:selected');
+         if (nameSelector) {
+            jQuery(nameSelector).val($opt.data('name') || '');
          }
-         if (stockSel.length) {
-            populateAccountDropdown(stockSel, jQuery('#am-add-stock-payment-mode'), jQuery('#am-stock-payment-bank-hint'), stockSel.val() || null, false);
+         jQuery(contactSelector).val($opt.data('contact') || '');
+      }
+
+      function submitAjax(options) {
+         const $form = jQuery(options.form);
+         const $btn = jQuery(options.button);
+         const originalHtml = $btn.data('originalHtml') || $btn.html();
+         $btn.data('originalHtml', originalHtml);
+
+         if (typeof formValidation !== 'undefined' && options.validate !== false) {
+            if (!formValidation.validate($form[0])) return null;
+         }
+
+         $btn.prop('disabled', true).text(options.loadingText || 'Saving...');
+
+         return jQuery.ajax({
+            url: options.url || $form.attr('action'),
+            type: options.type || $form.attr('method') || 'POST',
+            data: options.data || $form.serialize(),
+            headers: {
+               'Accept': 'application/json',
+               'X-Requested-With': 'XMLHttpRequest'
+            }
+         }).done(function(response) {
+            if (typeof showAlert === 'function') {
+               showAlert('success', response.message || options.successMessage || 'Saved successfully.');
+            }
+            if (options.deductAccount) {
+               deductAccountBalance(options.deductAccount.accountId, options.deductAccount.amount);
+               refreshAllAccountDropdowns();
+            }
+            if (options.reloadTable !== false && assetsTable) {
+               assetsTable.ajax.reload(null, false);
+            }
+            if (typeof options.onSuccess === 'function') {
+               options.onSuccess(response);
+            }
+         }).fail(function(xhr) {
+            if (typeof formValidation !== 'undefined') {
+               formValidation.requestError($form[0], xhr, options.errorMessage || 'Request failed.');
+            }
+            if (typeof options.onError === 'function') {
+               options.onError(xhr);
+            }
+         }).always(function() {
+            $btn.prop('disabled', false).html($btn.data('originalHtml'));
+         });
+      }
+
+      function getFilters() {
+         return {
+            condition_status: jQuery(filterSelectors.condition).val() || '',
+            status: jQuery(filterSelectors.status).val() || ''
+         };
+      }
+
+      function syncFilterIndicator() {
+         let activeCount = 0;
+
+         Object.values(filterSelectors).forEach(function(selector) {
+            const $el = jQuery(selector);
+            const val = $el.val();
+            if (val !== null && String(val).trim() !== '') {
+               activeCount++;
+               $el.addClass('border-primary');
+            } else {
+               $el.removeClass('border-primary');
+            }
+         });
+
+         const $btn = jQuery('#customFilterToggleBtn');
+         const $badge = jQuery('#filterActiveCount');
+         const $resetBtn = jQuery('#am-assets-reset-filters');
+
+         if (activeCount > 0) {
+            $btn.addClass('has-active-filters').attr('title', `Filter Assets (${activeCount} active)`);
+            $badge.text(activeCount);
+            $resetBtn.removeClass('d-none');
+         } else {
+            $btn.removeClass('has-active-filters').attr('title', 'Filter Assets');
+            $badge.text('0');
+            $resetBtn.addClass('d-none');
          }
       }
 
@@ -230,7 +383,12 @@ return [
          syncPaymentStatusHint: syncPaymentStatusHint,
          deductAccountBalance: deductAccountBalance,
          refreshAllAccountDropdowns: refreshAllAccountDropdowns,
+         syncVendorContact: syncVendorContact,
+         submitAjax: submitAjax,
+         getFilters: getFilters,
+         syncFilterIndicator: syncFilterIndicator,
          reloadTable: function() {
+            syncFilterIndicator();
             if (assetsTable) {
                assetsTable.ajax.reload(null, false);
             }
@@ -247,8 +405,9 @@ return [
          ajax: {
             url: page.routes.datatable,
             data: function(requestData) {
-               requestData.condition_status = $('#am-assets-condition-filter').val();
-               requestData.status = $('#am-assets-status-filter').val();
+               const filters = page.getFilters();
+               requestData.condition_status = filters.condition_status;
+               requestData.status = filters.status;
             }
          },
          dom: 'Bfrtip',
@@ -300,16 +459,23 @@ return [
          ]
       });
 
+      const filterChangeSelectors = '#am-assets-condition-filter, #am-assets-status-filter';
+      const pdfFilterMap = {
+         condition_status: '#am-assets-condition-filter',
+         status: '#am-assets-status-filter'
+      };
+
+      $('#customFilterMenu').on('click', function(e) {
+         e.stopPropagation();
+      });
+
       if (window.OmsTableUI) {
          OmsTableUI.bindSearch(assetsTable);
          OmsTableUI.bindExcel(assetsTable);
-         OmsTableUI.bindPdf(page.routes.exportPdf, {
-            condition_status: '#am-assets-condition-filter',
-            status: '#am-assets-status-filter'
-         });
+         OmsTableUI.bindPdf(page.routes.exportPdf, pdfFilterMap);
          OmsTableUI.bindEdgeFilter({
-            changeSelectors: '#am-assets-condition-filter, #am-assets-status-filter',
-            onChange: () => assetsTable.ajax.reload()
+            changeSelectors: filterChangeSelectors,
+            onChange: () => page.reloadTable()
          });
       } else {
          let searchTimer;
@@ -322,12 +488,34 @@ return [
             assetsTable.button('.buttons-excel').trigger();
          });
          $('#customPdfBtn').on('click', function() {
-            window.location.href = page.routes.exportPdf;
+            const params = new URLSearchParams(page.getFilters());
+            const query = params.toString();
+            window.location.href = query ? `${page.routes.exportPdf}?${query}` : page.routes.exportPdf;
          });
-         $('#am-assets-condition-filter, #am-assets-status-filter').on('change', function() {
-            assetsTable.ajax.reload();
+         $('#customFilterToggleBtn').on('click', function(e) {
+            e.stopPropagation();
+            const $menu = $('#customFilterMenu');
+            const isOpen = $menu.toggleClass('show').hasClass('show');
+            $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
+         });
+         $(document).on('click', function(e) {
+            if (!$(e.target).closest('.card-edge-filter-wrap').length) {
+               $('#customFilterMenu').removeClass('show');
+               $('#customFilterToggleBtn').attr('aria-expanded', 'false');
+            }
+         });
+         $(filterChangeSelectors).on('change', function() {
+            page.reloadTable();
          });
       }
+
+      $('#am-assets-reset-filters').on('click', function(e) {
+         e.stopPropagation();
+         $('#am-assets-condition-filter, #am-assets-status-filter').val('');
+         page.reloadTable();
+      });
+
+      page.syncFilterIndicator();
 
       $(document).on('change', '.am-asset-status-toggle', function() {
          const toggle = this;
@@ -348,6 +536,7 @@ return [
             },
             success: function(response) {
                if (typeof showAlert === 'function') showAlert('success', response.message);
+               assetsTable.ajax.reload(null, false);
             },
             error: function(xhr) {
                toggle.checked = !status;

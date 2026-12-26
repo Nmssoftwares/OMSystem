@@ -1,6 +1,49 @@
 @extends('am.layouts.app')
 
 @section('content')
+<style>
+   #am-vendors-table_wrapper .dt-buttons,
+   #am-vendors-table_wrapper .dataTables_filter {
+      display: none !important;
+   }
+
+   .card-edge-filter-btn {
+      position: relative;
+   }
+
+   .card-edge-filter-btn.has-active-filters {
+      background-color: #334e68 !important;
+      color: #ffffff !important;
+      border-color: #334e68 !important;
+   }
+
+   .card-edge-filter-btn .filter-active-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background-color: #dc2626;
+      color: #ffffff;
+      font-size: 0.65rem;
+      font-weight: 700;
+      line-height: 17px;
+      text-align: center;
+      display: none;
+      box-shadow: 0 0 0 2px #ffffff;
+   }
+
+   .card-edge-filter-btn.has-active-filters .filter-active-badge {
+      display: inline-block;
+   }
+
+   [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+      box-shadow: 0 0 0 2px #1e293b;
+   }
+</style>
+
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
@@ -11,15 +54,21 @@
             <div class="d-flex flex-wrap align-items-center gap-2">
                <div class="view-page-tools" data-am-table-toolbar>
                   <x-am.table-filter id="am-vendors-filter" label="Filter Vendors">
+                     <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                        <span class="small fw-bold text-dark">Filter Vendors</span>
+                        <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="am-vendors-reset-filters" style="font-size: 0.75rem;">
+                           <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                        </button>
+                     </div>
                      <label class="form-label small fw-semibold text-muted mb-1" for="am-vendors-type-filter">Filter by Type</label>
-                     <select class="form-select mb-2" id="am-vendors-type-filter" data-am-report-filter="vendor_type">
+                     <select class="form-select form-select-sm mb-2" id="am-vendors-type-filter" data-am-report-filter="vendor_type">
                         <option value="">All Types</option>
                         @foreach($vendorTypes ?? [] as $key => $label)
                         <option value="{{ $key }}">{{ $label }}</option>
                         @endforeach
                      </select>
                      <label class="form-label small fw-semibold text-muted mb-1" for="am-vendors-status-filter">Filter by Status</label>
-                     <select class="form-select" id="am-vendors-status-filter" data-am-report-filter="status">
+                     <select class="form-select form-select-sm" id="am-vendors-status-filter" data-am-report-filter="status">
                         <option value="">All Statuses</option>
                         <option value="1">Active</option>
                         <option value="0">Inactive</option>
@@ -161,37 +210,6 @@
    </div>
 </div>
 
-<!-- Delete / Archive Vendor Modal -->
-<div class="modal fade" id="am-delete-vendor-modal" tabindex="-1" aria-labelledby="am-delete-vendor-modal-title" aria-hidden="true">
-   <div class="modal-dialog modal-dialog-centered">
-      <div class="modal-content border-0 shadow">
-         <div class="modal-header bg-light border-bottom py-3">
-            <div class="d-flex align-items-center gap-2">
-               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
-                  <i class="bi bi-trash3 fs-5" aria-hidden="true"></i>
-               </div>
-               <div>
-                  <h5 class="modal-title fw-bold mb-0" id="am-delete-vendor-modal-title">Delete Vendor?</h5>
-                  <small class="text-muted">Past bills and ledger records remain intact.</small>
-               </div>
-            </div>
-            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
-         </div>
-         <div class="modal-body p-3 p-md-4">
-            <p class="mb-2">Are you sure you want to delete <strong id="am-delete-vendor-name">this vendor</strong>?</p>
-            <div class="small text-muted bg-light p-2 rounded border">
-               If this vendor has any purchase bills, repair records, or ledger payments, the vendor will be safely archived and past records will stay intact.
-            </div>
-            <input type="hidden" id="am-delete-vendor-id">
-         </div>
-         <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
-            <button type="button" class="btn btn-danger" id="am-confirm-delete-vendor-btn">Yes, Delete</button>
-         </div>
-      </div>
-   </div>
-</div>
-
 <!-- Vendor Ledger Modal -->
 <div class="modal fade" id="am-vendor-ledger-modal" tabindex="-1" aria-labelledby="am-vendor-ledger-modal-title" aria-hidden="true">
    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
@@ -312,58 +330,56 @@
                      @csrf
                      <input type="hidden" name="vendor_id" id="am-khata-vendor-id">
 
+                     <!-- 1. Against Specific Bill -->
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
-                           <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select">
-                              <option value="" selected>General / Overall Vendor Balance</option>
-                           </select>
+                           <select name="asset_transaction_id" id="am-payment-bill-id" class="form-select"></select>
                            <label for="am-payment-bill-id" class="form-label-joint">Against Specific Bill (Optional)</label>
                         </div>
                      </div>
 
+                     <!-- 2. Company Account (First) -->
                      <div class="col-md-6">
                         <div class="input-floating-wrap">
-                           <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select">
-                              <option value="" data-balance="" selected>None (Cash / Outside Bank)</option>
+                           <select name="bank_account_id" id="am-payment-bank-account-id" class="form-select" required>
                               @foreach($bankAccounts ?? [] as $acc)
                               @php
                               $accNoStr = (string) $acc->account_number;
                               $lastFour = strlen($accNoStr) > 4 ? substr($accNoStr, -4) : $accNoStr;
+                              $isCash = (bool) $acc->is_system_default || (int) $acc->account_type === \App\Models\BaCompanyAccount::TYPE_CASH;
                               @endphp
                               <option value="{{ $acc->id }}"
                                  data-balance="{{ number_format((float) $acc->current_balance, 2, '.', '') }}"
-                                 data-type="{{ $acc->account_type ?? '' }}">
-                                 {{ $acc->bank_name }} ({{ $lastFour }}) — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
+                                 data-type="{{ $acc->account_type ?? '' }}"
+                                 data-is-cash="{{ $isCash ? '1' : '0' }}">
+                                 {{ $acc->bank_name }} ({{ $lastFour }}){{ $isCash ? ' [Default Cash]' : ($acc->is_default ? ' [Default]' : '') }} — &#8377;{{ number_format((float) $acc->current_balance, 2) }}
                               </option>
                               @endforeach
                            </select>
-                           <label for="am-payment-bank-account-id" class="form-label-joint">Company Bank Account</label>
+                           <label for="am-payment-bank-account-id" class="form-label-joint">Company Account (Cash / Bank)*</label>
                         </div>
                         <div class="small text-muted mt-1" id="am-payment-bank-balance-hint">
-                           Select a bank account to debit balance &amp; record bank transaction.
+                           Select an account to see available balance &amp; payment modes.
                         </div>
                      </div>
 
-                     <div class="col-sm-6">
-                        <div class="d-flex justify-content-end mb-1">
+                     <!-- 3. Amount -->
+                     <div class="col-sm-12">
+                        <div class="d-flex justify-content-start mb-1">
                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold d-none" id="am-fill-full-due-btn">
                               Fill Due
                            </button>
                         </div>
+                     </div>
+
+                     <div class="col-sm-6">
                         <div class="input-floating-wrap">
                            <input type="number" name="amount" id="am-payment-amount" class="form-control" min="0.01" max="999999999.99" step="0.01" placeholder=" " required>
                            <label for="am-payment-amount" class="form-label-joint">Amount (&#8377;)*</label>
                         </div>
                      </div>
 
-                     <div class="col-sm-6">
-                        <div class="d-flex justify-content-end mb-1"></div>
-                        <div class="input-floating-wrap">
-                           <input type="date" name="payment_date" id="am-payment-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " required>
-                           <label for="am-payment-date" class="form-label-joint">Payment Date*</label>
-                        </div>
-                     </div>
-
+                     <!-- 4. Payment Mode (Synced after Account selection) -->
                      <div class="col-sm-6">
                         <div class="input-floating-wrap">
                            <select name="payment_mode" id="am-payment-mode" class="form-select" required>
@@ -375,13 +391,23 @@
                         </div>
                      </div>
 
+                     <!-- 5. Payment Date -->
                      <div class="col-sm-6">
+                        <div class="input-floating-wrap">
+                           <input type="date" name="payment_date" id="am-payment-date" class="form-control" value="{{ today()->toDateString() }}" max="{{ today()->toDateString() }}" placeholder=" " required>
+                           <label for="am-payment-date" class="form-label-joint">Payment Date*</label>
+                        </div>
+                     </div>
+
+                     <!-- 6. Reference No (Hidden for Cash mode) -->
+                     <div class="col-sm-6" id="am-payment-ref-wrap">
                         <div class="input-floating-wrap">
                            <input type="text" name="reference_no" id="am-payment-ref" class="form-control" maxlength="120" placeholder=" ">
                            <label for="am-payment-ref" class="form-label-joint">Transaction / Reference No.</label>
                         </div>
                      </div>
 
+                     <!-- 7. Notes -->
                      <div class="col-12">
                         <div class="input-floating-wrap">
                            <input type="text" name="notes" id="am-payment-notes" class="form-control" maxlength="500" placeholder=" ">
@@ -403,19 +429,107 @@
       </div>
    </div>
 </div>
+
+<!-- Revert Payment Confirmation Modal -->
+<div class="modal fade" id="am-revert-payment-modal" tabindex="-1" aria-labelledby="am-revert-payment-modal-title" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-danger-subtle text-danger p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-arrow-counterclockwise fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="am-revert-payment-modal-title">Revert Payment?</h5>
+                  <small class="text-muted">Bank/cash ledger will be credited back.</small>
+               </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body p-3 p-md-4">
+            <p class="mb-3">Are you sure you want to revert this payment of <strong class="text-danger" id="am-revert-payment-amount">&#8377;0.00</strong>?</p>
+            <div class="small bg-light border rounded-3 p-3">
+               <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Date</span>
+                  <span class="fw-semibold" id="am-revert-payment-date">-</span>
+               </div>
+               <div class="d-flex justify-content-between mb-1">
+                  <span class="text-muted">Mode</span>
+                  <span class="fw-semibold" id="am-revert-payment-mode">-</span>
+               </div>
+               <div class="d-flex justify-content-between">
+                  <span class="text-muted">Account</span>
+                  <span class="fw-semibold" id="am-revert-payment-bank">None (Cash / Outside Bank)</span>
+               </div>
+            </div>
+            <input type="hidden" id="am-revert-payment-id">
+            <input type="hidden" id="am-revert-payment-vendor-id">
+         </div>
+         <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-danger" id="am-confirm-revert-payment-btn">
+               <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Confirm Revert
+            </button>
+         </div>
+      </div>
+   </div>
+</div>
 @endsection
 
 @section('scripts')
 <script>
    $(function() {
       const csrfToken = "{{ csrf_token() }}";
+      const CASH_MODE_VAL = "{{ (int) \App\Models\AmVendorPayment::MODE_CASH }}";
       const TYPE_PURCHASE = 1;
       const TYPE_PURCHASE_RETURN = 2;
       const TYPE_REPAIR = 3;
 
+      const filterSelectors = [
+         '#am-vendors-type-filter',
+         '#am-vendors-status-filter'
+      ];
+
+      function syncVendorsFilterIndicator() {
+         let activeCount = 0;
+
+         filterSelectors.forEach(function(selector) {
+            const $el = $(selector);
+            const val = $el.val();
+            if (val !== null && String(val).trim() !== '') {
+               activeCount++;
+               $el.addClass('border-primary');
+            } else {
+               $el.removeClass('border-primary');
+            }
+         });
+
+         const $wrap = $('#am-vendors-filter').closest('.card-edge-filter-wrap');
+         const $btn = $wrap.find('.card-edge-filter-btn').first();
+         if (!$btn.length) return;
+
+         let $badge = $btn.find('.filter-active-badge');
+         if (!$badge.length) {
+            $badge = $('<span class="filter-active-badge" id="vendorsFilterActiveCount">0</span>');
+            $btn.append($badge);
+         }
+
+         const $resetBtn = $('#am-vendors-reset-filters');
+
+         if (activeCount > 0) {
+            $btn.addClass('has-active-filters').attr('title', `Filter Vendors (${activeCount} active)`);
+            $badge.text(activeCount);
+            $resetBtn.removeClass('d-none');
+         } else {
+            $btn.removeClass('has-active-filters').attr('title', 'Filter Vendors');
+            $badge.text('0');
+            $resetBtn.addClass('d-none');
+         }
+      }
+
       const vendorModal = new bootstrap.Modal(document.getElementById('am-vendor-modal'));
-      const deleteModal = new bootstrap.Modal(document.getElementById('am-delete-vendor-modal'));
       const ledgerModal = new bootstrap.Modal(document.getElementById('am-vendor-ledger-modal'));
+      const revertPaymentModal = new bootstrap.Modal(document.getElementById('am-revert-payment-modal'));
       let activeLedgerVendorId = null;
       let activeLedgerVendorName = 'Vendor';
       let currentBalanceDue = 0;
@@ -437,6 +551,45 @@
             .replace(/"/g, '&quot;');
       }
 
+      function syncPaymentModeByAccount() {
+         const $accOpt = $('#am-payment-bank-account-id').find('option:selected');
+         const isCashAccount = String($accOpt.attr('data-is-cash') || '0') === '1';
+         const hasAccount = Boolean($accOpt.val());
+         const $modeSelect = $('#am-payment-mode');
+         const $refWrap = $('#am-payment-ref-wrap');
+         const $refInput = $('#am-payment-ref');
+
+         if (!hasAccount) {
+            $modeSelect.find('option').prop('disabled', false).show();
+            $refWrap.removeClass('d-none');
+            return;
+         }
+
+         $modeSelect.find('option').each(function() {
+            const val = String($(this).val());
+            const isCashOpt = val === CASH_MODE_VAL;
+            if (isCashAccount) {
+               $(this).prop('disabled', !isCashOpt).toggle(isCashOpt);
+            } else {
+               $(this).prop('disabled', isCashOpt).toggle(!isCashOpt);
+            }
+         });
+
+         if (isCashAccount) {
+            $modeSelect.val(CASH_MODE_VAL);
+            $refInput.val('');
+            $refWrap.addClass('d-none');
+         } else {
+            if (String($modeSelect.val()) === CASH_MODE_VAL || !$modeSelect.val()) {
+               const firstEnabled = $modeSelect.find('option:not(:disabled)').first();
+               if (firstEnabled.length) {
+                  $modeSelect.val(firstEnabled.val());
+               }
+            }
+            $refWrap.removeClass('d-none');
+         }
+      }
+
       function syncBankBalanceHint() {
          const selected = $('#am-payment-bank-account-id').find('option:selected');
          const bal = selected.attr('data-balance');
@@ -445,14 +598,16 @@
             $('#am-payment-bank-balance-hint')
                .removeClass('text-success text-warning')
                .addClass('text-muted')
-               .text('Select a bank account to debit balance & record bank transaction.');
-            return;
+               .text('Select an account to debit balance & record bank transaction.');
+         } else {
+            const typeText = accType ? ' · ' + escapeHtml(accType) : '';
+            $('#am-payment-bank-balance-hint')
+               .removeClass('text-muted text-warning')
+               .addClass('text-success')
+               .html('Available Bank Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
          }
-         const typeText = accType ? ' · ' + escapeHtml(accType) : '';
-         $('#am-payment-bank-balance-hint')
-            .removeClass('text-muted text-warning')
-            .addClass('text-success')
-            .html('Available Bank Balance: <strong>' + formatMoney(bal) + '</strong>' + typeText);
+
+         syncPaymentModeByAccount();
       }
 
       $('#am-payment-bank-account-id').on('change', syncBankBalanceHint);
@@ -556,7 +711,12 @@
                   '<td class="text-end pe-3"><div class="fw-semibold text-success">' + formatMoney(p.amount) + '</div>' +
                   balAfterText +
                   '<button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1 am-revert-payment" ' +
-                  'data-payment-id="' + Number(p.id) + '" data-amount="' + escapeHtml(formatMoney(p.amount)) + '" title="Revert Payment">' +
+                  'data-payment-id="' + Number(p.id) + '" ' +
+                  'data-amount="' + escapeHtml(formatMoney(p.amount)) + '" ' +
+                  'data-date="' + escapeHtml(p.payment_date_label) + '" ' +
+                  'data-mode="' + escapeHtml(p.payment_mode_label) + '" ' +
+                  'data-bank="' + escapeHtml(p.bank_info || 'None (Cash / Outside Bank)') + '" ' +
+                  'title="Revert Payment">' +
                   '<i class="bi bi-arrow-counterclockwise me-1"></i>Revert</button></td>' +
                   '</tr>'
                );
@@ -579,15 +739,27 @@
       }
 
       $(document).on('click', '.am-revert-payment', function() {
-         const paymentId = $(this).data('payment-id');
-         const amtLabel = $(this).data('amount') || '';
+         const btn = $(this);
+         const paymentId = btn.data('payment-id');
          const vendorId = activeLedgerVendorId || $('#am-khata-vendor-id').val();
          if (!vendorId || !paymentId) return;
 
-         if (!confirm('Revert payment of ' + amtLabel + '? Bank balance (if debited) will be restored.')) {
-            return;
-         }
+         $('#am-revert-payment-id').val(paymentId);
+         $('#am-revert-payment-vendor-id').val(vendorId);
+         $('#am-revert-payment-amount').html(btn.attr('data-amount') || '&#8377;0.00');
+         $('#am-revert-payment-date').text(btn.attr('data-date') || '-');
+         $('#am-revert-payment-mode').text(btn.attr('data-mode') || '-');
+         $('#am-revert-payment-bank').text(btn.attr('data-bank') || 'None (Cash / Outside Bank)');
 
+         revertPaymentModal.show();
+      });
+
+      $('#am-confirm-revert-payment-btn').on('click', function() {
+         const paymentId = $('#am-revert-payment-id').val();
+         const vendorId = $('#am-revert-payment-vendor-id').val() || activeLedgerVendorId;
+         if (!vendorId || !paymentId) return;
+
+         const revertBtn = $(this).prop('disabled', true).text('Reverting...');
          const url = "{{ route('am.vendors.payments.destroy', ['id' => '__id__', 'paymentId' => '__pid__']) }}"
             .replace('__id__', encodeURIComponent(vendorId))
             .replace('__pid__', encodeURIComponent(paymentId));
@@ -600,6 +772,7 @@
                _token: csrfToken
             },
             success: function(res) {
+               revertPaymentModal.hide();
                if (typeof showAlert === 'function') {
                   showAlert('success', res.message || 'Payment reverted.');
                }
@@ -608,8 +781,11 @@
             },
             error: function(xhr) {
                if (typeof formValidation !== 'undefined') {
-                  formValidation.requestError(document.body, xhr, 'Error reverting payment.');
+                  formValidation.requestError(document.getElementById('am-revert-payment-modal'), xhr, 'Error reverting payment.');
                }
+            },
+            complete: function() {
+               revertBtn.prop('disabled', false).html('<i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Confirm Revert');
             }
          });
       });
@@ -666,9 +842,23 @@
          ]
       });
 
+      $('#am-vendors-filter').on('click', function(e) {
+         e.stopPropagation();
+      });
+
       $('#am-vendors-type-filter, #am-vendors-status-filter').on('change', function() {
+         syncVendorsFilterIndicator();
          vendorsTable.ajax.reload();
       });
+
+      $('#am-vendors-reset-filters').on('click', function(e) {
+         e.stopPropagation();
+         $('#am-vendors-type-filter, #am-vendors-status-filter').val('');
+         syncVendorsFilterIndicator();
+         vendorsTable.ajax.reload();
+      });
+
+      syncVendorsFilterIndicator();
 
       function setVendorForm(data) {
          const form = document.getElementById('am-vendor-form');
@@ -751,8 +941,16 @@
       });
 
       $(document).on('change', '.am-vendor-status-toggle', function() {
-         const id = $(this).data('id');
-         const status = $(this).is(':checked') ? 1 : 0;
+         const $toggle = $(this);
+         const id = $toggle.data('id');
+         const status = $toggle.is(':checked') ? 1 : 0;
+         const scope = document.getElementById('am-vendors-table').closest('.card-soft');
+
+         if (typeof formValidation !== 'undefined') {
+            formValidation.clear(scope);
+         }
+
+         $toggle.prop('disabled', true);
 
          $.ajax({
             url: "{{ route('am.vendors.update-status') }}",
@@ -767,36 +965,21 @@
                   showAlert('success', res.message || 'Status updated.');
                }
                vendorsTable.ajax.reload(null, false);
-            }
-         });
-      });
-
-      $(document).on('click', '.am-delete-vendor', function() {
-         $('#am-delete-vendor-id').val($(this).data('id'));
-         $('#am-delete-vendor-name').text($(this).data('name'));
-         deleteModal.show();
-      });
-
-      $('#am-confirm-delete-vendor-btn').on('click', function() {
-         const id = $('#am-delete-vendor-id').val();
-         const deleteBtn = $(this).prop('disabled', true).text('Removing...');
-
-         $.ajax({
-            url: "{{ route('am.vendors.destroy', ['id' => '__id__']) }}".replace('__id__', encodeURIComponent(id)),
-            type: 'POST',
-            data: {
-               _method: 'DELETE',
-               _token: csrfToken
             },
-            success: function(res) {
-               deleteModal.hide();
+            error: function(xhr) {
+               $toggle.prop('checked', status === 0);
+               const msg = xhr?.responseJSON?.errors?.status?.[0] ||
+                  xhr?.responseJSON?.message ||
+                  'Cannot update vendor status.';
+
                if (typeof showAlert === 'function') {
-                  showAlert('success', res.message || 'Vendor removed.');
+                  showAlert('danger', msg);
+               } else if (typeof showToast === 'function') {
+                  showToast('danger', msg);
                }
-               vendorsTable.ajax.reload(null, false);
             },
             complete: function() {
-               deleteBtn.prop('disabled', false).html('<i class="bi bi-trash3 me-1" aria-hidden="true"></i>Confirm Remove');
+               $toggle.prop('disabled', false);
             }
          });
       });

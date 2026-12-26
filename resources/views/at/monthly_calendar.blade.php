@@ -76,23 +76,37 @@
         cursor: default;
     }
 
-    /* Active Filter Button State (Matches Project Filter Badge) */
-    .card-edge-filter-btn.has-active-filter {
+    /* Active Filter Button & Badge */
+    .card-edge-filter-btn {
         position: relative;
-        background-color: #1d4e89 !important;
-        border-color: #1d4e89 !important;
-        color: #ffffff !important;
     }
 
-    .card-edge-filter-btn.has-active-filter::after {
-        content: "";
+    .card-edge-filter-btn.has-active-filters {
+        background-color: #334e68 !important;
+        color: #ffffff !important;
+        border-color: #334e68 !important;
+    }
+
+    .card-edge-filter-btn .filter-active-badge {
         position: absolute;
-        top: 5px;
-        right: 5px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background-color: #f59e0b;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .card-edge-filter-btn.has-active-filters .filter-active-badge {
+        display: inline-block;
     }
 
     /* Compact Legend Pills */
@@ -179,6 +193,10 @@
         color: #f1f5f9;
     }
 
+    [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+        box-shadow: 0 0 0 2px #1e293b;
+    }
+
     [data-theme="dark"] .at-monthly-table thead th,
     [data-theme="dark"] .at-monthly-table tfoot td {
         background-color: #1e293b;
@@ -248,26 +266,38 @@
                             </div>
 
                             <div class="card-edge-filter-wrap">
-                                <button class="card-edge-filter-btn {{ $selectedProjectId ? 'has-active-filter is-filtered' : '' }}" type="button" id="customFilterToggleBtn" title="Filter Attendance">
+                                <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" aria-label="Filter attendance" title="Filter Attendance" aria-expanded="false" aria-controls="customFilterMenu">
                                     <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                                    <span class="filter-active-badge" id="monthlyFilterActiveCount">0</span>
                                 </button>
-                                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                                    <label class="form-label small fw-semibold text-muted mb-1" for="filter_project">Filter by Site:</label>
-                                    <select class="form-select mb-2" id="filter_project">
-                                        <option value="">All Sites</option>
-                                        @foreach($projects as $project)
-                                        <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>
-                                            {{ $project->project_name }}
-                                        </option>
-                                        @endforeach
-                                    </select>
+                                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                        <span class="small fw-bold text-dark">Filter Attendance</span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="resetFiltersBtn" style="font-size: 0.75rem;">
+                                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                                        </button>
+                                    </div>
 
-                                    <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Filter by Role:</label>
-                                    <select class="form-select" id="roleFilter">
-                                        <option value="">All Roles</option>
-                                        <option value="2">Admin</option>
-                                        <option value="3">Worker</option>
-                                    </select>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold text-muted mb-1" for="filter_project">Site</label>
+                                        <select class="form-select form-select-sm" id="filter_project">
+                                            <option value="">All Sites</option>
+                                            @foreach($projects as $project)
+                                            <option value="{{ $project->id }}" {{ (int) $selectedProjectId === (int) $project->id ? 'selected' : '' }}>
+                                                {{ $project->project_name }}
+                                            </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Role</label>
+                                        <select class="form-select form-select-sm" id="roleFilter">
+                                            <option value="">All Roles</option>
+                                            <option value="2">Admin</option>
+                                            <option value="3">Worker</option>
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -404,6 +434,8 @@
 <script>
     $(document).ready(function() {
         const maxMonth = "{{ $maxMonth }}";
+        const initialProjectId = "{{ $selectedProjectId ?? '' }}";
+        const filterSelectors = ['#filter_project', '#roleFilter'];
 
         function shiftMonth(deltaMonths) {
             const currentVal = $('#filter_month').val() || maxMonth;
@@ -431,8 +463,32 @@
         }
 
         function syncFilterIndicator() {
-            const hasActiveFilter = ($('#filter_project').val() !== '') || ($('#roleFilter').val() !== '');
-            $('#customFilterToggleBtn').toggleClass('has-active-filter is-filtered', hasActiveFilter);
+            let activeCount = 0;
+
+            filterSelectors.forEach(function(selector) {
+                const $el = $(selector);
+                const val = $el.val();
+                if (val !== null && String(val).trim() !== '') {
+                    activeCount++;
+                    $el.addClass('border-primary');
+                } else {
+                    $el.removeClass('border-primary');
+                }
+            });
+
+            const $btn = $('#customFilterToggleBtn');
+            const $badge = $('#monthlyFilterActiveCount');
+            const $resetBtn = $('#resetFiltersBtn');
+
+            if (activeCount > 0) {
+                $btn.addClass('has-active-filters').attr('title', `Filter Attendance (${activeCount} active)`);
+                $badge.text(activeCount);
+                $resetBtn.removeClass('d-none');
+            } else {
+                $btn.removeClass('has-active-filters').attr('title', 'Filter Attendance');
+                $badge.text('0');
+                $resetBtn.addClass('d-none');
+            }
         }
 
         function applyCalendarFilters() {
@@ -470,12 +526,19 @@
 
         $('#customFilterToggleBtn').on('click', function(e) {
             e.stopPropagation();
-            $('#customFilterMenu').toggleClass('show');
+            const $menu = $('#customFilterMenu');
+            const isOpen = $menu.toggleClass('show').hasClass('show');
+            $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        $('#customFilterMenu').on('click', function(e) {
+            e.stopPropagation();
         });
 
         $(document).on('click', function(e) {
             if (!$(e.target).closest('.card-edge-filter-wrap').length) {
                 $('#customFilterMenu').removeClass('show');
+                $('#customFilterToggleBtn').attr('aria-expanded', 'false');
             }
         });
 
@@ -503,6 +566,20 @@
             syncFilterIndicator();
             $('#hidden_project_id').val($(this).val());
             $('#monthlyFilterForm').submit();
+        });
+
+        $('#resetFiltersBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#filter_project').val('');
+            $('#roleFilter').val('');
+            $('#hidden_project_id').val('');
+            syncFilterIndicator();
+
+            if (String(initialProjectId).trim() !== '') {
+                $('#monthlyFilterForm').submit();
+            } else {
+                applyCalendarFilters();
+            }
         });
 
         $('#workerSearchInput').on('keyup input', applyCalendarFilters);

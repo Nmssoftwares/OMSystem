@@ -14,20 +14,37 @@ class DashboardController extends Controller
     {
         $user = Auth::user();
         $company = Company::findOrFail($user->company_id);
-        $modules = $user->assignedModules()
+
+        // Company-assigned active modules via assign_modules table
+        $companyModules = Module::query()
+            ->join('assign_modules as am', 'am.module_id', '=', 'modules.id')
+            ->where('am.company_id', $company->id)
             ->where('modules.status', 1)
-            ->whereHas('assignModules', fn ($query) => $query->where('company_id', $company->id))
-            ->orderBy('modules.group_order')
+            ->orderBy('modules.group_order', 'asc')
+            ->orderBy('modules.id', 'asc')
+            ->select('modules.*')
+            ->distinct()
             ->get();
 
-        $groupedModules = $modules->groupBy(fn ($module) => $module->group_name ?: 'General Operations');
+        // If user has explicit module assignments within the company, intersect; otherwise show company-assigned modules
+        $userAssignedIds = method_exists($user, 'assignedModules')
+            ? $user->assignedModules()
+            ->where('modules.status', 1)
+            ->pluck('modules.id')
+            : collect();
+
+        $modules = $userAssignedIds->isNotEmpty()
+            ? $companyModules->whereIn('id', $userAssignedIds)->values()
+            : $companyModules;
+
+        $groupedModules = $modules->groupBy(fn($module) => $module->group_name ?: 'General Operations');
+
         $companyUsers = User::where('company_id', $company->id)
             ->whereIn('role', [User::ROLE_COMPANY_ADMIN, User::ROLE_USER]);
+
         $totalTeamMembers = (clone $companyUsers)->count();
         $activeTeamMembers = (clone $companyUsers)->where('status', 1)->count();
-        $companyModuleCount = Module::where('status', 1)
-            ->whereHas('assignModules', fn ($query) => $query->where('company_id', $company->id))
-            ->count();
+        $companyModuleCount = $companyModules->count();
 
         $hour = now('Asia/Kolkata')->hour;
         $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
@@ -43,7 +60,7 @@ class DashboardController extends Controller
             'assignedModuleCount' => $modules->count(),
             'companyModuleCount' => $companyModuleCount,
             'groupedModules' => $groupedModules,
-            'sidebarModules' => $modules,
+            'sidebarModules' => $companyModules,
         ]);
     }
 }

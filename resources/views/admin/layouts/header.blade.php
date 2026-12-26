@@ -1,33 +1,103 @@
-<header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background:#334e68 !important; height:60px; z-index:997;">
+<header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: linear-gradient(90deg, #1d3557 0%, #2b4c7e 100%) !important; height: 60px; z-index: 997;">
+   <!-- Left: Logo & Sidebar Toggle Button -->
    <div class="d-flex align-items-center gap-3">
       <a href="{{ route('admin.home') }}" class="logo d-flex align-items-center text-decoration-none">
          <i class="bi bi-building-gear fs-3 text-white me-2"></i>
-         <span class="fs-4 fw-bold text-white tracking-wide">OMSystem</span>
+         <span class="fs-4 fw-bold text-white tracking-wide">OmSystem</span>
       </a>
-      <button type="button" class="btn btn-link text-white p-0 border-0 toggle-sidebar-btn shadow-none d-flex align-items-center justify-content-center" style="font-size:20px; width:36px; height:36px; border-radius:8px;" title="Toggle sidebar" aria-label="Toggle sidebar">
+
+      <!-- Toggle Sidebar Button -->
+      <button type="button" class="btn btn-link text-white p-0 border-0 toggle-sidebar-btn shadow-none d-flex align-items-center justify-content-center" style="font-size: 20px; width: 36px; height: 36px; border-radius: 8px; transition: background 0.2s;" title="Menu" aria-label="Toggle sidebar" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='transparent'">
          <i class="bi bi-list"></i>
       </button>
    </div>
-   <div class="header-page-title d-none d-lg-block text-white-50 small fw-semibold text-uppercase" style="letter-spacing:.5px;">
-      {{ auth()->user()->company?->company_name ?? 'Company Admin' }}
+
+   <div class="header-page-title d-none d-lg-flex align-items-center gap-2 text-white fw-semibold" style="font-size: 14px; letter-spacing: 0.4px;">
+      <i class="bi bi-person-fill-gear"></i>
+      <span>Admin</span>
    </div>
+
+   <!-- Right: Navigation (Language Switcher & Profile Dropdown) -->
    <nav class="header-nav ms-auto">
-      <div class="dropdown">
-         <button class="btn d-flex align-items-center gap-2 text-white border-0" data-bs-toggle="dropdown" aria-expanded="false" style="border-radius:24px; padding:4px 8px;">
-            <span class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold" style="width:36px; height:36px; font-size:13px; border:2px solid #cbd5e1;">
-               {{ strtoupper(substr(auth()->user()->first_name ?? 'A', 0, 1)) }}
-            </span>
-            <span class="d-none d-md-inline small fw-semibold">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</span>
-            <i class="bi bi-chevron-down small"></i>
-         </button>
-         <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="border-radius:12px; min-width:190px; padding:8px;">
-            <li class="dropdown-header text-start px-3 bg-light rounded-3 mb-1">
-               <span class="fw-bold text-dark">{{ auth()->user()->first_name }} {{ auth()->user()->last_name }}</span>
-               <small class="d-block text-muted text-break">{{ auth()->user()->email }}</small>
-            </li>
-            <li><hr class="dropdown-divider my-1"></li>
-            <li><a class="dropdown-item d-flex align-items-center px-3 rounded text-danger fw-medium" href="{{ route('logout') }}"><i class="bi bi-box-arrow-right me-2"></i>Sign Out</a></li>
-         </ul>
-      </div>
+      <ul class="d-flex align-items-center mb-0 gap-2">
+         <!-- Language Switcher Dropdown -->
+         <li class="nav-item dropdown">
+            <a class="nav-link nav-icon d-flex align-items-center justify-content-center text-white rounded-circle" href="#" data-bs-toggle="dropdown" title="Change Language" style="width: 38px; height: 38px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='transparent'">
+               <i class="bi bi-translate fs-5"></i>
+            </a>
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="background-color: #ffffff !important; border-radius: 12px; min-width: 165px; padding: 6px; z-index: 999999 !important;">
+               <li class="py-1">
+                  <a href="{{ route('language.change', 'en') }}" class="dropdown-item d-flex align-items-center px-3 rounded text-dark">
+                     <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">EN</span>
+                     <span class="small fw-semibold">English</span>
+                  </a>
+               </li>
+               <li>
+                  <hr class="dropdown-divider my-1 border-light">
+               </li>
+               <li class="py-1">
+                  <a href="{{ route('language.change', 'hi') }}" class="dropdown-item d-flex align-items-center px-3 rounded text-dark">
+                     <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">HI</span>
+                     <span class="small fw-semibold">हिन्दी</span>
+                  </a>
+               </li>
+               <li>
+                  <hr class="dropdown-divider my-1 border-light">
+               </li>
+               <li class="py-1">
+                  <a href="{{ route('language.change', 'gu') }}" class="dropdown-item d-flex align-items-center px-3 rounded text-dark">
+                     <span class="badge bg-light text-dark border me-2" style="width: 26px; height: 26px; display: inline-flex; align-items: center; justify-content: center; border-radius: 6px; font-size: 11px;">GU</span>
+                     <span class="small fw-semibold">ગુજરાતી</span>
+                  </a>
+               </li>
+            </ul>
+         </li>
+
+         <!-- Profile Nav Item -->
+         <li class="nav-item dropdown ps-1">
+            <a class="nav-link nav-profile d-flex align-items-center pe-0 gap-2 text-white" href="#" data-bs-toggle="dropdown" style="padding: 4px 8px; border-radius: 30px; transition: background 0.2s;" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='transparent'">
+               <span id="headerAvatarWrap">
+                  @php
+                  $user = auth()->user();
+                  $firstName = $user->first_name ?? $user->name ?? 'User';
+                  $lastName = $user->last_name ?? '';
+                  @endphp
+                  @if(!empty($user->profile_image) && file_exists(public_path($user->profile_image)))
+                  <img src="{{ asset($user->profile_image) }}" alt="Profile" class="rounded-circle header-profile-img shadow-2xs" style="width:36px; height:36px; object-fit:cover; border: 2px solid rgba(255,255,255,0.7);">
+                  @else
+                  <div class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold shadow-2xs" style="width:36px; height:36px; font-size:13px; border: 2px solid rgba(255,255,255,0.7);">
+                     {{ strtoupper(substr($firstName, 0, 1)) }}{{ !empty($lastName) ? strtoupper(substr($lastName, 0, 1)) : '' }}
+                  </div>
+                  @endif
+               </span>
+               <span class="d-none d-md-block dropdown-toggle ps-1 header-user-name fw-semibold text-white" style="font-size: 13.5px;">{{ $firstName }} {{ $lastName }}</span>
+            </a>
+
+            <ul class="dropdown-menu dropdown-menu-end shadow-lg border-0 mt-2" style="background-color: #ffffff !important; border-radius: 14px; min-width: 210px; padding: 8px; z-index: 999999 !important;">
+               <li class="dropdown-header text-start px-3 bg-light rounded-3 mb-1">
+                  <h6 class="mb-0 text-dark fw-bold" style="font-size: 14px;">{{ $firstName }} {{ $lastName }}</h6>
+                  <span class="text-muted" style="font-size: 12px; word-break: break-all;">{{ $user->email }}</span>
+               </li>
+               <li>
+                  <hr class="dropdown-divider my-1 border-light">
+               </li>
+               <li class="py-1">
+                  <a class="dropdown-item d-flex align-items-center px-3 rounded text-dark fw-medium" href="{{ route('admin.profile') }}" style="font-size: 13.5px;">
+                     <i class="bi bi-person me-2 text-primary fs-5"></i>
+                     <span>My Profile</span>
+                  </a>
+               </li>
+               <li>
+                  <hr class="dropdown-divider my-1 border-light">
+               </li>
+               <li class="py-1">
+                  <a class="dropdown-item d-flex align-items-center px-3 rounded text-danger fw-medium" href="{{ route('logout') }}" style="font-size: 13.5px;">
+                     <i class="bi bi-box-arrow-right me-2 fs-5"></i>
+                     <span>Sign Out</span>
+                  </a>
+               </li>
+            </ul>
+         </li>
+      </ul>
    </nav>
 </header>

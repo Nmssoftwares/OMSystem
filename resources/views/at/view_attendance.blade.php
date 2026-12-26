@@ -67,29 +67,42 @@
         cursor: default;
     }
 
-    /* Active Filter Button State (Matches Project Filter Badge) */
-    .card-edge-filter-btn.has-active-filter {
-        position: relative;
-        background-color: #1d4e89 !important;
-        border-color: #1d4e89 !important;
-        color: #ffffff !important;
-    }
-
-    .card-edge-filter-btn.has-active-filter::after {
-        content: "";
-        position: absolute;
-        top: 5px;
-        right: 5px;
-        width: 8px;
-        height: 8px;
-        border-radius: 50%;
-        background-color: #f59e0b;
-    }
-
     /* Hide default DataTables top buttons & search */
     #attendanceTable_wrapper .dt-buttons,
     #attendanceTable_wrapper .dataTables_filter {
         display: none !important;
+    }
+
+    .card-edge-filter-btn {
+        position: relative;
+    }
+
+    .card-edge-filter-btn.has-active-filters {
+        background-color: #334e68 !important;
+        color: #ffffff !important;
+        border-color: #334e68 !important;
+    }
+
+    .card-edge-filter-btn .filter-active-badge {
+        position: absolute;
+        top: -5px;
+        right: -5px;
+        min-width: 17px;
+        height: 17px;
+        padding: 0 4px;
+        border-radius: 999px;
+        background-color: #dc2626;
+        color: #ffffff;
+        font-size: 0.65rem;
+        font-weight: 700;
+        line-height: 17px;
+        text-align: center;
+        display: none;
+        box-shadow: 0 0 0 2px #ffffff;
+    }
+
+    .card-edge-filter-btn.has-active-filters .filter-active-badge {
+        display: inline-block;
     }
 
     /* Dark Mode Support */
@@ -103,6 +116,10 @@
         background: rgba(255, 255, 255, 0.08);
         border-color: rgba(255, 255, 255, 0.16);
         color: #f1f5f9;
+    }
+
+    [data-theme="dark"] .card-edge-filter-btn .filter-active-badge {
+        box-shadow: 0 0 0 2px #1e293b;
     }
 </style>
 
@@ -163,35 +180,49 @@
                             </div>
 
                             <div class="card-edge-filter-wrap">
-                                <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" aria-label="Filter attendance" title="Filter Attendance">
+                                <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" aria-label="Filter attendance" title="Filter Attendance" aria-expanded="false" aria-controls="customFilterMenu">
                                     <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
+                                    <span class="filter-active-badge" id="attendanceFilterActiveCount">0</span>
                                 </button>
-                                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu">
-                                    <label class="form-label small fw-semibold text-muted mb-1" for="projectFilter">Filter by Site:</label>
-                                    <select class="form-select mb-2" id="projectFilter">
-                                        <option value="">All Sites</option>
-                                        <option value="none">General / Unassigned</option>
-                                        @foreach(($projects ?? collect()) as $project)
-                                        <option value="{{ $project->id }}">{{ $project->project_name }}</option>
-                                        @endforeach
-                                    </select>
+                                <div class="custom-edge-dropdown shadow-lg" id="customFilterMenu" style="min-width: 280px;">
+                                    <div class="d-flex align-items-center justify-content-between mb-2 pb-1 border-bottom">
+                                        <span class="small fw-bold text-dark">Filter Attendance</span>
+                                        <button type="button" class="btn btn-link btn-sm p-0 text-danger text-decoration-none d-none" id="resetFiltersBtn" style="font-size: 0.75rem;">
+                                            <i class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></i>Reset
+                                        </button>
+                                    </div>
 
-                                    <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Filter by Role:</label>
-                                    <select class="form-select mb-2" id="roleFilter">
-                                        <option value="">All Roles</option>
-                                        <option value="2">Admin</option>
-                                        <option value="3">Worker</option>
-                                    </select>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold text-muted mb-1" for="projectFilter">Site</label>
+                                        <select class="form-select form-select-sm" id="projectFilter">
+                                            <option value="">All Sites</option>
+                                            <option value="none">General / Unassigned</option>
+                                            @foreach(($projects ?? collect()) as $project)
+                                            <option value="{{ $project->id }}">{{ $project->project_name }}</option>
+                                            @endforeach
+                                        </select>
+                                    </div>
 
-                                    <label class="form-label small fw-semibold text-muted mb-1" for="statusFilter">Filter by Status:</label>
-                                    <select class="form-select" id="statusFilter">
-                                        <option value="">All Statuses</option>
-                                        @if(isset($statusMeta))
-                                        @foreach($statusMeta as $code => $meta)
-                                        <option value="{{ $code }}">{{ $meta['label'] }}</option>
-                                        @endforeach
-                                        @endif
-                                    </select>
+                                    <div class="mb-2">
+                                        <label class="form-label small fw-semibold text-muted mb-1" for="roleFilter">Role</label>
+                                        <select class="form-select form-select-sm" id="roleFilter">
+                                            <option value="">All Roles</option>
+                                            <option value="2">Admin</option>
+                                            <option value="3">Worker</option>
+                                        </select>
+                                    </div>
+
+                                    <div>
+                                        <label class="form-label small fw-semibold text-muted mb-1" for="statusFilter">Status</label>
+                                        <select class="form-select form-select-sm" id="statusFilter">
+                                            <option value="">All Statuses</option>
+                                            @if(isset($statusMeta))
+                                            @foreach($statusMeta as $code => $meta)
+                                            <option value="{{ $code }}">{{ $meta['label'] }}</option>
+                                            @endforeach
+                                            @endif
+                                        </select>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -262,6 +293,7 @@
         const minDate = "{{ $minDate }}";
         const maxDate = "{{ $maxDate }}";
         const createUrl = "{{ route('at.attendance.create') }}";
+        const filterSelectors = ['#projectFilter', '#roleFilter', '#statusFilter'];
 
         function getSelectedAttendanceDate() {
             let val = $('#filter_attendance_date').val();
@@ -287,10 +319,32 @@
         }
 
         function syncFilterIndicator() {
-            const hasActiveFilter = ($('#projectFilter').val() !== '') ||
-                ($('#roleFilter').val() !== '') ||
-                ($('#statusFilter').val() !== '');
-            $('#customFilterToggleBtn').toggleClass('has-active-filter is-filtered', hasActiveFilter);
+            let activeCount = 0;
+
+            filterSelectors.forEach(function(selector) {
+                const $el = $(selector);
+                const val = $el.val();
+                if (val !== null && String(val).trim() !== '') {
+                    activeCount++;
+                    $el.addClass('border-primary');
+                } else {
+                    $el.removeClass('border-primary');
+                }
+            });
+
+            const $btn = $('#customFilterToggleBtn');
+            const $badge = $('#attendanceFilterActiveCount');
+            const $resetBtn = $('#resetFiltersBtn');
+
+            if (activeCount > 0) {
+                $btn.addClass('has-active-filters').attr('title', `Filter Attendance (${activeCount} active)`);
+                $badge.text(activeCount);
+                $resetBtn.removeClass('d-none');
+            } else {
+                $btn.removeClass('has-active-filters').attr('title', 'Filter Attendance');
+                $badge.text('0');
+                $resetBtn.addClass('d-none');
+            }
         }
 
         function shiftAttendanceDate(deltaDays) {
@@ -320,12 +374,19 @@
 
         $('#customFilterToggleBtn').on('click', function(e) {
             e.stopPropagation();
-            $('#customFilterMenu').toggleClass('show');
+            const $menu = $('#customFilterMenu');
+            const isOpen = $menu.toggleClass('show').hasClass('show');
+            $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
+        });
+
+        $('#customFilterMenu').on('click', function(e) {
+            e.stopPropagation();
         });
 
         $(document).on('click', function(e) {
             if (!$(e.target).closest('.card-edge-filter-wrap').length) {
                 $('#customFilterMenu').removeClass('show');
+                $('#customFilterToggleBtn').attr('aria-expanded', 'false');
             }
         });
 
@@ -453,6 +514,13 @@
 
         // Reload Table when Project, Status, or Role Filter changes
         $('#projectFilter, #statusFilter, #roleFilter').on('change', function() {
+            syncFilterIndicator();
+            attendanceTable.ajax.reload();
+        });
+
+        $('#resetFiltersBtn').on('click', function(e) {
+            e.stopPropagation();
+            $('#projectFilter, #roleFilter, #statusFilter').val('');
             syncFilterIndicator();
             attendanceTable.ajax.reload();
         });

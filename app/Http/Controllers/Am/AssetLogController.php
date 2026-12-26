@@ -22,7 +22,7 @@ class AssetLogController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $actionFilter = $request->input('action_type');
 
         $query = AmAssetLog::with([
@@ -50,7 +50,7 @@ class AssetLogController extends Controller
                     ? ' <small class="text-muted">(' . e($row->asset->serial_number) . ')</small>'
                     : '';
 
-                return '<a class="fw-semibold" href="' . e(route('am.assets.lifecycle.show', $row->asset_id)) . '">' . $code . e($row->asset->asset_name) . '</a>' . $serial;
+                return '<a class="fw-semibold" href="' . e(route('am.assets.history.index', $row->asset_id)) . '">' . $code . e($row->asset->asset_name) . '</a>' . $serial;
             })
             ->addColumn('action_badge', function ($row) {
                 $badge = match ($row->action_type) {
@@ -94,7 +94,7 @@ class AssetLogController extends Controller
 
     public function exportPdf(Request $request)
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $logs = AmAssetLog::with([
             'asset:id,asset_name,asset_code,serial_number',
             'user:id,first_name,last_name',

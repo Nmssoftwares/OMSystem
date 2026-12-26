@@ -98,13 +98,6 @@
 @endsection
 
 @section('content')
-@php
-$totalCount = (int) ($summary->total_count ?? 0);
-$activeCount = (int) ($summary->active_count ?? 0);
-$ownedCount = (int) ($summary->owned_count ?? 0);
-$rentedCount = (int) ($summary->rented_count ?? 0);
-@endphp
-
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
@@ -133,7 +126,7 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
 
                   <!-- Edge Filter Dropdown -->
                   <div class="card-edge-filter-wrap">
-                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Vehicles" aria-label="Filter Vehicles">
+                     <button class="card-edge-filter-btn" type="button" id="customFilterToggleBtn" title="Filter Vehicles" aria-label="Filter Vehicles" aria-expanded="false" aria-controls="customFilterMenu">
                         <i class="bi bi-funnel-fill fs-5" aria-hidden="true"></i>
                         <span class="filter-active-badge" id="filterActiveCount">0</span>
                      </button>
@@ -408,6 +401,7 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
       const deleteModalEl = document.getElementById('deleteVehicleModal');
       const deleteModal = new bootstrap.Modal(deleteModalEl);
       const form = document.getElementById('vehicleForm');
+      const filterSelectors = ['#filterOwnership', '#filterMeterType', '#filterStatus'];
 
       function formatMeterInputValue(val) {
          if (val === null || val === undefined || String(val).trim() === '') {
@@ -437,10 +431,9 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
       }
 
       function syncFilterIndicator() {
-         const selectors = ['#filterOwnership', '#filterMeterType', '#filterStatus'];
          let activeCount = 0;
 
-         selectors.forEach(function(selector) {
+         filterSelectors.forEach(function(selector) {
             const val = $(selector).val();
             if (val !== null && String(val).trim() !== '') {
                activeCount++;
@@ -476,15 +469,20 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
 
       $('#customFilterToggleBtn').on('click', function(e) {
          e.stopPropagation();
-         $('#customFilterMenu').toggleClass('show');
+         const $menu = $('#customFilterMenu');
+         const isOpen = $menu.toggleClass('show').hasClass('show');
+         $(this).attr('aria-expanded', isOpen ? 'true' : 'false');
       });
 
       $('#customFilterMenu').on('click', function(e) {
          e.stopPropagation();
       });
 
-      $(document).on('click', function() {
-         $('#customFilterMenu').removeClass('show');
+      $(document).on('click', function(e) {
+         if (!$(e.target).closest('.card-edge-filter-wrap').length) {
+            $('#customFilterMenu').removeClass('show');
+            $('#customFilterToggleBtn').attr('aria-expanded', 'false');
+         }
       });
 
       $(form).find('#ownershipType, #meterType').on('change', syncDynamicFields);
@@ -618,7 +616,13 @@ $rentedCount = (int) ($summary->rented_count ?? 0);
       $(document).on('click', '.editVehicleBtn', function() {
          const raw = $(this).attr('data-vehicle');
          if (!raw) return;
-         const data = JSON.parse(raw);
+         let data = null;
+         try {
+            data = JSON.parse(raw);
+         } catch (err) {
+            return;
+         }
+         if (!data) return;
 
          form.reset();
          clearFormState();
