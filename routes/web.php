@@ -40,3 +40,5 @@ Route::get('/language/{lang}', function ($lang) {
 
    return redirect()->back();
 })->name('language.change');
+
+Route::middleware(['auth', 'role:3'])->prefix('user')->name('user.')->group(base_path('routes/modules/user.php'));
