@@ -2,12 +2,17 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Http\RedirectResponse;
 
 /*
 |--------------------------------------------------------------------------
 | Public Authentication Routes
 |--------------------------------------------------------------------------
 */
+
+Route::get('/', static function (): RedirectResponse {
+   return redirect()->route('login');
+});
 
 Route::controller(LoginController::class)->group(function () {
    Route::get('/login', 'index')->name('login');
