@@ -1,0 +1,26 @@
+<?php
+
+use App\Http\Controllers\API\User\At\AttendanceController;
+use App\Http\Controllers\API\User\AuthController;
+use App\Http\Controllers\API\User\Ba\BankAccountController;
+use App\Http\Controllers\API\User\Dashboard\DashboardController;
+use App\Http\Controllers\API\User\Pc\PettyCashController;
+use App\Http\Controllers\API\User\Pr\ProfileController;
+use App\Http\Middleware\MobileUser;
+use Illuminate\Support\Facades\Route;
+
+Route::prefix('user')->group(function () {
+    Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
+    Route::middleware(['auth:sanctum', MobileUser::class])->group(function () {
+        Route::post('logout', [AuthController::class, 'logout']);
+        Route::get('me', [AuthController::class, 'me']);
+        Route::get('dashboard', DashboardController::class);
+        Route::get('attendance', AttendanceController::class);
+        Route::get('petty-cash', PettyCashController::class);
+        Route::get('bank-account', BankAccountController::class);
+        Route::get('profile', [ProfileController::class, 'show']);
+        Route::put('profile', [ProfileController::class, 'update']);
+        Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:10,1');
+        Route::post('profile/image', [ProfileController::class, 'image'])->middleware('throttle:10,1');
+    });
+});
