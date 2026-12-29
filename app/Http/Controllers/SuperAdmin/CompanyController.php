@@ -319,7 +319,6 @@ class CompanyController extends Controller
             'company_website' => 'nullable|url|max:255',
             'timezone'        => 'nullable|string|max:50',
             'date_format'     => 'nullable|string|max:20',
-            'status'          => 'required|in:0,1',
             'company_logo'    => 'nullable|image|mimes:jpeg,png,jpg,webp,svg|max:2048',
 
             'first_name'      => 'required|string|max:100',
@@ -357,7 +356,6 @@ class CompanyController extends Controller
                 'company_website' => $request->company_website,
                 'timezone'        => $request->input('timezone', 'Asia/Kolkata'),
                 'date_format'     => $request->input('date_format', 'd-m-Y'),
-                'status'          => $request->status,
             ]);
 
             $user->update([
@@ -371,7 +369,6 @@ class CompanyController extends Controller
                 'gender'        => $request->gender,
                 'email'         => $request->email,
                 'phone'         => $request->phone,
-                'status'        => $request->status,
             ]);
 
             DB::commit();
