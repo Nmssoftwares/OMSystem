@@ -6,6 +6,6 @@ class PettyCashController extends PortalController
 {
     public function __invoke()
     {
-        return $this->page('pettycash', $this->monthData());
+        return $this->page('pettycash', $this->monthData(12));
     }
 }
