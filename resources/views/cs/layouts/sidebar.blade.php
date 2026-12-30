@@ -9,7 +9,7 @@
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('cs.dashboard') ? '' : 'collapsed' }}" href="{{ route('cs.dashboard') }}">
                 <i class="bi bi-grid-fill"></i>
-                <span>Dashboard</span>
+                <span>Overview</span>
             </a>
         </li>
         <li class="nav-item">

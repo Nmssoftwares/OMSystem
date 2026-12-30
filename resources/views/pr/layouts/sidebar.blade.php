@@ -9,8 +9,8 @@
         </li>
         <li class="nav-item">
             <a class="nav-link {{ request()->routeIs('pr.dashboard') ? '' : 'collapsed' }}" href="{{ route('pr.dashboard') }}">
-                <i class="bi bi-speedometer2"></i>
-                <span>Dashboard</span>
+                <i class="bi bi-grid-fill"></i>
+                <span>Overview</span>
             </a>
         </li>
         <li class="nav-item">
