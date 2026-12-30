@@ -9,6 +9,15 @@ use App\Http\Controllers\API\User\Pr\ProfileController;
 use App\Http\Middleware\MobileUser;
 use Illuminate\Support\Facades\Route;
 
+Route::get('app-version', function () {
+    return response()->json([
+        'latest_version' => config('mobile.latest_version'),
+        'apk_url' => config('mobile.apk_url'),
+        'force_update' => config('mobile.force_update'),
+        'message' => config('mobile.message'),
+    ]);
+});
+
 Route::prefix('user')->group(function () {
     Route::post('login', [AuthController::class, 'login'])->middleware('throttle:10,1');
     Route::middleware(['auth:sanctum', MobileUser::class])->group(function () {
