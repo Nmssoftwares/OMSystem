@@ -129,6 +129,79 @@
       color: #1e293b;
    }
 
+   /* Floating Import Action Button (Download Format + Upload Excel) */
+   #userFab {
+      position: fixed;
+      right: max(1.5rem, env(safe-area-inset-right));
+      bottom: calc(1.5rem + env(safe-area-inset-bottom));
+      z-index: 1035;
+      display: flex;
+      flex-direction: column-reverse;
+      align-items: center;
+      gap: .8rem;
+   }
+
+   #userFab .fab-circle {
+      display: grid;
+      place-items: center;
+      width: 46px;
+      height: 46px;
+      border-radius: 50%;
+      border: 1px solid #ffffff45;
+      background: var(--fab-color, #0f2a52);
+      color: white;
+      font-size: 1.15rem;
+      box-shadow: 0 5px 14px rgba(15, 42, 82, .22);
+      transition: transform .18s ease, filter .18s ease;
+   }
+
+   #userFab .fab-circle:hover {
+      transform: translateY(-2px);
+      filter: brightness(1.12);
+   }
+
+   #userFab .fab-circle:focus-visible {
+      outline: 3px solid #83b9ff;
+      outline-offset: 3px;
+   }
+
+   #userFab #userFabToggle {
+      width: 56px;
+      height: 56px;
+      font-size: 1.65rem;
+   }
+
+   #userFabToggle i {
+      display: grid;
+      transition: transform .22s ease;
+   }
+
+   #userFabToggle[aria-expanded="true"] i {
+      transform: rotate(45deg);
+   }
+
+   #userTools {
+      display: flex;
+      flex-direction: column;
+      gap: .75rem;
+      visibility: hidden;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity .18s, transform .18s, visibility .18s;
+   }
+
+   #userFabToggle[aria-expanded="true"] + #userTools {
+      visibility: visible;
+      opacity: 1;
+      transform: none;
+   }
+
+   #uploadUsersModal .btn-import {
+      background: #0f2a52;
+      color: white;
+      border: 1px solid #ffffff40;
+   }
+
    /* Dark Mode Support */
    [data-theme="dark"] .um-slim-bar {
       background: var(--bs-body-bg) !important;
@@ -169,6 +242,18 @@
 
    [data-theme="dark"] .um-mod-name {
       color: #f1f5f9;
+   }
+
+   [data-theme="dark"] #userFab .fab-circle {
+      border-color: #ffffff60;
+      box-shadow: 0 4px 16px #0005;
+   }
+
+   @media (prefers-reduced-motion: reduce) {
+      #userFab *,
+      #userFab .fab-circle {
+         transition: none;
+      }
    }
 </style>
 @endsection
@@ -399,6 +484,54 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
       </div>
    </div>
 </div>
+
+@if(!$isAdminList)
+<!-- Floating Action Button (Download Format + Upload Excel) -->
+<div id="userFab">
+   <button type="button" id="userFabToggle" class="fab-circle" aria-label="User import actions"
+      aria-controls="userTools" aria-expanded="false">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+   </button>
+   <div id="userTools" role="group" aria-label="User import actions" inert>
+      <a href="{{ route('um.users.download-template') }}" class="fab-circle" style="--fab-color:#2563eb"
+         title="Download Excel Format" aria-label="Download Excel Format" data-bs-placement="left">
+         <i class="bi bi-file-earmark-arrow-down" aria-hidden="true"></i>
+      </a>
+      <button type="button" class="fab-circle" style="--fab-color:#15803d" id="uploadUsersBtn"
+         title="Upload Excel" aria-label="Upload Excel" data-bs-placement="left">
+         <i class="bi bi-cloud-arrow-up" aria-hidden="true"></i>
+      </button>
+   </div>
+</div>
+
+<!-- Upload Users Modal -->
+<div class="modal fade" id="uploadUsersModal" tabindex="-1" aria-labelledby="userUploadTitle" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+      <form id="userImportForm" class="modal-content" action="{{ route('um.users.import') }}" method="post" enctype="multipart/form-data">
+         @csrf
+         <div class="modal-header">
+            <h5 class="modal-title fw-bold" id="userUploadTitle">Import Users</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body">
+            <div id="userImportError" class="alert alert-danger small" role="alert" hidden></div>
+            <p class="small">Use columns in this order: <strong>First Name*, Last Name, Email ID*, Contact Number*, Gender, Daily Wage*, Password*</strong>.
+               All imported rows will be created with fixed role <strong>User</strong>. Duplicate emails/phones are skipped.</p>
+            <label for="userImportFile" class="form-label">Excel or CSV file</label>
+            <input id="userImportFile" name="file" type="file" class="form-control" accept=".csv,.txt,.xls" required>
+            <div class="form-text">.xls (first worksheet) or UTF-8 CSV · Up to 5 MB</div>
+            <a class="d-inline-block small mt-3" href="{{ route('um.users.download-template') }}">
+               <i class="bi bi-download me-1" aria-hidden="true"></i>Download Excel Format
+            </a>
+         </div>
+         <div class="modal-footer">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-import">Import Users</button>
+         </div>
+      </form>
+   </div>
+</div>
+@endif
 @endsection
 
 @section('scripts')
@@ -764,6 +897,76 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             }
          });
       });
+
+      // Floating Import FAB & Modal (sirf Users list par DOM mein exist karega)
+      const userFab = document.getElementById('userFab');
+      if (userFab) {
+         const userFabToggle = document.getElementById('userFabToggle');
+         const userTools = document.getElementById('userTools');
+         const uploadUsersModalEl = document.getElementById('uploadUsersModal');
+         const uploadUsersModal = bootstrap.Modal.getOrCreateInstance(uploadUsersModalEl);
+         const userImportForm = document.getElementById('userImportForm');
+         const userImportError = document.getElementById('userImportError');
+         const userFabTips = Array.from(userTools.children, el => new bootstrap.Tooltip(el, {container: 'body'}));
+
+         function expandUserTools(open) {
+            userFabToggle.setAttribute('aria-expanded', String(open));
+            userTools.inert = !open;
+            if (!open) userFabTips.forEach(tip => tip.hide());
+         }
+         userFabToggle.onclick = () => expandUserTools(userTools.inert);
+         userTools.addEventListener('click', () => expandUserTools(false));
+         document.addEventListener('click', event => {
+            if (!userFab.contains(event.target) && !userTools.inert) expandUserTools(false);
+         });
+         document.addEventListener('keydown', event => {
+            if (event.key === 'Escape' && !userTools.inert) {
+               expandUserTools(false);
+               userFabToggle.focus();
+            }
+         });
+         document.getElementById('uploadUsersBtn').onclick = () => {
+            userImportForm.reset();
+            userImportError.hidden = true;
+            uploadUsersModal.show();
+         };
+         uploadUsersModalEl.addEventListener('hidden.bs.modal', () => userFabToggle.focus());
+         uploadUsersModalEl.addEventListener('hide.bs.modal', event => {
+            if (userImportForm.hasAttribute('aria-busy')) event.preventDefault();
+         });
+         userImportForm.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (userImportForm.hasAttribute('aria-busy')) return;
+            userImportError.hidden = true;
+            userImportForm.setAttribute('aria-busy', 'true');
+            const submit = userImportForm.querySelector('[type="submit"]');
+            submit.disabled = true;
+            submit.textContent = 'Importing…';
+            try {
+               const response = await fetch(userImportForm.action, {
+                  method: 'POST',
+                  headers: {
+                     'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                     'Accept': 'application/json'
+                  },
+                  body: new FormData(userImportForm)
+               });
+               const result = await response.json();
+               if (!response.ok) throw new Error(result.errors?.file?.[0] || result.message || 'Import failed.');
+               userImportForm.removeAttribute('aria-busy');
+               uploadUsersModal.hide();
+               dataTable.ajax.reload(null, false);
+               if (typeof showAlert === 'function') showAlert('success', result.message);
+            } catch (error) {
+               userImportError.textContent = error instanceof SyntaxError ? 'Could not read the response. Refresh and retry.' : error.message;
+               userImportError.hidden = false;
+            } finally {
+               userImportForm.removeAttribute('aria-busy');
+               submit.disabled = false;
+               submit.textContent = 'Import Users';
+            }
+         });
+      }
    });
 </script>
 @endsection

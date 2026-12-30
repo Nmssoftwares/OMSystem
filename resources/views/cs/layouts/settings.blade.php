@@ -66,7 +66,13 @@
 
 <div class="modal fade" id="settingModal" tabindex="-1" aria-labelledby="settingTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <form id="settingForm" class="modal-content">
+        <form id="settingForm"
+              class="modal-content"
+              data-base="{{ route('cs.'.$resource.'.index') }}"
+              data-has-short-name="{{ $hasShortName ? '1' : '0' }}"
+              data-label="{{ $label }}"
+              data-heading="{{ $heading }}"
+              novalidate>
             <div class="modal-header">
                 <h5 class="modal-title" id="settingTitle"></h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -109,8 +115,11 @@
 @section('scripts')
 <script>
 $(function () {
-    const base = @json(route('cs.'.$resource.'.index'));
     const form = $('#settingForm');
+    const base = form.data('base');
+    const hasShortName = String(form.data('has-short-name')) === '1';
+    const label = String(form.data('label'));
+    const heading = String(form.data('heading'));
     const modal = bootstrap.Modal.getOrCreateInstance('#settingModal');
     const headers = {'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'), Accept: 'application/json'};
     let editing = null;
@@ -132,40 +141,42 @@ $(function () {
         showAlert($('#notice'), message, failed);
     }
 
+    const columns = [{data: 'name', className: 'fw-bold'}];
+    if (hasShortName) {
+        columns.push({data: 'short_name', defaultContent: ''});
+    }
+    columns.push(
+        {data: 'sorting', searchable: false},
+        {data: 'status', searchable: false, className: 'text-center', render(value, type) {
+            const active = Number(value) === 1;
+            if (type !== 'display') return active ? 'Active' : 'Inactive';
+            return '<div class="form-check form-switch d-flex justify-content-center mb-0">' +
+                '<input class="form-check-input status-toggle" type="checkbox" aria-label="Active" ' +
+                (active ? 'checked' : '') + '></div>';
+        }},
+        {data: null, searchable: false, orderable: false, className: 'text-center', render() {
+            const circle = 'btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center';
+            return `<div class="d-inline-flex align-items-center gap-2">
+                <button type="button" class="${circle} btn-outline-primary edit" style="width:30px;height:30px" title="Edit" aria-label="Edit">
+                    <i class="bi bi-pencil fs-6" aria-hidden="true"></i>
+                </button>
+                <button type="button" class="${circle} btn-outline-danger remove" style="width:30px;height:30px" title="Delete" aria-label="Delete">
+                    <i class="bi bi-trash fs-6" aria-hidden="true"></i>
+                </button>
+            </div>`;
+        }}
+    );
+
     const table = $('#settingsTable').DataTable({
         processing: true,
         serverSide: true,
         ajax: base + '/datatable',
         dom: '<"d-none"B>rt<"d-flex flex-wrap justify-content-between align-items-center p-3 gap-2"lip>',
         buttons: ['excelHtml5', 'pdfHtml5'].map(extend => ({
-            extend, title: '{{ $heading }}', exportOptions: {columns: ':not(:last-child)', orthogonal: 'export'}
+            extend, title: heading, exportOptions: {columns: ':not(:last-child)', orthogonal: 'export'}
         })),
-        order: [[{{ $hasShortName ? 2 : 1 }}, 'asc'], [0, 'asc']],
-        columns: [
-            {data: 'name', className: 'fw-bold'},
-            @if($hasShortName)
-                {data: 'short_name', defaultContent: ''},
-            @endif
-            {data: 'sorting', searchable: false},
-            {data: 'status', searchable: false, className: 'text-center', render(value, type) {
-                const active = Number(value) === 1;
-                if (type !== 'display') return active ? 'Active' : 'Inactive';
-                return '<div class="form-check form-switch d-flex justify-content-center mb-0">' +
-                    '<input class="form-check-input status-toggle" type="checkbox" aria-label="Active" ' +
-                    (active ? 'checked' : '') + '></div>';
-            }},
-            {data: null, searchable: false, orderable: false, className: 'text-center', render() {
-                const circle = 'btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center';
-                return `<div class="d-inline-flex align-items-center gap-2">
-                    <button type="button" class="${circle} btn-outline-primary edit" style="width:30px;height:30px" title="Edit" aria-label="Edit">
-                        <i class="bi bi-pencil fs-6" aria-hidden="true"></i>
-                    </button>
-                    <button type="button" class="${circle} btn-outline-danger remove" style="width:30px;height:30px" title="Delete" aria-label="Delete">
-                        <i class="bi bi-trash fs-6" aria-hidden="true"></i>
-                    </button>
-                </div>`;
-            }}
-        ]
+        order: [[hasShortName ? 2 : 1, 'asc'], [0, 'asc']],
+        columns: columns
     });
 
     $('#customTableSearch').on('input', function () { table.search(this.value).draw(); });
@@ -182,14 +193,16 @@ $(function () {
         editing = record?.id;
         form[0].reset();
         clearErrors();
-        $('#settingTitle').text((editing ? 'Edit' : 'Add') + ' {{ $label }}');
+        $('#settingTitle').text((editing ? 'Edit' : 'Add') + ' ' + label);
         if (record) {
             form.find('[name]').each(function () { $(this).val(record[this.name]); });
         }
         modal.show();
     }
 
-    @yield('settingToolsScript')
+    // Expose helpers for settingToolsScript if included separately
+    window.csSettingsContext = { base, table, headers, notice };
+
     $('#addSetting').on('click', () => openForm());
     $('#settingsTable').on('click', '.edit', function () {
         const id = table.row($(this).closest('tr')).data().id;
@@ -197,9 +210,42 @@ $(function () {
             .fail(() => notice('Could not load this record.', true));
     });
 
+    // Type ya change karte hi us field ka error hata dein
+    form.on('input change', 'input, select', function () {
+        $(this).removeClass('is-invalid').next('.invalid-feedback').text('');
+    });
+
     form.on('submit', function (event) {
         event.preventDefault();
         clearErrors();
+
+        // Client-side JS validation (server request bhejne se pehle)
+        let isValid = true;
+        const $name = $('#name');
+        if (!$name.val().trim()) {
+            $name.addClass('is-invalid').next('.invalid-feedback').text(label + ' Name is required.');
+            isValid = false;
+        }
+
+        if (hasShortName) {
+            const $shortName = $('#short_name');
+            if (!$shortName.val().trim()) {
+                $shortName.addClass('is-invalid').next('.invalid-feedback').text('Short Name is required.');
+                isValid = false;
+            }
+        }
+
+        const $status = $('#status');
+        if ($status.val() === '' || $status.val() === null) {
+            $status.addClass('is-invalid').next('.invalid-feedback').text('Status is required.');
+            isValid = false;
+        }
+
+        if (!isValid) {
+            form.find('.is-invalid').first().trigger('focus');
+            return;
+        }
+
         form.find('button').prop('disabled', true);
         $.ajax({
             headers, method: editing ? 'PUT' : 'POST',
@@ -208,7 +254,7 @@ $(function () {
         }).done(() => {
             modal.hide();
             table.ajax.reload(null, !editing);
-            notice('{{ $label }} saved.');
+            notice(label + ' saved.');
         }).fail(xhr => {
             const errors = xhr.responseJSON?.errors;
             if (!errors) {
@@ -223,12 +269,12 @@ $(function () {
 
     function changeRecord(control, deleting) {
         const id = table.row($(control).closest('tr')).data().id;
-        if (deleting && !confirm('Delete this {{ strtolower($label) }}?')) return;
+        if (deleting && !confirm('Delete this ' + label.toLowerCase() + '?')) return;
         control.disabled = true;
         $.ajax({
             headers, method: deleting ? 'DELETE' : 'POST',
             url: base + (deleting ? '/delete/' : '/toggle-status/') + id
-        }).done(() => notice(deleting ? '{{ $label }} deleted.' : 'Status updated.'))
+        }).done(() => notice(deleting ? label + ' deleted.' : 'Status updated.'))
           .fail(() => notice('Could not change this record.', true))
           .always(() => {
               if (deleting && table.page() && table.rows().count() === 1) table.page('previous');
@@ -240,4 +286,12 @@ $(function () {
         .on('click', '.remove', function () { changeRecord(this, true); });
 });
 </script>
+@hasSection('settingToolsScript')
+<script>
+$(function () {
+    const { table, headers, notice } = window.csSettingsContext;
+    @yield('settingToolsScript')
+});
+</script>
+@endif
 @endsection
