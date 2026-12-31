@@ -1,4 +1,4 @@
-@extends('admin.layouts.app')
+@extends('shared.layouts.app')
 
 @section('styles')
 @include('shared.dashboard_styles')

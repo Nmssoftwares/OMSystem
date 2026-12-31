@@ -19,7 +19,7 @@
    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
    <meta http-equiv="Pragma" content="no-cache">
    <meta http-equiv="Expires" content="0">
-   <title>{{ $title ?? 'Admin Dashboard' }} - OmSystem</title>
+   <title>{{ $title ?? 'Dashboard' }} - OmSystem</title>
 
    <!-- Bootstrap 5 CSS CDN -->
    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -33,7 +33,8 @@
    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
-
+   <link rel="shortcut icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+   <link rel="apple-touch-icon" href="{{ asset('assets/img/logo.png') }}">
    <!-- Universal Custom Enterprise CSS -->
    <link href="{{ asset('assets/css/custom.css') }}?v=9" rel="stylesheet">
 
@@ -43,10 +44,10 @@
 <body>
 
    <!-- Header -->
-   @include('admin.layouts.header')
+   @include($headerView ?? 'shared.layouts.header')
 
    <!-- Sidebar -->
-   @include('admin.layouts.sidebar')
+   @include($sidebarView ?? 'shared.layouts.sidebar')
 
    <!-- Main Content -->
    <main id="main" class="main">

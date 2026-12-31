@@ -1,4 +1,4 @@
-@extends('superadmin.layouts.app')
+@extends('shared.layouts.app')
 
 @section('content')
 <style>
