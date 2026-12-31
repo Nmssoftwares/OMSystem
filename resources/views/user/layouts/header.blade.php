@@ -12,9 +12,8 @@
 @endphp
 <header id="header" class="header fixed-top d-flex align-items-center px-3 px-md-4">
     <div class="d-flex align-items-center gap-2 gap-md-3">
-        <a href="{{ route('user.dashboard') }}" class="logo d-flex align-items-center text-white text-decoration-none">
-            <i class="bi bi-building-gear fs-3 me-2"></i>
-            <span class="fs-4 fw-bold tracking-wide">OmSystem</span>
+        <a href="{{ route('user.dashboard') }}" class="logo d-flex align-items-center text-decoration-none overflow-hidden" style="height: 54px;">
+            <img src="{{ asset('assets/img/logo-header.png') }}" alt="OMSystem" style="height: 52px; width: auto; object-fit: contain; transform: scale(1.45); transform-origin: left center;">
         </a>
         <button type="button" class="btn toggle-sidebar-btn fs-5 p-0" aria-label="Toggle sidebar">
             <i class="bi bi-list"></i>
