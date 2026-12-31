@@ -84,9 +84,14 @@
     <!-- Repeat the header on every page. -->
     <header>
         <div style="float: left; width: 50%;">
-            <!-- Dynamic Logo with Safety Check -->
-            @if(!empty($company_logo) && file_exists(public_path($company_logo)))
-            <img src="{{ public_path($company_logo) }}" class="logo" alt="Logo">
+            <!-- Dynamic Logo with Default System Logo Fallback -->
+            @php
+                $logoPath = (!empty($company_logo) && file_exists(public_path($company_logo)))
+                    ? public_path($company_logo)
+                    : public_path('assets/img/logo.png');
+            @endphp
+            @if(file_exists($logoPath))
+            <img src="{{ $logoPath }}" class="logo" alt="Logo">
             @else
             <h2 style="margin: 0; padding-top: 5px; color: #334e68;">{{ $company_name ?? 'OMSystem' }}</h2>
             @endif

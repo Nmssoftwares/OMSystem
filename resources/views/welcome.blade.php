@@ -19,7 +19,9 @@
     <!-- Bootstrap 5 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
-    <link rel="icon" type="image/x-icon" href="/favicon.ico">
+    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('assets/img/logo.png') }}">
 
     <style>
         body {
