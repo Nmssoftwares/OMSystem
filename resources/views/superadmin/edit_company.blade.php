@@ -8,6 +8,7 @@
             <form id="editForm" enctype="multipart/form-data" novalidate>
                @csrf
                <input type="hidden" name="_method" value="PUT">
+               <input type="hidden" name="status" value="{{ $company->status }}">
 
                <!-- 1. Company Information -->
                <div class="section-title mt-0 d-flex flex-wrap justify-content-between align-items-center gap-2">

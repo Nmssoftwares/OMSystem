@@ -6,7 +6,7 @@
 	<meta content="width=device-width, initial-scale=1.0" name="viewport">
 	<meta name="csrf-token" content="{{ csrf_token() }}">
 	<title>Sign In - OMSystem</title>
-	<link rel="icon" type="image/x-icon" href="/favicon.ico">
+	<link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
 
 	<!-- Bootstrap 5 CSS CDN -->
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">

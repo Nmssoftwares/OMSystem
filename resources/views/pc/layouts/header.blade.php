@@ -1,10 +1,9 @@
 <header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: #334e68 !important; height: 60px; z-index: 997;">
     <!-- Left: Logo & Sidebar Toggle Button -->
     <div class="d-flex align-items-center gap-3">
-        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : ((int) auth()->user()->role === \App\Models\User::ROLE_COMPANY_ADMIN ? route('admin.home') : route('admin.home')) }}" class="logo d-flex align-items-center text-decoration-none">
-            <i class="bi bi-shield-lock-fill fs-3 text-white me-2"></i>
-            <span class="fs-4 fw-bold text-white tracking-wide">OMSystem</span>
-        </a>
+        <a href="{{ auth()->user()->role == 1 ? route('superadmin.dashboard') : route('pc.dashboard') }}" class="logo d-flex align-items-center text-decoration-none overflow-hidden" style="height: 54px;">
+    <img src="{{ asset('assets/img/logo-header.png') }}" alt="OMSystem" style="height: 52px; width: auto; object-fit: contain; transform: scale(1.45); transform-origin: left center;">
+</a>
 
         <!-- Back Arrow / Toggle Sidebar Button -->
         <button type="button" class="btn btn-link text-white p-0 border-0 toggle-sidebar-btn shadow-none d-flex align-items-center justify-content-center" style="font-size: 20px; width: 36px; height: 36px; border-radius: 8px; transition: background 0.2s;" title="Toggle Sidebar" onmouseover="this.style.background='rgba(255,255,255,0.1)'" onmouseout="this.style.background='transparent'">

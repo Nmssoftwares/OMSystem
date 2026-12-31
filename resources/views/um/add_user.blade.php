@@ -1,10 +1,10 @@
 @extends('um.layouts.app')
 @php
-$initialRole = (int) old('role',$role ?? 3);
-$isAdminList =$initialRole === 2;
-$pageLabel =$isAdminList ? 'Admins' : 'Users';
-$accountTitle =$isAdminList ? 'Add Admin Account Information' : 'Add User Account Information';
-$pageIcon =$isAdminList ? 'bi-person-badge' : 'bi-people';
+$initialRole = (int) old('role', $role ?? 3);
+$isAdminList = $initialRole === 2;
+$pageLabel = $isAdminList ? 'Admins' : 'Users';
+$accountTitle = $isAdminList ? 'Add Admin Account Information' : 'Add User Account Information';
+$pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @endphp
 
 @section('styles')
@@ -106,40 +106,42 @@ $pageIcon =$isAdminList ? 'bi-person-badge' : 'bi-people';
                         </div>
                     </div>
 
-                    <!-- 2. Assign Modules Section (Company-wise) - Optional -->
-                    @if(isset($groupedModules) &&$groupedModules->isNotEmpty())
-                    <div class="section-title mt-4 mb-3 fw-bold text-dark d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 15px;">
-                        <span><i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i> 2. Assign Modules (Optional)</span>
-                        <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
-                    </div>
+                    <!-- 2. Assign Modules Section (Sirf Admin role == 2 ke liye) -->
+                    @if(isset($groupedModules) && $groupedModules->isNotEmpty())
+                    <div id="assignModulesSection" class="{{ $isAdminList ? '' : 'd-none' }}">
+                        <div class="section-title mt-4 mb-3 fw-bold text-dark d-flex flex-wrap align-items-center justify-content-between gap-2" style="font-size: 15px;">
+                            <span><i class="bi bi-grid-3x3-gap text-primary me-1" aria-hidden="true"></i> 2. Assign Modules (Optional)</span>
+                            <button type="button" class="btn btn-link btn-sm p-0 text-decoration-none fw-semibold" id="toggleAllModulesBtn">Select All</button>
+                        </div>
 
-                    <div class="row g-4 mb-3">
-                        @foreach($groupedModules as $groupName =>$modulesList)
-                        <div class="col-md-6">
-                            <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
-                                <div class="card-header bg-light px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
-                                    <span>{{ $loop->iteration }}. {{$groupName }}</span>
-                                    <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
-                                </div>
-                                <div class="card-body p-3">
-                                    <div class="row g-2">
-                                        @foreach($modulesList as $module)
-                                        <div class="col-md-6">
-                                            <label class="um-mod-item p-2 border rounded d-flex align-items-center justify-content-between gap-2 bg-white h-100 mb-0" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
-                                                <span class="form-check-label small fw-medium text-dark text-break">
-                                                    <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1" aria-hidden="true"></i> {{ $module->name }}
-                                                </span>
-                                                <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]">
-                                            </label>
+                        <div class="row g-4 mb-3">
+                            @foreach($groupedModules as $groupName => $modulesList)
+                            <div class="col-md-6">
+                                <div class="card border shadow-none h-100 um-mod-group" style="border-radius: 8px; background: #fafbfe;">
+                                    <div class="card-header bg-light px-3 fw-bold small text-dark border-bottom d-flex align-items-center justify-content-between gap-2 text-break">
+                                        <span>{{ $loop->iteration }}. {{ $groupName }}</span>
+                                        <input class="form-check-input group-select-all m-0 flex-shrink-0" type="checkbox" title="Select all in {{ $groupName }}" aria-label="Select all in {{ $groupName }}">
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <div class="row g-2">
+                                            @foreach($modulesList as $module)
+                                            <div class="col-md-6">
+                                                <label class="um-mod-item p-2 border rounded d-flex align-items-center justify-content-between gap-2 bg-white h-100 mb-0" for="gridCheck{{ $module->id }}" style="cursor: pointer;">
+                                                    <span class="form-check-label small fw-medium text-dark text-break">
+                                                        <i class="{{ $module->icon ?: 'bi bi-app' }} text-primary me-1" aria-hidden="true"></i> {{ $module->name }}
+                                                    </span>
+                                                    <input class="form-check-input module-checkbox m-0 flex-shrink-0" type="checkbox" id="gridCheck{{ $module->id }}" value="{{ $module->id }}" name="modules[]">
+                                                </label>
+                                            </div>
+                                            @endforeach
                                         </div>
-                                        @endforeach
                                     </div>
                                 </div>
                             </div>
+                            @endforeach
                         </div>
-                        @endforeach
+                        <div class="col-12 mt-2"><small class="text-danger error" id="modules_error"></small></div>
                     </div>
-                    <div class="col-12 mt-2"><small class="text-danger error" id="modules_error"></small></div>
                     @endif
 
                     <div class="d-flex justify-content-between align-items-center mt-4 pt-3 border-top">
@@ -162,11 +164,21 @@ $pageIcon =$isAdminList ? 'bi-person-badge' : 'bi-people';
         function syncRoleHeading() {
             const isAdmin = parseInt($('#role').val(), 10) === 2;
             $('#accountSectionIcon')
-                .removeClass('bi-people-fill bi-person-badge-fill')
-                .addClass(isAdmin ? 'bi-person-badge-fill' : 'bi-people-fill');
-            $('#accountSectionTitle').text(isAdmin ? 'Admin Account Information' : 'User Account Information');
+                .removeClass('bi-people bi-person-badge bi-people-fill bi-person-badge-fill')
+                .addClass(isAdmin ? 'bi-person-badge' : 'bi-people');
+            $('#accountSectionTitle').text(isAdmin ? 'Add Admin Account Information' : 'Add User Account Information');
             $('#viewListBtnLabel').text(isAdmin ? 'View Admins' : 'View Users');
             $('#viewListBtn').attr('href', isAdmin ? adminsIndexUrl : usersIndexUrl);
+
+            // Admin select ho to Assign Modules show karein, User select ho to hide karke clear karein
+            if (isAdmin) {
+                $('#assignModulesSection').removeClass('d-none');
+            } else {
+                $('#assignModulesSection').addClass('d-none');
+                $('.module-checkbox, .group-select-all').prop('checked', false);
+                $('#modules_error').html('');
+                syncModuleUI();
+            }
         }
 
         function syncModuleUI() {
@@ -183,6 +195,7 @@ $pageIcon =$isAdminList ? 'bi-person-badge' : 'bi-people';
             $('#toggleAllModulesBtn').text(totalMods > 0 && totalMods === totalChecked ? 'Unselect All' : 'Select All');
         }
 
+        syncRoleHeading();
         syncModuleUI();
 
         $(document).on('change', '.module-checkbox', function() {

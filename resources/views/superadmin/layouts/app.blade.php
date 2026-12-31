@@ -32,8 +32,9 @@
    <!-- DataTables CSS -->
    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
-   <link rel="icon" type="image/x-icon" href="/favicon.ico">
-
+   <link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+   <link rel="shortcut icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+   <link rel="apple-touch-icon" href="{{ asset('assets/img/logo.png') }}">
    <!-- Universal Custom Enterprise CSS -->
    <link href="{{ asset('assets/css/custom.css') }}?v=9" rel="stylesheet">
 

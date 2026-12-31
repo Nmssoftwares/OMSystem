@@ -1,11 +1,9 @@
 <header id="header" class="header fixed-top d-flex align-items-center justify-content-between px-3 px-md-4" style="background: linear-gradient(90deg, #1d3557 0%, #2b4c7e 100%) !important; height: 60px; z-index: 997;">
    <!-- Left: Logo & Sidebar Toggle Button -->
    <div class="d-flex align-items-center gap-3">
-      <a href="{{ route('admin.home') }}" class="logo d-flex align-items-center text-decoration-none">
-         <i class="bi bi-building-gear fs-3 text-white me-2"></i>
-         <span class="fs-4 fw-bold text-white tracking-wide">OmSystem</span>
-      </a>
-
+      <a href="{{ route('admin.home') }}" class="logo d-flex align-items-center text-decoration-none overflow-hidden" style="height: 54px;">
+    <img src="{{ asset('assets/img/logo-header.png') }}" alt="OMSystem" style="height: 52px; width: auto; object-fit: contain; transform: scale(1.45); transform-origin: left center;">
+</a>
       <!-- Toggle Sidebar Button -->
       <button type="button" class="btn btn-link text-white p-0 border-0 toggle-sidebar-btn shadow-none d-flex align-items-center justify-content-center" style="font-size: 20px; width: 36px; height: 36px; border-radius: 8px; transition: background 0.2s;" title="Menu" aria-label="Toggle sidebar" onmouseover="this.style.background='rgba(255,255,255,0.12)'" onmouseout="this.style.background='transparent'">
          <i class="bi bi-list"></i>

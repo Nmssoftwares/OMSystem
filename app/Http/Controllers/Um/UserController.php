@@ -36,8 +36,8 @@ class UserController extends Controller
 
    public function datatable(Request $request)
    {
-      $role = $request->get('role', 3);
-      $companyId = auth()->user()->company_id;
+      $role = (int) $request->get('role', 3);
+      $companyId = Auth::user()->company_id;
 
       $users = User::with('company')
          ->where('company_id', $companyId)
@@ -81,8 +81,10 @@ class UserController extends Controller
             $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle updateWageBtn" data-userid="' . $row->id . '" data-wage="' . (int)($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#updateWageModal" title="Update Daily Wage" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-currency-rupee fs-6"></i></button>';
             // 4. View Wage History Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-info rounded-circle viewWageHistoryBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#wageHistoryModal" title="Wage History Logs" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-clock-history fs-6"></i></button>';
-            // 5. Manage Modules Popup Button
-            $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle manageModulesBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#manageModulesModal" title="Manage Modules" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-gear fs-6"></i></button>';
+            // 5. Manage Modules Popup Button (Sirf Admin role == 2 ke liye)
+            if ((int) $row->role === 2) {
+               $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle manageModulesBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#manageModulesModal" title="Manage Modules" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-gear fs-6"></i></button>';
+            }
             $html .= '</div>';
             return $html;
          })
@@ -95,7 +97,7 @@ class UserController extends Controller
       $data['title'] = 'UM - Add New User / Admin';
       $data['role'] = $request->get('role', 3);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
 
       $assignedModuleIds = AssignModule::where('company_id', $companyId)->pluck('module_id');
       $data['groupedModules'] = Module::whereIn('id', $assignedModuleIds)
@@ -128,8 +130,9 @@ class UserController extends Controller
          'modules.*'    => 'exists:modules,id',
       ]);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $wage = $request->current_wage ?? 0;
+      $role = (int) $request->role;
 
       $user = User::create([
          'first_name'   => $request->first_name,
@@ -137,7 +140,7 @@ class UserController extends Controller
          'email'        => $request->email,
          'password'     => Hash::make($request->password),
          'company_id'   => $companyId,
-         'role'         => $request->role,
+         'role'         => $role,
          'phone'        => $request->phone,
          'gender'       => $request->gender,
          'current_wage' => $wage,
@@ -150,11 +153,12 @@ class UserController extends Controller
             'company_id' => $companyId,
             'old_wage'   => 0.00,
             'new_wage'   => $wage,
-            'changed_by' => auth()->id(),
+            'changed_by' => Auth::id(),
          ]);
       }
 
-      if ($request->has('modules') && is_array($request->modules)) {
+      // Sirf Admin (role == 2) ke liye hi modules assign honge
+      if ($role === 2 && $request->has('modules') && is_array($request->modules)) {
          foreach ($request->modules as $moduleId) {
             UserModule::create([
                'company_id' => $companyId,
@@ -166,22 +170,24 @@ class UserController extends Controller
 
       return response()->json([
          'status'  => 'success',
-         'message' => 'Account, wage and modules assigned successfully.',
+         'message' => $role === 2
+            ? 'Admin account, wage and modules assigned successfully.'
+            : 'User account and wage created successfully.',
       ]);
    }
 
-   public function edit($id)
+   public function edit(int|string $id)
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $data['title'] = 'UM - Edit User / Admin';
       $data['user'] = User::where('company_id', $companyId)->findOrFail($id);
 
       return view('um.edit_user', $data);
    }
 
-   public function update(Request $request, $id): JsonResponse
+   public function update(Request $request, int|string $id): JsonResponse
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $user = User::where('company_id', $companyId)->findOrFail($id);
 
       if ($request->filled('phone')) {
@@ -200,16 +206,25 @@ class UserController extends Controller
       ]);
 
       try {
+         $newRole = (int) $request->role;
+
          $user->first_name = $request->first_name;
          $user->last_name = $request->last_name;
          $user->email = $request->email;
          if ($request->filled('password')) {
             $user->password = Hash::make($request->password);
          }
-         $user->role = $request->role;
+         $user->role = $newRole;
          $user->phone = $request->phone;
          $user->gender = $request->gender;
          $user->save();
+
+         // Agar Admin se User (role == 3) banaya jaye to purane assigned modules hata dein
+         if ($newRole === 3) {
+            UserModule::where('company_id', $companyId)
+               ->where('user_id', $user->id)
+               ->delete();
+         }
 
          return response()->json([
             'status'  => 'success',
@@ -230,7 +245,7 @@ class UserController extends Controller
          'current_wage' => 'required|numeric|min:0',
       ]);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $user = User::where('company_id', $companyId)->findOrFail($request->user_id);
 
       $oldWage = $user->current_wage ?? 0;
@@ -245,7 +260,7 @@ class UserController extends Controller
             'company_id' => $companyId,
             'old_wage'   => $oldWage,
             'new_wage'   => $newWage,
-            'changed_by' => auth()->id(),
+            'changed_by' => Auth::id(),
          ]);
       }
 
@@ -257,7 +272,7 @@ class UserController extends Controller
 
    public function getWageLogs(Request $request): JsonResponse
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $userId = $request->user_id;
 
       $logs = UserWageLog::with('admin')
@@ -279,7 +294,7 @@ class UserController extends Controller
          'status' => 'required|in:0,1',
       ]);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $user = User::where('company_id', $companyId)->findOrFail($request->id);
       $user->status = (int) $request->status;
       $user->save();
@@ -297,7 +312,7 @@ class UserController extends Controller
          'password' => 'required|string|min:6',
       ]);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $user = User::where('company_id', $companyId)->findOrFail($request->user_id);
 
       $user->password = Hash::make($request->password);
@@ -311,7 +326,7 @@ class UserController extends Controller
 
    public function getUserModules(Request $request): JsonResponse
    {
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $userId = $request->user_id;
 
       $assignedModuleIds = AssignModule::where('company_id', $companyId)->pluck('module_id');
@@ -338,8 +353,15 @@ class UserController extends Controller
          'modules.*' => 'exists:modules,id',
       ]);
 
-      $companyId = auth()->user()->company_id;
+      $companyId = Auth::user()->company_id;
       $user = User::where('company_id', $companyId)->findOrFail($request->user_id);
+
+      if ((int) $user->role !== 2) {
+         return response()->json([
+            'status'  => 'error',
+            'message' => 'Modules can only be assigned to Admin accounts.',
+         ], 422);
+      }
 
       UserModule::where('user_id', $user->id)->delete();
       if ($request->has('modules') && is_array($request->modules)) {
@@ -360,8 +382,8 @@ class UserController extends Controller
 
    public function exportPdf(Request $request)
    {
-      $role = $request->get('role', 3);
-      $companyId = auth()->user()->company_id;
+      $role = (int) $request->get('role', 3);
+      $companyId = Auth::user()->company_id;
 
       $users = User::with('company')
          ->where('company_id', $companyId)
@@ -372,12 +394,158 @@ class UserController extends Controller
 
       $data = [
          'users'        => $users,
-         'role_title'   => $role == 2 ? 'Admins Directory' : 'Users Directory',
+         'role_title'   => $role === 2 ? 'Admins Directory' : 'Users Directory',
          'company_name' => $company ? $company->company_name : 'OMSystem Portal',
          'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png'
       ];
 
       $pdf = Pdf::loadView('um.pdf.users_list', $data);
-      return $pdf->download(($role == 2 ? 'Admins_List_' : 'Users_List_') . date('Ymd_His') . '.pdf');
+      return $pdf->download(($role === 2 ? 'Admins_List_' : 'Users_List_') . date('Ymd_His') . '.pdf');
+   }
+
+   public function downloadTemplate()
+   {
+      $headers = [
+         'Content-Type'        => 'text/csv; charset=UTF-8',
+         'Content-Disposition' => 'attachment; filename="users_import_template.csv"',
+      ];
+
+      $columns = [
+         'First Name*',
+         'Last Name',
+         'Email ID*',
+         'Contact Number*',
+         'Gender (1=Male, 2=Female, 3=Other)',
+         'Daily Wage*',
+         'Password* (Min 6 chars)',
+      ];
+
+      $sampleRow = [
+         'Rahul',
+         'Sharma',
+         'rahul@example.com',
+         '987-654-3210',
+         '1',
+         '500',
+         '123456',
+      ];
+
+      $callback = function () use ($columns, $sampleRow) {
+         $file = fopen('php://output', 'w');
+         fwrite($file, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
+         fputcsv($file, $columns);
+         fputcsv($file, $sampleRow);
+         fclose($file);
+      };
+
+      return response()->stream($callback, 200, $headers);
+   }
+
+   public function import(Request $request): JsonResponse
+   {
+      $request->validate([
+         'file' => 'required|file|mimes:csv,txt,xls|max:5120',
+      ]);
+
+      $file = $request->file('file');
+      $ext = strtolower($file->getClientOriginalExtension());
+      $rows = [];
+
+      if ($ext === 'xls' && class_exists(\Shuchkin\SimpleXLS::class)) {
+         if ($xls = \Shuchkin\SimpleXLS::parse($file->getRealPath())) {
+            $rows = $xls->rows();
+         } else {
+            return response()->json([
+               'status'  => 'error',
+               'message' => 'Could not parse .xls file. Please use the downloaded template.',
+            ], 422);
+         }
+      } else {
+         if (($handle = fopen($file->getRealPath(), 'r')) !== false) {
+            while (($data = fgetcsv($handle, 1000, ',')) !== false) {
+               $rows[] = $data;
+            }
+            fclose($handle);
+         }
+      }
+
+      if (count($rows) <= 1) {
+         return response()->json([
+            'status'  => 'error',
+            'message' => 'The uploaded file is empty or contains only headers.',
+         ], 422);
+      }
+
+      $companyId = Auth::user()->company_id;
+      $adminId = Auth::id();
+      $imported = 0;
+      $skipped = 0;
+
+      // Skip header row (index 0)
+      foreach (array_slice($rows, 1) as $row) {
+         $firstName = trim((string) ($row[0] ?? ''));
+         $lastName  = trim((string) ($row[1] ?? ''));
+         $email     = trim((string) ($row[2] ?? ''));
+         $phoneRaw  = trim((string) ($row[3] ?? ''));
+         $genderRaw = trim((string) ($row[4] ?? ''));
+         $wageRaw   = trim((string) ($row[5] ?? '0'));
+         $password  = trim((string) ($row[6] ?? ''));
+
+         // Skip empty rows or missing required fields
+         if ($firstName === '' || $email === '' || $phoneRaw === '' || strlen($password) < 6) {
+            $skipped++;
+            continue;
+         }
+
+         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            $skipped++;
+            continue;
+         }
+
+         // Format phone like store()
+         $cleanPhone = preg_replace('/\D/', '', $phoneRaw);
+         $formattedPhone = strlen($cleanPhone) >= 10
+            ? substr($cleanPhone, 0, 3) . '-' . substr($cleanPhone, 3, 3) . '-' . substr($cleanPhone, 6, 4)
+            : $phoneRaw;
+
+         // Skip duplicate email or phone
+         if (User::where('email', $email)->orWhere('phone', $formattedPhone)->exists()) {
+            $skipped++;
+            continue;
+         }
+
+         $gender = in_array((int) $genderRaw, [1, 2, 3], true) ? (int) $genderRaw : null;
+         $wage = is_numeric($wageRaw) && (float) $wageRaw >= 0 ? (float) $wageRaw : 0;
+
+         $user = User::create([
+            'first_name'   => $firstName,
+            'last_name'    => $lastName !== '' ? $lastName : null,
+            'email'        => $email,
+            'password'     => Hash::make($password),
+            'company_id'   => $companyId,
+            'role'         => 3, // Fixed Role: User
+            'phone'        => $formattedPhone,
+            'gender'       => $gender,
+            'current_wage' => $wage,
+            'status'       => 1,
+         ]);
+
+         if ($wage > 0) {
+            UserWageLog::create([
+               'user_id'    => $user->id,
+               'company_id' => $companyId,
+               'old_wage'   => 0.00,
+               'new_wage'   => $wage,
+               'changed_by' => $adminId,
+            ]);
+         }
+
+         $imported++;
+      }
+
+      return response()->json([
+         'status'  => 'success',
+         'message' => "Imported {$imported} user(s). Skipped {$skipped} duplicate/invalid row(s).",
+      ]);
    }
 }
