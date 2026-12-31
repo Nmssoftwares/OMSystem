@@ -6,6 +6,8 @@
         'user.attendance' => 'calendar-check',
         'user.pettycash' => 'wallet2',
         'user.bank' => 'bank',
+        'user.assets' => 'box-seam',
+        'user.vehicles' => 'truck',
         'user.profile' => 'person-circle',
         default => 'speedometer2',
     };

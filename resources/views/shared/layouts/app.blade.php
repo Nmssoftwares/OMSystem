@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
    <meta charset="UTF-8">
@@ -33,6 +33,8 @@
    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
    <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+   <link rel="shortcut icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
+   <link rel="apple-touch-icon" href="{{ asset('assets/img/logo.png') }}">
 
    <!-- Universal Custom Enterprise CSS -->
    <link href="{{ asset('assets/css/custom.css') }}?v=9" rel="stylesheet">
@@ -43,15 +45,16 @@
 <body>
 
    <!-- Header -->
-   @include('um.layouts.header')
+   @include($headerView ?? 'shared.layouts.header')
 
    <!-- Sidebar -->
-   @include('um.layouts.sidebar')
+   @include($sidebarView ?? 'shared.layouts.sidebar')
 
    <!-- Main Content -->
    <main id="main" class="main">
       @yield('content')
    </main>
+
    <!-- Vendor Scripts -->
    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
@@ -64,10 +67,16 @@
    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/pdfmake.min.js"></script>
    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.7/vfs_fonts.js"></script>
    <script src="https://cdn.datatables.net/buttons/2.4.2/js/buttons.print.min.js"></script>
-   
+
    <!-- Sidebar Toggle Script -->
    <script src="{{ asset('assets/js/custom.js') }}?v=4"></script>
    <script src="{{ asset('assets/js/form-validation.js') }}"></script>
+
+   @if(request()->routeIs('am.*'))
+      <script src="{{ asset('assets/js/am/data-tables.js') }}"></script>
+   @endif
+
+   @stack('scripts')
    @yield('scripts')
 </body>
 

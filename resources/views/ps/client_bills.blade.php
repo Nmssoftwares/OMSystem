@@ -1,4 +1,4 @@
-@extends('ps.layouts.app')
+@extends('shared.layouts.app')
 
 @if(!$project)
 @section('styles')

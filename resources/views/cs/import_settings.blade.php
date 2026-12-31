@@ -1,4 +1,4 @@
-@extends('cs.layouts.settings')
+@extends('cs.settings')
 
 @php($prefix = strtolower($label))
 @section('styles')

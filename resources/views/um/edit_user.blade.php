@@ -1,4 +1,4 @@
-@extends('um.layouts.app')
+@extends('shared.layouts.app')
 
 @php
 $initialRole = (int) old('role', $user->role ?? 3);

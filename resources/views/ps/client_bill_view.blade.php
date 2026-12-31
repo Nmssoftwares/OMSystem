@@ -1,4 +1,4 @@
-@extends('ps.layouts.app')
+@extends('shared.layouts.app')
 
 @section('content')
 <header class="view-page-header shadow-sm mb-3 d-flex flex-wrap align-items-center justify-content-between gap-2">

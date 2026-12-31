@@ -1,4 +1,4 @@
-@extends('cs.layouts.app')
+@extends('shared.layouts.app')
 
 @section('content')
 <div id="notice"></div>
