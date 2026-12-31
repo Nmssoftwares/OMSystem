@@ -4,9 +4,29 @@
     $lastName = $user->last_name ?? '';
     $isSuperAdmin = ($user->role == 1);
 
+    $routeName = request()->route()?->getName() ?? '';
+    $modulePrefix = explode('.', $routeName)[0] ?? '';
+
+    $moduleMeta = [
+        'am' => ['Asset Management', 'bi-tools'],
+        'at' => ['Attendance Management', 'bi-calendar-check'],
+        'ba' => ['Bank Accounts', 'bi-bank'],
+        'cb' => ['Cash Book', 'bi-journal-text'],
+        'cs' => ['Construction Site', 'bi-building'],
+        'pc' => ['Petty Cash', 'bi-wallet2'],
+        'pr' => ['Payroll Management', 'bi-cash-stack'],
+        'ps' => ['Project Site', 'bi-kanban'],
+        'um' => ['User Management', 'bi-people'],
+        'vh' => ['Vehicle Management', 'bi-truck'],
+    ];
+
+    [$defaultTitle, $defaultIcon] = $moduleMeta[$modulePrefix] ?? (
+        $isSuperAdmin ? ['Super Admin', 'bi-person-fill-gear'] : ['Admin', 'bi-person-fill-gear']
+    );
+
+    $headerTitle = $headerTitle ?? $defaultTitle;
+    $headerIcon = $headerIcon ?? $defaultIcon;
     $homeRoute = $homeRoute ?? ($isSuperAdmin ? route('superadmin.dashboard') : route('admin.home'));
-    $headerTitle = $headerTitle ?? ($isSuperAdmin ? 'Super Admin' : 'Admin');
-    $headerIcon = $headerIcon ?? ($isSuperAdmin ? 'bi-person-fill-gear' : 'bi-shield-check');
     $profileRoute = $profileRoute ?? ($isSuperAdmin ? route('superadmin.profile') : route('admin.profile'));
 @endphp
 

@@ -1,4 +1,4 @@
-@extends('pc.layouts.app')
+@extends('shared.layouts.app')
 
 @section('styles')
 <style>

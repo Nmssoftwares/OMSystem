@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
 
 <head>
    <meta charset="UTF-8">
@@ -35,6 +35,7 @@
    <link rel="icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
    <link rel="shortcut icon" type="image/png" href="{{ asset('assets/img/logo.png') }}">
    <link rel="apple-touch-icon" href="{{ asset('assets/img/logo.png') }}">
+
    <!-- Universal Custom Enterprise CSS -->
    <link href="{{ asset('assets/css/custom.css') }}?v=9" rel="stylesheet">
 
@@ -70,6 +71,12 @@
    <!-- Sidebar Toggle Script -->
    <script src="{{ asset('assets/js/custom.js') }}?v=4"></script>
    <script src="{{ asset('assets/js/form-validation.js') }}"></script>
+
+   @if(request()->routeIs('am.*'))
+      <script src="{{ asset('assets/js/am/data-tables.js') }}"></script>
+   @endif
+
+   @stack('scripts')
    @yield('scripts')
 </body>
 

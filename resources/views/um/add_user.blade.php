@@ -1,4 +1,4 @@
-@extends('um.layouts.app')
+@extends('shared.layouts.app')
 @php
 $initialRole = (int) old('role', $role ?? 3);
 $isAdminList = $initialRole === 2;

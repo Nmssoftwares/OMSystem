@@ -1,4 +1,4 @@
-@extends('cs.layouts.import_settings', [
+@extends('cs.import_settings', [
     'label' => 'Unit',
     'heading' => 'Units',
     'icon' => 'rulers',

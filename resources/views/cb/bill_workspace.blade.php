@@ -1,4 +1,4 @@
-@extends('cb.layouts.app')
+@extends('shared.layouts.app')
 
 @section('styles')
     @include('cb.partials.letterhead_styles')
