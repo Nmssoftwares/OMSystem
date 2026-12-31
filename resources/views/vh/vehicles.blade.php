@@ -204,7 +204,7 @@
 <div class="modal fade" id="vehicleModal" tabindex="-1" aria-labelledby="vehicleModalLabel" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
       <div class="modal-content border-0 shadow">
-         <form id="vehicleForm" novalidate>
+         <form id="vehicleForm" class="d-flex flex-column overflow-hidden" style="max-height: calc(100vh - 2rem);" novalidate>
             @csrf
             <input type="hidden" id="vehicleId" name="vehicle_id">
             <div class="modal-header bg-light border-bottom py-3">
