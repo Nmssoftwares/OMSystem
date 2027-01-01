@@ -14,7 +14,6 @@ Route::controller(DashboardController::class)->group(function () {
 Route::get('admins', [UserController::class, 'admin'])->name('admins.index');
 
 // 4. Users Management Routes
-// 4. Users Management Routes
 Route::prefix('users')->name('users.')->controller(UserController::class)->group(function () {
    Route::get('/', 'index')->name('index');
    Route::get('create', 'create')->name('create');
@@ -29,12 +28,12 @@ Route::prefix('users')->name('users.')->controller(UserController::class)->group
    Route::get('export/pdf', 'exportPdf')->name('export.pdf');
    Route::post('wage-update', 'updateWage')->name('wage.update');
    Route::get('wage-logs/get', 'getWageLogs')->name('wage.logs.get');
+   Route::get('settlement-preview', 'settlementPreview')->name('settlement.preview');
    Route::get('download-template', 'downloadTemplate')->name('download-template');
    Route::post('import', 'import')->name('import');
 });
-// 5. User Bank & UPI Details Routes (Added)
 
-// 6. User Official Documents Routes (Added)
+// 5. User Official Documents Routes (Added)
 Route::prefix('user-documents')->name('user-documents.')->controller(UserDocumentController::class)->group(function () {
    Route::get('/', 'index')->name('index');
    Route::get('datatable', 'datatable')->name('datatable');

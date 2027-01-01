@@ -8,13 +8,14 @@ use App\Models\Module;
 use App\Models\AssignModule;
 use App\Models\UserModule;
 use App\Models\UserWageLog;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Hash;
-use Yajra\DataTables\Facades\DataTables;
 use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Yajra\DataTables\Facades\DataTables;
 
 class UserController extends Controller
 {
@@ -72,19 +73,22 @@ class UserController extends Controller
             </div>';
          })
          ->addColumn('action', function ($row) {
+            $displayName = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')) ?: ($row->name ?? 'User');
             $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
             // 1. Edit Button
             $html .= '<a href="' . route('um.users.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit Account" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></a>';
             // 2. Change Password Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle changePasswordBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#changePasswordModal" title="Reset Password" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-key fs-6"></i></button>';
             // 3. Update Wage Button
-            $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle updateWageBtn" data-userid="' . $row->id . '" data-wage="' . (int)($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#updateWageModal" title="Update Daily Wage" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-currency-rupee fs-6"></i></button>';
+            $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle updateWageBtn" data-userid="' . $row->id . '" data-wage="' . (int) ($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#updateWageModal" title="Update Daily Wage" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-currency-rupee fs-6"></i></button>';
             // 4. View Wage History Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-info rounded-circle viewWageHistoryBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#wageHistoryModal" title="Wage History Logs" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-clock-history fs-6"></i></button>';
             // 5. Manage Modules Popup Button (Sirf Admin role == 2 ke liye)
             if ((int) $row->role === 2) {
                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle manageModulesBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#manageModulesModal" title="Manage Modules" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-gear fs-6"></i></button>';
             }
+            // 6. Settle Button
+            $html .= '<button type="button" class="btn btn-sm btn-outline-dark rounded-circle settleUserBtn" data-userid="' . $row->id . '" data-name="' . e($displayName) . '" data-wage="' . (float) ($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#settleUserModal" title="Settle Account" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-check2-circle fs-6"></i></button>';
             $html .= '</div>';
             return $html;
          })
@@ -251,7 +255,7 @@ class UserController extends Controller
       $oldWage = $user->current_wage ?? 0;
       $newWage = $request->current_wage;
 
-      if ((float)$oldWage !== (float)$newWage) {
+      if ((float) $oldWage !== (float) $newWage) {
          $user->current_wage = $newWage;
          $user->save();
 
@@ -284,6 +288,104 @@ class UserController extends Controller
       return response()->json([
          'status' => 'success',
          'logs'   => $logs,
+      ]);
+   }
+
+   public function settlementPreview(Request $request): JsonResponse
+   {
+      $today = now('Asia/Kolkata')->toDateString();
+
+      $validated = $request->validate([
+         'user_id'              => 'required|integer|exists:users,id',
+         'last_attendance_date' => "nullable|date|before_or_equal:{$today}",
+         'last_petty_cash_date' => "nullable|date|before_or_equal:{$today}",
+      ]);
+
+      $companyId = (int) Auth::user()->company_id;
+      $user = User::where('company_id', $companyId)->findOrFail((int) $validated['user_id']);
+
+      $attendanceToDate = $validated['last_attendance_date'] ?: $today;
+      $pettyCashToDate  = $validated['last_petty_cash_date'] ?: $today;
+
+      // Last settlement from petty_cash_user_settlements
+      $lastSettlement = DB::table('petty_cash_user_settlements')
+         ->where('company_id', $companyId)
+         ->where('user_id', $user->id)
+         ->orderByDesc('settlement_date')
+         ->orderByDesc('id')
+         ->first();
+
+      $rangeStartDate = $lastSettlement?->settlement_date
+         ? substr((string) $lastSettlement->settlement_date, 0, 10)
+         : now('Asia/Kolkata')->subDays(30)->toDateString();
+
+      $lastSettlementAmount = $lastSettlement ? (float) $lastSettlement->settlement_amount : 0.0;
+      $lastAdjustmentType   = $lastSettlement ? (int) $lastSettlement->adjustment_type : 1;
+      $signedSettlementAdj  = $lastAdjustmentType === 2
+         ? -$lastSettlementAmount
+         : $lastSettlementAmount;
+
+      $currentWage = (float) ($user->current_wage ?? 0);
+
+      // Pending attendances (settled = 0) within rangeStartDate .. attendanceToDate
+      $attendances = DB::table('at_attendances')
+         ->where('company_id', $companyId)
+         ->where('user_id', $user->id)
+         ->where('settled', 0)
+         ->whereDate('attendance_date', '>=', $rangeStartDate)
+         ->whereDate('attendance_date', '<=', $attendanceToDate)
+         ->orderBy('attendance_date')
+         ->get(['attendance_date', 'day_units']);
+
+      $monthWiseAttendance = $attendances
+         ->groupBy(fn($row) => \Carbon\Carbon::parse($row->attendance_date)->format('Y-m'))
+         ->map(function ($rows, $ym) use ($currentWage) {
+            $units  = round((float) $rows->sum(fn($r) => (float) ($r->day_units ?? 0)), 2);
+            $amount = round($units * $currentWage, 2);
+
+            return [
+               'month_key'    => $ym,
+               'month_label'  => \Carbon\Carbon::createFromFormat('Y-m', $ym)->format('F Y'),
+               'day_units'    => $units,
+               'current_wage' => $currentWage,
+               'amount'       => $amount,
+            ];
+         })
+         ->values();
+
+      $totalAttendanceUnits  = round((float) $monthWiseAttendance->sum('day_units'), 2);
+      $totalAttendanceAmount = round((float) $monthWiseAttendance->sum('amount'), 2);
+      $grandTotal            = round($totalAttendanceAmount + $signedSettlementAdj, 2);
+
+      return response()->json([
+         'status' => 'success',
+         'user' => [
+            'id'           => $user->id,
+            'name'         => trim(($user->first_name ?? '') . ' ' . ($user->last_name ?? '')) ?: ($user->name ?? 'N/A'),
+            'email'        => $user->email,
+            'current_wage' => $currentWage,
+         ],
+         'dates' => [
+            'today'                  => $today,
+            'range_start_date'       => $rangeStartDate,
+            'last_attendance_date'   => $attendanceToDate,
+            'last_petty_cash_date'   => $pettyCashToDate,
+            'used_30_day_fallback'   => $lastSettlement === null,
+         ],
+         'last_settlement' => [
+            'exists'          => $lastSettlement !== null,
+            'settlement_date' => $lastSettlement ? substr((string) $lastSettlement->settlement_date, 0, 10) : null,
+            'amount'          => $lastSettlementAmount,
+            'adjustment_type' => $lastAdjustmentType,
+            'signed_amount'   => $signedSettlementAdj,
+         ],
+         'summary' => [
+            'total_day_units'         => $totalAttendanceUnits,
+            'total_attendance_amount' => $totalAttendanceAmount,
+            'last_settlement_signed'  => $signedSettlementAdj,
+            'grand_total'             => $grandTotal,
+         ],
+         'month_wise_attendance' => $monthWiseAttendance,
       ]);
    }
 
@@ -336,7 +438,10 @@ class UserController extends Controller
          ->get()
          ->groupBy('group_name');
 
-      $userModules = UserModule::where('user_id', $userId)->pluck('module_id')->toArray();
+      $userModules = UserModule::where('company_id', $companyId)
+         ->where('user_id', $userId)
+         ->pluck('module_id')
+         ->toArray();
 
       return response()->json([
          'status'         => 'success',
@@ -363,7 +468,10 @@ class UserController extends Controller
          ], 422);
       }
 
-      UserModule::where('user_id', $user->id)->delete();
+      UserModule::where('company_id', $companyId)
+         ->where('user_id', $user->id)
+         ->delete();
+
       if ($request->has('modules') && is_array($request->modules)) {
          foreach ($request->modules as $moduleId) {
             UserModule::create([
@@ -432,7 +540,7 @@ class UserController extends Controller
 
       $callback = function () use ($columns, $sampleRow) {
          $file = fopen('php://output', 'w');
-         fwrite($file, "\xEF\xBB\xBF"); // UTF-8 BOM for Excel
+         fwrite($file, "\xEF\xBB\xBF");
          fputcsv($file, $columns);
          fputcsv($file, $sampleRow);
          fclose($file);
@@ -481,7 +589,6 @@ class UserController extends Controller
       $imported = 0;
       $skipped = 0;
 
-      // Skip header row (index 0)
       foreach (array_slice($rows, 1) as $row) {
          $firstName = trim((string) ($row[0] ?? ''));
          $lastName  = trim((string) ($row[1] ?? ''));
@@ -491,24 +598,21 @@ class UserController extends Controller
          $wageRaw   = trim((string) ($row[5] ?? '0'));
          $password  = trim((string) ($row[6] ?? ''));
 
-         // Skip empty rows or missing required fields
          if ($firstName === '' || $email === '' || $phoneRaw === '' || strlen($password) < 6) {
             $skipped++;
             continue;
          }
 
-         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+         if (! filter_var($email, FILTER_VALIDATE_EMAIL)) {
             $skipped++;
             continue;
          }
 
-         // Format phone like store()
          $cleanPhone = preg_replace('/\D/', '', $phoneRaw);
          $formattedPhone = strlen($cleanPhone) >= 10
             ? substr($cleanPhone, 0, 3) . '-' . substr($cleanPhone, 3, 3) . '-' . substr($cleanPhone, 6, 4)
             : $phoneRaw;
 
-         // Skip duplicate email or phone
          if (User::where('email', $email)->orWhere('phone', $formattedPhone)->exists()) {
             $skipped++;
             continue;
@@ -523,7 +627,7 @@ class UserController extends Controller
             'email'        => $email,
             'password'     => Hash::make($password),
             'company_id'   => $companyId,
-            'role'         => 3, // Fixed Role: User
+            'role'         => 3,
             'phone'        => $formattedPhone,
             'gender'       => $gender,
             'current_wage' => $wage,

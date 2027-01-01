@@ -9,7 +9,6 @@
       padding: 10px 14px;
    }
 
-   /* Inline Navbar Search */
    .um-nav-search {
       position: relative;
       width: 215px;
@@ -42,7 +41,6 @@
       box-shadow: 0 0 0 3px rgba(29, 53, 87, 0.1);
    }
 
-   /* Compact Export Pill Group */
    .um-export-group .btn {
       height: 32px;
       font-size: 0.76rem;
@@ -61,13 +59,11 @@
       color: #0f172a;
    }
 
-   /* Hide default DataTables top controls */
    #usersTable_wrapper .dt-buttons,
    #usersTable_wrapper .dataTables_filter {
       display: none !important;
    }
 
-   /* Compact Modal Inputs & Module Picker */
    .um-field-label {
       font-size: 0.73rem;
       font-weight: 700;
@@ -129,7 +125,6 @@
       color: #1e293b;
    }
 
-   /* Floating Import Action Button (Download Format + Upload Excel) */
    #userFab {
       position: fixed;
       right: max(1.5rem, env(safe-area-inset-right));
@@ -190,7 +185,7 @@
       transition: opacity .18s, transform .18s, visibility .18s;
    }
 
-   #userFabToggle[aria-expanded="true"] + #userTools {
+   #userFabToggle[aria-expanded="true"]+#userTools {
       visibility: visible;
       opacity: 1;
       transform: none;
@@ -202,7 +197,6 @@
       border: 1px solid #ffffff40;
    }
 
-   /* Dark Mode Support */
    [data-theme="dark"] .um-slim-bar {
       background: var(--bs-body-bg) !important;
       border-color: rgba(255, 255, 255, 0.14);
@@ -250,6 +244,7 @@
    }
 
    @media (prefers-reduced-motion: reduce) {
+
       #userFab *,
       #userFab .fab-circle {
          transition: none;
@@ -269,7 +264,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 <section class="section">
    <div class="row">
       <div class="col-lg-12">
-         <!-- Row 1: Unified Top Navbar -->
          <header class="view-page-header shadow-sm mb-3">
             <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                <div class="d-flex align-items-center gap-2">
@@ -301,7 +295,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             </div>
          </header>
 
-         <!-- Row 2: Edge-to-Edge Clean DataTable Card -->
          <div class="card-soft datatable-card shadow-sm position-relative">
             <div class="table-responsive">
                <table class="table table-hover align-middle w-100 mb-0" id="usersTable">
@@ -390,7 +383,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             </div>
             <div class="modal-body p-3 p-md-4">
                <div class="input-floating-wrap">
-                  <input type="number" step="1" min="1" class="form-control" name="current_wage" id="modal_current_wage" placeholder=" " required>
+                  <input type="number" step="1" min="0" class="form-control" name="current_wage" id="modal_current_wage" placeholder=" " required>
                   <label for="modal_current_wage" class="form-label-joint">Daily Wage (₹)*</label>
                </div>
                <small class="text-danger error mt-1 d-block" id="modal_wage_error"></small>
@@ -431,9 +424,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         <th class="py-2 pe-3">Date & Time</th>
                      </tr>
                   </thead>
-                  <tbody id="wageHistoryTableBody">
-                     <!-- Dynamically loaded via AJAX -->
-                  </tbody>
+                  <tbody id="wageHistoryTableBody"></tbody>
                </table>
             </div>
          </div>
@@ -471,9 +462,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                      <button type="button" class="btn btn-outline-secondary btn-sm" id="userModalDeselectAll">Deselect All</button>
                   </div>
                </div>
-               <div id="modulesContainer">
-                  <!-- Dynamically Loaded Modules via AJAX -->
-               </div>
+               <div id="modulesContainer"></div>
                <small class="text-danger error d-block mt-2" id="modal_modules_error"></small>
             </div>
             <div class="modal-footer bg-light">
@@ -485,8 +474,86 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
    </div>
 </div>
 
+<!-- 5. Settle User Modal -->
+<div class="modal fade" id="settleUserModal" tabindex="-1" aria-labelledby="settleUserModalTitle" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <div class="d-flex align-items-center gap-2">
+               <div class="rounded bg-dark-subtle text-dark p-2 d-flex align-items-center justify-content-center">
+                  <i class="bi bi-check2-circle fs-5" aria-hidden="true"></i>
+               </div>
+               <div>
+                  <h5 class="modal-title fw-bold mb-0" id="settleUserModalTitle">Settle Account</h5>
+                  <small class="text-muted" id="settleRangeInfo">Range: -</small>
+               </div>
+            </div>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body p-3 p-md-4">
+            <input type="hidden" id="settle_user_id">
+
+            <div class="row g-3 mb-3">
+               <div class="col-md-4">
+                  <label for="lastAttendanceDate" class="um-field-label">Last Attendance Date</label>
+                  <input type="date" class="form-control form-control-sm" id="lastAttendanceDate" name="last_attendance_date">
+               </div>
+               <div class="col-md-4">
+                  <label for="lastPettyCashDate" class="um-field-label">Last Petty Cash Date</label>
+                  <input type="date" class="form-control form-control-sm" id="lastPettyCashDate" name="last_petty_cash_date">
+               </div>
+               <div class="col-md-4">
+                  <label class="um-field-label">Current Wage (₹ / Day)</label>
+                  <div class="form-control form-control-sm bg-light fw-bold text-success" id="settleCurrentWage">₹ 0</div>
+               </div>
+            </div>
+
+            <div class="row g-2 mb-3">
+               <div class="col-sm-4">
+                  <div class="border rounded-3 p-2 bg-light">
+                     <div class="small text-muted">Attendance Total</div>
+                     <div class="fw-bold text-success" id="settleAttTotal">₹ 0.00</div>
+                  </div>
+               </div>
+               <div class="col-sm-4">
+                  <div class="border rounded-3 p-2 bg-light">
+                     <div class="small text-muted">Last Settled Amount</div>
+                     <div class="fw-bold text-primary" id="settleLastAmount">₹ 0.00</div>
+                  </div>
+               </div>
+               <div class="col-sm-4">
+                  <div class="border rounded-3 p-2 bg-light">
+                     <div class="small text-muted">Grand Total</div>
+                     <div class="fw-bold text-dark" id="settleGrandTotal">₹ 0.00</div>
+                  </div>
+               </div>
+            </div>
+
+            <h6 class="fw-bold small text-dark mb-2">Pending Attendance (Month-wise, settled = 0)</h6>
+            <div class="table-responsive border rounded-3">
+               <table class="table table-sm table-hover align-middle mb-0">
+                  <thead class="table-light">
+                     <tr>
+                        <th class="ps-3">Month</th>
+                        <th class="text-end">Days</th>
+                        <th class="text-end">Wage</th>
+                        <th class="text-end pe-3">Amount</th>
+                     </tr>
+                  </thead>
+                  <tbody id="settleAttendanceBody">
+                     <tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>
+                  </tbody>
+               </table>
+            </div>
+         </div>
+         <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+         </div>
+      </div>
+   </div>
+</div>
+
 @if(!$isAdminList)
-<!-- Floating Action Button (Download Format + Upload Excel) -->
 <div id="userFab">
    <button type="button" id="userFabToggle" class="fab-circle" aria-label="User import actions"
       aria-controls="userTools" aria-expanded="false">
@@ -504,7 +571,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
    </div>
 </div>
 
-<!-- Upload Users Modal -->
 <div class="modal fade" id="uploadUsersModal" tabindex="-1" aria-labelledby="userUploadTitle" aria-hidden="true">
    <div class="modal-dialog modal-dialog-centered">
       <form id="userImportForm" class="modal-content" action="{{ route('um.users.import') }}" method="post" enctype="multipart/form-data">
@@ -537,6 +603,15 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @section('scripts')
 <script>
    let dataTable;
+
+   function escapeHtml(val) {
+      return String(val ?? '')
+         .replace(/&/g, '&amp;')
+         .replace(/</g, '&lt;')
+         .replace(/>/g, '&gt;')
+         .replace(/"/g, '&quot;')
+         .replace(/'/g, '&#039;');
+   }
 
    $(document).ready(function() {
       dataTable = $('#usersTable').DataTable({
@@ -598,7 +673,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          ]
       });
 
-      // Custom Navbar Search -> DataTable Search
       let searchTimer;
       $('#customTableSearch').on('keyup input', function() {
          const val = $(this).val();
@@ -608,7 +682,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          }, 250);
       });
 
-      // Custom Navbar Excel & PDF Triggers
       $('#customExcelBtn').on('click', function() {
          dataTable.button('.buttons-excel').trigger();
       });
@@ -618,7 +691,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          window.location.href = "{{ route('um.users.export.pdf') }}?role=" + role;
       });
 
-      // Modal Password Show/Hide Toggle
       $('#toggleModalPwdBtn').on('click', function() {
          const $pwd = $('#modal_password');
          const isPwd = $pwd.attr('type') === 'password';
@@ -626,7 +698,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          $(this).find('i').toggleClass('bi-eye bi-eye-slash');
       });
 
-      // Status Toggle AJAX
       $(document).on('change', '.status-toggle', function() {
          const toggle = $(this);
          const id = toggle.data('id');
@@ -654,16 +725,13 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // 1. Open Change Password Modal
       $(document).on('click', '.changePasswordBtn', function() {
-         let userId = $(this).data('userid');
-         $('#modal_user_id').val(userId);
+         $('#modal_user_id').val($(this).data('userid'));
          $('#modal_password').val('').attr('type', 'password');
          $('#toggleModalPwdBtn i').removeClass('bi-eye-slash').addClass('bi-eye');
          $('#modal_password_error').html('');
       });
 
-      // Submit Password Change
       $('#changePasswordForm').on('submit', function(e) {
          e.preventDefault();
          const form = this;
@@ -687,16 +755,12 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // 2. Open Update Wage Modal
       $(document).on('click', '.updateWageBtn', function() {
-         let userId = $(this).data('userid');
-         let wage = parseInt($(this).data('wage')) || 0;
-         $('#wage_user_id').val(userId);
-         $('#modal_current_wage').val(wage);
+         $('#wage_user_id').val($(this).data('userid'));
+         $('#modal_current_wage').val(parseInt($(this).data('wage')) || 0);
          $('#modal_wage_error').html('');
       });
 
-      // Submit Wage Update
       $('#updateWageForm').on('submit', function(e) {
          e.preventDefault();
          const form = this;
@@ -722,7 +786,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // 3. Open Wage History Logs Modal & Load via AJAX
       $(document).on('click', '.viewWageHistoryBtn', function() {
          let userId = $(this).data('userid');
          $('#wageHistoryTableBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-info"></div> Loading history...</td></tr>');
@@ -735,24 +798,19 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             },
             success: function(response) {
                if (response.status === 'success') {
-                  let logs = response.logs;
+                  let logs = response.logs || [];
                   let rows = '';
                   if (logs.length > 0) {
                      $.each(logs, function(i, log) {
                         let adminName = log.admin ? (log.admin.first_name + ' ' + (log.admin.last_name || '')) : 'System / Admin';
                         let d = new Date(log.created_at);
-                        let day = String(d.getDate()).padStart(2, '0');
                         let months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-                        let month = months[d.getMonth()];
-                        let year = d.getFullYear();
-                        let hours = String(d.getHours()).padStart(2, '0');
-                        let minutes = String(d.getMinutes()).padStart(2, '0');
-                        let formattedDate = `${day}-${month}-${year} ${hours}:${minutes}`;
+                        let formattedDate = `${String(d.getDate()).padStart(2, '0')}-${months[d.getMonth()]}-${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 
                         rows += `<tr>
                            <td class="ps-3"><span class="text-danger fw-semibold">₹ ${parseFloat(log.old_wage).toFixed(0)}</span></td>
                            <td><span class="text-success fw-semibold">₹ ${parseFloat(log.new_wage).toFixed(0)}</span></td>
-                           <td>${adminName}</td>
+                           <td>${escapeHtml(adminName)}</td>
                            <td class="pe-3"><small class="text-muted">${formattedDate}</small></td>
                         </tr>`;
                      });
@@ -768,7 +826,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // 4. Open Manage Modules Modal & Load Modules via AJAX
       $(document).on('click', '.manageModulesBtn', function() {
          let userId = $(this).data('userid');
          $('#module_user_id').val(userId);
@@ -784,8 +841,8 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             success: function(response) {
                if (response.status === 'success') {
                   let html = '<div class="row g-3">';
-                  let grouped = response.groupedModules;
-                  let userModules = response.userModules;
+                  let grouped = response.groupedModules || {};
+                  let userModules = response.userModules || [];
 
                   $.each(grouped, function(groupName, modulesList) {
                      const groupSlug = groupName.toLowerCase().replace(/[^a-z0-9]/g, '-');
@@ -800,7 +857,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         groupModulesHtml += `
                            <div class="p-2 border rounded d-flex align-items-center justify-content-between bg-white mb-1 um-mod-item ${isChecked ? 'checked' : ''}">
                               <label class="form-check-label small fw-medium text-dark mb-0 text-truncate me-2" for="modCheck${mod.id}" style="cursor: pointer;">
-                                 <i class="${mod.icon || 'bi bi-app'} text-primary me-1"></i> ${mod.name}
+                                 <i class="${escapeHtml(mod.icon || 'bi bi-app')} text-primary me-1"></i> ${escapeHtml(mod.name)}
                               </label>
                               <div class="form-check mb-0">
                                  <input class="form-check-input module-checkbox user-group-item-${groupSlug}" type="checkbox" id="modCheck${mod.id}" value="${mod.id}" name="modules[]" data-group="${groupSlug}" ${isChecked ? 'checked' : ''}>
@@ -815,14 +872,12 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         <div class="col-md-6">
                            <div class="card border shadow-none h-100" style="border-radius: 8px; background: #fafbfe;">
                               <div class="card-header bg-light px-3 d-flex align-items-center justify-content-between border-bottom">
-                                 <span class="fw-bold small text-dark mb-0">${groupName}</span>
+                                 <span class="fw-bold small text-dark mb-0">${escapeHtml(groupName)}</span>
                                  <div class="form-check mb-0">
                                     <input class="form-check-input user-group-master-switch" type="checkbox" id="user_grp_${groupSlug}" data-group="${groupSlug}" ${isAllGroupChecked ? 'checked' : ''} title="Toggle Entire Group">
                                  </div>
                               </div>
-                              <div class="card-body p-2">
-                                 ${groupModulesHtml}
-                              </div>
+                              <div class="card-body p-2">${groupModulesHtml}</div>
                            </div>
                         </div>
                      `;
@@ -838,7 +893,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // Group master switch toggle
       $(document).on('change', '.user-group-master-switch', function() {
          const groupSlug = $(this).data('group');
          const isChecked = $(this).is(':checked');
@@ -847,7 +901,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          $items.closest('.um-mod-item').toggleClass('checked', isChecked);
       });
 
-      // Individual module checkbox change -> sync group switch & item highlight
       $(document).on('change', '#modulesContainer .module-checkbox', function() {
          const groupSlug = $(this).data('group');
          const total = $('.user-group-item-' + groupSlug).length;
@@ -856,7 +909,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          $(this).closest('.um-mod-item').toggleClass('checked', $(this).is(':checked'));
       });
 
-      // Select All / Deselect All inside User Modules Modal
       $('#userModalSelectAll').on('click', function() {
          $('#modulesContainer .module-checkbox, .user-group-master-switch').prop('checked', true);
          $('#modulesContainer .um-mod-item').addClass('checked');
@@ -867,7 +919,6 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          $('#modulesContainer .um-mod-item').removeClass('checked');
       });
 
-      // Submit Manage Modules Form
       $('#manageModulesForm').on('submit', function(e) {
          e.preventDefault();
          const form = this;
@@ -898,7 +949,96 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      // Floating Import FAB & Modal (sirf Users list par DOM mein exist karega)
+      function loadSettlementPreview(userId, attDate, pcDate, isInitial) {
+         $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading...</td></tr>');
+         $('#settlePettyCashBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading...</td></tr>');
+
+         $.ajax({
+            url: "{{ route('um.users.settlement.preview') }}",
+            type: 'GET',
+            data: {
+               user_id: userId,
+               last_attendance_date: isInitial ? '' : (attDate || ''),
+               last_petty_cash_date: isInitial ? '' : (pcDate || '')
+            },
+            success: function(res) {
+               if (res.status !== 'success') return;
+
+               const wage = Number(res.user?.current_wage ?? 0);
+               $('#settleCurrentWage').text('₹ ' + wage.toLocaleString('en-IN', {
+                  maximumFractionDigits: 2
+               }));
+
+               if (isInitial) {
+                  $('#lastAttendanceDate').val(res.dates?.last_attendance_date || '');
+                  $('#lastPettyCashDate').val(res.dates?.last_petty_cash_date || '');
+               }
+
+               const s = res.summary || {};
+               $('#settleAttCount').text(`${s.attendance_count ?? 0} entries (${s.total_day_units ?? 0} units)`);
+               $('#settleGrossWage').text('₹ ' + Number(s.gross_wage_amount ?? 0).toFixed(2));
+               $('#settlePcCount').text(`${s.petty_cash_count ?? 0} entries`);
+               $('#settleNetPc').text('₹ ' + Number(s.net_petty_cash ?? 0).toFixed(2));
+
+               let attRows = '';
+               if (Array.isArray(res.attendances) && res.attendances.length > 0) {
+                  res.attendances.forEach(row => {
+                     attRows += `<tr>
+                        <td class="ps-2">${escapeHtml(String(row.attendance_date).slice(0, 10))}</td>
+                        <td><span class="badge bg-light text-dark border">${escapeHtml(row.attendance_code)}</span></td>
+                        <td class="text-end fw-semibold">${escapeHtml(row.day_units)}</td>
+                        <td class="pe-2 small text-muted">${escapeHtml(row.remarks || '-')}</td>
+                     </tr>`;
+                  });
+               } else {
+                  attRows = '<tr><td colspan="4" class="text-center text-muted py-3">No unsettled attendance records found.</td></tr>';
+               }
+               $('#settleAttendanceBody').html(attRows);
+
+               let pcRows = '';
+               if (Array.isArray(res.petty_cash_transactions) && res.petty_cash_transactions.length > 0) {
+                  res.petty_cash_transactions.forEach(row => {
+                     pcRows += `<tr>
+                        <td class="ps-2">${escapeHtml(String(row.transaction_date).slice(0, 10))}</td>
+                        <td><span class="badge bg-secondary-subtle text-dark">${escapeHtml(row.transaction_type)}</span></td>
+                        <td class="text-end fw-semibold">₹ ${Number(row.amount || 0).toFixed(2)}</td>
+                        <td class="pe-2 small text-muted">${escapeHtml(row.notes || '-')}</td>
+                     </tr>`;
+                  });
+               } else {
+                  pcRows = '<tr><td colspan="4" class="text-center text-muted py-3">No unsettled petty cash entries found.</td></tr>';
+               }
+               $('#settlePettyCashBody').html(pcRows);
+            },
+            error: function() {
+               $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load attendance data.</td></tr>');
+               $('#settlePettyCashBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load petty cash data.</td></tr>');
+            }
+         });
+      }
+
+      $(document).on('click', '.settleUserBtn', function() {
+         const userId = $(this).data('userid');
+         const name = $(this).data('name') || 'User';
+         const wage = Number($(this).data('wage') ?? 0);
+
+         $('#settle_user_id').val(userId);
+         $('#settleUserModalTitle').text('Settle Account — ' + name);
+         $('#settleCurrentWage').text('₹ ' + wage.toLocaleString('en-IN', {
+            maximumFractionDigits: 2
+         }));
+         $('#lastAttendanceDate').val('');
+         $('#lastPettyCashDate').val('');
+
+         loadSettlementPreview(userId, '', '', true);
+      });
+
+      $('#lastAttendanceDate, #lastPettyCashDate').on('change', function() {
+         const userId = $('#settle_user_id').val();
+         if (!userId) return;
+         loadSettlementPreview(userId, $('#lastAttendanceDate').val(), $('#lastPettyCashDate').val(), false);
+      });
+
       const userFab = document.getElementById('userFab');
       if (userFab) {
          const userFabToggle = document.getElementById('userFabToggle');
@@ -907,7 +1047,9 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          const uploadUsersModal = bootstrap.Modal.getOrCreateInstance(uploadUsersModalEl);
          const userImportForm = document.getElementById('userImportForm');
          const userImportError = document.getElementById('userImportError');
-         const userFabTips = Array.from(userTools.children, el => new bootstrap.Tooltip(el, {container: 'body'}));
+         const userFabTips = Array.from(userTools.children, el => new bootstrap.Tooltip(el, {
+            container: 'body'
+         }));
 
          function expandUserTools(open) {
             userFabToggle.setAttribute('aria-expanded', String(open));
