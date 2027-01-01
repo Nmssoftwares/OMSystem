@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AssignModule;
 use App\Models\Company;
 use App\Models\Module;
+use App\Models\PettyCashUserSettlement;
 use App\Models\User;
 use App\Models\UserModule;
 use App\Models\UserWageLog;
@@ -286,12 +287,14 @@ class UserController extends Controller
 
    public function settlementPreview(Request $request): JsonResponse
    {
-      $today = now('Asia/Kolkata')->toDateString();
+      $now     = now('Asia/Kolkata');
+      $today   = $now->toDateString();
+      $minDate = $now->copy()->subDays(30)->toDateString();
 
       $validated = $request->validate([
          'user_id'              => 'required|integer|exists:users,id',
-         'last_attendance_date' => "nullable|date|before_or_equal:{$today}",
-         'last_petty_cash_date' => "nullable|date|before_or_equal:{$today}",
+         'last_attendance_date' => "nullable|date|after_or_equal:{$minDate}|before_or_equal:{$today}",
+         'last_petty_cash_date' => "nullable|date|after_or_equal:{$minDate}|before_or_equal:{$today}",
       ]);
 
       $companyId = (int) Auth::user()->company_id;
@@ -309,13 +312,14 @@ class UserController extends Controller
 
       $rangeStartDate = $lastSettlement?->settlement_date
          ? substr((string) $lastSettlement->settlement_date, 0, 10)
-         : now('Asia/Kolkata')->subDays(30)->toDateString();
+         : $minDate;
+
+      if ($rangeStartDate < $minDate) {
+         $rangeStartDate = $minDate;
+      }
 
       $lastSettlementAmount = $lastSettlement ? (float) $lastSettlement->settlement_amount : 0.0;
-      $lastAdjustmentType   = $lastSettlement ? (int) $lastSettlement->adjustment_type : 1;
-      $signedSettlementAdj  = $lastAdjustmentType === 2
-         ? -$lastSettlementAmount
-         : $lastSettlementAmount;
+      $lastAdjustmentType   = $lastSettlement ? (int) $lastSettlement->adjustment_type : PettyCashUserSettlement::TYPE_CREDIT;
 
       $currentWage = (float) ($user->current_wage ?? 0);
 
@@ -323,7 +327,6 @@ class UserController extends Controller
          ->where('company_id', $companyId)
          ->where('user_id', $user->id)
          ->where('settled', 0)
-         ->whereDate('attendance_date', '>=', $rangeStartDate)
          ->whereDate('attendance_date', '<=', $attendanceToDate)
          ->orderBy('attendance_date')
          ->get(['attendance_date', 'day_units']);
@@ -346,7 +349,8 @@ class UserController extends Controller
 
       $totalAttendanceUnits  = round((float) $monthWiseAttendance->sum('day_units'), 2);
       $totalAttendanceAmount = round((float) $monthWiseAttendance->sum('amount'), 2);
-      $grandTotal            = round($totalAttendanceAmount + $signedSettlementAdj, 2);
+
+      $suggestedAdjustmentType = PettyCashUserSettlement::TYPE_CREDIT;
 
       return response()->json([
          'status' => 'success',
@@ -357,6 +361,7 @@ class UserController extends Controller
             'current_wage' => $currentWage,
          ],
          'dates' => [
+            'min_date'             => $minDate,
             'today'                => $today,
             'range_start_date'     => $rangeStartDate,
             'last_attendance_date' => $attendanceToDate,
@@ -368,15 +373,151 @@ class UserController extends Controller
             'settlement_date' => $lastSettlement ? substr((string) $lastSettlement->settlement_date, 0, 10) : null,
             'amount'          => $lastSettlementAmount,
             'adjustment_type' => $lastAdjustmentType,
-            'signed_amount'   => $signedSettlementAdj,
          ],
          'summary' => [
             'total_day_units'         => $totalAttendanceUnits,
             'total_attendance_amount' => $totalAttendanceAmount,
-            'last_settlement_signed'  => $signedSettlementAdj,
-            'grand_total'             => $grandTotal,
+            'suggested_adjustment'    => $suggestedAdjustmentType,
          ],
          'month_wise_attendance' => $monthWiseAttendance,
+      ]);
+   }
+
+   public function updateSettlementWage(Request $request): JsonResponse
+   {
+      $validated = $request->validate([
+         'user_id'      => 'required|integer|exists:users,id',
+         'current_wage' => 'required|numeric|min:0',
+      ]);
+
+      $companyId = (int) Auth::user()->company_id;
+      $user = User::where('company_id', $companyId)->findOrFail((int) $validated['user_id']);
+
+      $oldWage = (float) ($user->current_wage ?? 0);
+      $newWage = round((float) $validated['current_wage'], 2);
+      $logged  = false;
+
+      DB::transaction(function () use ($user, $companyId, $oldWage, $newWage, &$logged) {
+         if ($oldWage !== $newWage) {
+            $user->current_wage = $newWage;
+            $user->save();
+
+            UserWageLog::create([
+               'user_id'    => $user->id,
+               'company_id' => $companyId,
+               'old_wage'   => $oldWage,
+               'new_wage'   => $newWage,
+               'changed_by' => Auth::id(),
+            ]);
+
+            $logged = true;
+         }
+      });
+
+      return response()->json([
+         'status'       => 'success',
+         'wage_updated' => $logged,
+         'old_wage'     => $oldWage,
+         'new_wage'     => $newWage,
+         'message'      => $logged
+            ? 'Daily wage updated and logged in wage history.'
+            : 'Daily wage unchanged.',
+      ]);
+   }
+
+   public function confirmSettlement(Request $request): JsonResponse
+   {
+      $now     = now('Asia/Kolkata');
+      $today   = $now->toDateString();
+      $minDate = $now->copy()->subDays(30)->toDateString();
+
+      $validated = $request->validate([
+         'user_id'              => 'required|integer|exists:users,id',
+         'last_attendance_date' => "required|date|after_or_equal:{$minDate}|before_or_equal:{$today}",
+         'last_petty_cash_date' => "required|date|after_or_equal:{$minDate}|before_or_equal:{$today}",
+         'settlement_amount'    => 'required|numeric|min:0',
+         'adjustment_type'      => 'required|integer|in:1,2',
+         'settlement_date'      => "nullable|date|after_or_equal:{$minDate}|before_or_equal:{$today}",
+      ]);
+
+      $companyId = (int) Auth::user()->company_id;
+      $user = User::where('company_id', $companyId)->findOrFail((int) $validated['user_id']);
+
+      $settlementAmount = round((float) $validated['settlement_amount'], 2);
+      $adjustmentType   = (int) $validated['adjustment_type'];
+      $settlementDate   = $validated['settlement_date'] ?: $today;
+      $attDate          = $validated['last_attendance_date'];
+      $pcDate           = $validated['last_petty_cash_date'];
+
+      $result = DB::transaction(function () use (
+         $companyId,
+         $user,
+         $settlementAmount,
+         $adjustmentType,
+         $settlementDate,
+         $attDate,
+         $pcDate
+      ) {
+         $existing = PettyCashUserSettlement::where('company_id', $companyId)
+            ->where('user_id', $user->id)
+            ->orderByDesc('id')
+            ->lockForUpdate()
+            ->first();
+
+         if ($existing) {
+            $existing->update([
+               'settlement_amount' => $settlementAmount,
+               'adjustment_type'   => $adjustmentType,
+               'settlement_date'   => $settlementDate,
+            ]);
+            $settlementId = $existing->id;
+            $action = 'updated';
+         } else {
+            $created = PettyCashUserSettlement::create([
+               'company_id'        => $companyId,
+               'user_id'           => $user->id,
+               'settlement_amount' => $settlementAmount,
+               'adjustment_type'   => $adjustmentType,
+               'settlement_date'   => $settlementDate,
+            ]);
+            $settlementId = $created->id;
+            $action = 'inserted';
+         }
+
+         $attUpdated = DB::table('at_attendances')
+            ->where('company_id', $companyId)
+            ->where('user_id', $user->id)
+            ->where('settled', 0)
+            ->whereDate('attendance_date', '<=', $attDate)
+            ->update([
+               'settled'    => 1,
+               'updated_at' => now(),
+            ]);
+
+         $pcUpdated = DB::table('petty_cash_transactions')
+            ->where('company_id', $companyId)
+            ->where('user_id', $user->id)
+            ->where('settled', 0)
+            ->whereDate('transaction_date', '<=', $pcDate)
+            ->update([
+               'settled'    => 1,
+               'updated_at' => now(),
+            ]);
+
+         return [
+            'action'             => $action,
+            'settlement_id'      => $settlementId,
+            'attendance_settled' => $attUpdated,
+            'petty_cash_settled' => $pcUpdated,
+         ];
+      });
+
+      $verb = $result['action'] === 'updated' ? 'updated' : 'saved';
+
+      return response()->json([
+         'status'  => 'success',
+         'message' => "Settlement {$verb} (₹ " . number_format($settlementAmount, 2) . "). Marked {$result['attendance_settled']} attendance & {$result['petty_cash_settled']} petty cash record(s) as settled.",
+         'data'    => $result,
       ]);
    }
 

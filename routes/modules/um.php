@@ -30,11 +30,12 @@ Route::prefix('users')->name('users.')->controller(UserController::class)->group
    Route::get('wage-logs/get', 'getWageLogs')->name('wage.logs.get');
    Route::get('settlement-preview', 'settlementPreview')->name('settlement.preview');
    Route::post('settlement-wage-update', 'updateSettlementWage')->name('settlement.wage.update');
+   Route::post('settlement-confirm', 'confirmSettlement')->name('settlement.confirm');
    Route::get('download-template', 'downloadTemplate')->name('download-template');
    Route::post('import', 'import')->name('import');
 });
 
-// 5. User Official Documents Routes (Added)
+// 5. User Bank & UPI Details Routes (Added)
 Route::prefix('user-documents')->name('user-documents.')->controller(UserDocumentController::class)->group(function () {
    Route::get('/', 'index')->name('index');
    Route::get('datatable', 'datatable')->name('datatable');

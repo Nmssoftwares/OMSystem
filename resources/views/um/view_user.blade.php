@@ -503,34 +503,33 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                   <input type="date" class="form-control form-control-sm" id="lastPettyCashDate" name="last_petty_cash_date">
                </div>
                <div class="col-md-4">
-                  <label class="um-field-label">Current Wage (₹ / Day)</label>
-                  <div class="form-control form-control-sm bg-light fw-bold text-success" id="settleCurrentWage">₹ 0</div>
+                  <label for="settleCurrentWageInput" class="um-field-label">Current Wage (₹ / Day)</label>
+                  <div class="input-group input-group-sm">
+                     <span class="input-group-text">₹</span>
+                     <input type="number" step="0.01" min="0" class="form-control fw-bold text-success" id="settleCurrentWageInput" name="current_wage">
+                     <button type="button" class="btn btn-outline-success" id="saveSettleWageBtn" title="Save Wage &amp; Recalculate">Save</button>
+                  </div>
+                  <small class="text-danger d-block mt-1" id="settleWageError"></small>
                </div>
             </div>
 
             <div class="row g-2 mb-3">
-               <div class="col-sm-4">
+               <div class="col-sm-6">
                   <div class="border rounded-3 p-2 bg-light">
-                     <div class="small text-muted">Attendance Total</div>
+                     <div class="small text-muted">Attendance Subtotal</div>
                      <div class="fw-bold text-success" id="settleAttTotal">₹ 0.00</div>
                   </div>
                </div>
-               <div class="col-sm-4">
+               <div class="col-sm-6">
                   <div class="border rounded-3 p-2 bg-light">
                      <div class="small text-muted">Last Settled Amount</div>
                      <div class="fw-bold text-primary" id="settleLastAmount">₹ 0.00</div>
                   </div>
                </div>
-               <div class="col-sm-4">
-                  <div class="border rounded-3 p-2 bg-light">
-                     <div class="small text-muted">Grand Total</div>
-                     <div class="fw-bold text-dark" id="settleGrandTotal">₹ 0.00</div>
-                  </div>
-               </div>
             </div>
 
-            <h6 class="fw-bold small text-dark mb-2">Pending Attendance (Month-wise, settled = 0)</h6>
-            <div class="table-responsive border rounded-3">
+            <h6 class="fw-bold small text-dark mb-2">Pending Attendance (Month-wise)</h6>
+            <div class="table-responsive border rounded-3 mb-3">
                <table class="table table-sm table-hover align-middle mb-0">
                   <thead class="table-light">
                      <tr>
@@ -547,9 +546,77 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                   </tbody>
                </table>
             </div>
+
+            <div class="row g-3 align-items-end">
+               <div class="col-md-6">
+                  <label for="finalSettleAmountInput" class="um-field-label">Final Settle Amount (₹)*</label>
+                  <div class="input-group input-group-sm">
+                     <span class="input-group-text">₹</span>
+                     <input type="number" step="0.01" min="0" class="form-control fw-bold" id="finalSettleAmountInput" name="settlement_amount">
+                  </div>
+               </div>
+               <div class="col-md-6">
+                  <label for="settlementAdjustmentType" class="um-field-label">Settlement Type (Credit / Debit)*</label>
+                  <select class="form-select form-select-sm fw-semibold" id="settlementAdjustmentType" name="adjustment_type">
+                     <option value="1">Credit (+)</option>
+                     <option value="2">Debit (-)</option>
+                  </select>
+               </div>
+            </div>
+            <small class="text-danger d-block mt-1" id="settleFormError"></small>
          </div>
          <div class="modal-footer bg-light">
-            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="button" class="btn btn-dark" id="openConfirmSettlementBtn">
+               <i class="bi bi-check2-circle me-1"></i>Save Settlement
+            </button>
+         </div>
+      </div>
+   </div>
+</div>
+
+<!-- 6. Confirm Settlement Modal -->
+<div class="modal fade" id="confirmSettlementModal" tabindex="-1" aria-labelledby="confirmSettlementModalTitle" aria-hidden="true">
+   <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content border-0 shadow">
+         <div class="modal-header bg-light border-bottom py-3">
+            <h5 class="modal-title fw-bold mb-0" id="confirmSettlementModalTitle">Confirm Settlement</h5>
+            <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+         </div>
+         <div class="modal-body p-3 p-md-4">
+            <p class="small text-muted mb-3">
+               Please review the summary below. Confirming will record this settlement and close pending attendance and petty cash entries up to the selected dates.
+            </p>
+            <ul class="list-group list-group-flush small border rounded-3">
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>User</span>
+                  <strong id="confirmSettleUserName">-</strong>
+               </li>
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>Attendance Up To</span>
+                  <strong id="confirmAttDate">-</strong>
+               </li>
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>Petty Cash Up To</span>
+                  <strong id="confirmPcDate">-</strong>
+               </li>
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>Attendance Subtotal</span>
+                  <strong id="confirmAttSubtotal">₹ 0.00</strong>
+               </li>
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>Final Settle Amount</span>
+                  <strong class="text-primary" id="confirmFinalAmount">₹ 0.00</strong>
+               </li>
+               <li class="list-group-item d-flex justify-content-between">
+                  <span>Settlement Type</span>
+                  <strong id="confirmAdjustmentType">Credit (+)</strong>
+               </li>
+            </ul>
+         </div>
+         <div class="modal-footer bg-light">
+            <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Back</button>
+            <button type="button" class="btn btn-success" id="confirmSettlementBtn">Confirm &amp; Settle</button>
          </div>
       </div>
    </div>
@@ -605,6 +672,9 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
 @section('scripts')
 <script>
    let dataTable;
+   let currentAttendanceSubtotal = 0;
+   let currentSettlementUserName = 'User';
+   let adjustmentManuallyChanged = false;
 
    function escapeHtml(val) {
       return String(val ?? '')
@@ -615,16 +685,16 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          .replace(/'/g, '&#039;');
    }
 
-   function todayIso() {
+   function dateOffsetIso(daysOffset) {
       const now = new Date();
+      now.setDate(now.getDate() + daysOffset);
       const offsetMs = now.getTimezoneOffset() * 60000;
       return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
    }
 
-   function formatSignedRupee(val) {
+   function formatRupee(val) {
       const num = Number(val || 0);
-      const sign = num < 0 ? '-' : '';
-      return sign + '₹ ' + Math.abs(num).toLocaleString('en-IN', {
+      return '₹ ' + num.toLocaleString('en-IN', {
          minimumFractionDigits: 2,
          maximumFractionDigits: 2
       });
@@ -966,8 +1036,29 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
+      function clampSettlementDate(inputSelector) {
+         const minDate = dateOffsetIso(-30);
+         const maxDate = dateOffsetIso(0);
+         const $el = $(inputSelector);
+         $el.attr('min', minDate).attr('max', maxDate);
+
+         let val = $el.val() || maxDate;
+         if (val < minDate) val = minDate;
+         if (val > maxDate) val = maxDate;
+         $el.val(val);
+         return val;
+      }
+
+      function syncSuggestedAdjustmentType() {
+         if (adjustmentManuallyChanged) return;
+         const finalVal = Number($('#finalSettleAmountInput').val() || 0);
+         const suggested = finalVal > currentAttendanceSubtotal ? '2' : '1';
+         $('#settlementAdjustmentType').val(suggested);
+      }
+
       function loadSettlementPreview(userId, attDate, pcDate) {
-         const today = todayIso();
+         const minDate = dateOffsetIso(-30);
+         const maxDate = dateOffsetIso(0);
          $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading...</td></tr>');
 
          $.ajax({
@@ -975,30 +1066,30 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             type: 'GET',
             data: {
                user_id: userId,
-               last_attendance_date: attDate || today,
-               last_petty_cash_date: pcDate || today
+               last_attendance_date: attDate || maxDate,
+               last_petty_cash_date: pcDate || maxDate
             },
             success: function(res) {
                if (res.status !== 'success') return;
 
                const wage = Number(res.user?.current_wage ?? 0);
-               $('#settleCurrentWage').text('₹ ' + wage.toLocaleString('en-IN', {
-                  maximumFractionDigits: 2
-               }));
+               $('#settleCurrentWageInput').val(wage);
 
                const d = res.dates || {};
                const tag = d.used_30_day_fallback ? ' (30-day fallback)' : ' (from last settlement)';
-               $('#settleRangeInfo').text(`Range: ${d.range_start_date || '-'} to ${d.last_attendance_date || today}${tag}`);
+               $('#settleRangeInfo').text(`Range: ${d.range_start_date || minDate} to ${d.last_attendance_date || maxDate}${tag}`);
 
                const s = res.summary || {};
                const last = res.last_settlement || {};
-               const adjLabel = last.exists ?
-                  (Number(last.adjustment_type) === 2 ? 'debit' : 'credit') :
-                  'no prior settlement';
+               const lastTypeLabel = Number(last.adjustment_type) === 2 ? 'Debit (-)' : 'Credit (+)';
 
-               $('#settleAttTotal').text(formatSignedRupee(s.total_attendance_amount));
-               $('#settleLastAmount').text(`${formatSignedRupee(s.last_settlement_signed)} (${adjLabel})`);
-               $('#settleGrandTotal').text(formatSignedRupee(s.grand_total));
+               currentAttendanceSubtotal = Number(s.total_attendance_amount ?? 0);
+
+               $('#settleAttTotal').text(formatRupee(currentAttendanceSubtotal));
+               $('#settleLastAmount').text(last.exists ? `${formatRupee(last.amount)} (${lastTypeLabel})` : '₹ 0.00 (No prior)');
+               $('#finalSettleAmountInput').val(currentAttendanceSubtotal.toFixed(2));
+               adjustmentManuallyChanged = false;
+               syncSuggestedAdjustmentType();
 
                const rows = Array.isArray(res.month_wise_attendance) ? res.month_wise_attendance : [];
                if (rows.length === 0) {
@@ -1011,7 +1102,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                   html += `<tr>
                      <td class="ps-3 fw-semibold">${escapeHtml(row.month_label)}</td>
                      <td class="text-end">${Number(row.day_units || 0)}</td>
-                     <td class="text-end">₹ ${Number(row.current_wage || 0).toFixed(0)}</td>
+                     <td class="text-end">₹ ${Number(row.current_wage || 0).toFixed(2)}</td>
                      <td class="text-end pe-3 fw-semibold text-success">₹ ${Number(row.amount || 0).toFixed(2)}</td>
                   </tr>`;
                });
@@ -1020,7 +1111,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                   <td class="ps-3">Attendance Subtotal</td>
                   <td class="text-end">${Number(s.total_day_units || 0)}</td>
                   <td class="text-end">-</td>
-                  <td class="text-end pe-3">₹ ${Number(s.total_attendance_amount || 0).toFixed(2)}</td>
+                  <td class="text-end pe-3">₹ ${currentAttendanceSubtotal.toFixed(2)}</td>
                </tr>`;
 
                $('#settleAttendanceBody').html(html);
@@ -1032,40 +1123,147 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
       }
 
       $(document).on('click', '.settleUserBtn', function() {
-         const today = todayIso();
+         const minDate = dateOffsetIso(-30);
+         const maxDate = dateOffsetIso(0);
          const userId = $(this).data('userid');
-         const name = $(this).data('name') || 'User';
+         currentSettlementUserName = $(this).data('name') || 'User';
          const wage = Number($(this).data('wage') ?? 0);
 
          $('#settle_user_id').val(userId);
-         $('#settleUserModalTitle').text('Settle Account — ' + name);
-         $('#settleCurrentWage').text('₹ ' + wage.toLocaleString('en-IN', {
-            maximumFractionDigits: 2
-         }));
+         $('#settleWageError').text('');
+         $('#settleFormError').text('');
+         $('#settleUserModalTitle').text('Settle Account — ' + currentSettlementUserName);
+         $('#settleCurrentWageInput').val(wage);
+         $('#finalSettleAmountInput').val('0.00');
+         $('#settlementAdjustmentType').val('1');
+         adjustmentManuallyChanged = false;
 
-         $('#lastAttendanceDate').attr('max', today).val(today);
-         $('#lastPettyCashDate').attr('max', today).val(today);
+         $('#lastAttendanceDate').attr({
+            min: minDate,
+            max: maxDate
+         }).val(maxDate);
+         $('#lastPettyCashDate').attr({
+            min: minDate,
+            max: maxDate
+         }).val(maxDate);
 
-         loadSettlementPreview(userId, today, today);
+         loadSettlementPreview(userId, maxDate, maxDate);
       });
 
       $('#lastAttendanceDate, #lastPettyCashDate').on('change', function() {
-         const today = todayIso();
-         let attDate = $('#lastAttendanceDate').val() || today;
-         let pcDate = $('#lastPettyCashDate').val() || today;
-
-         if (attDate > today) {
-            attDate = today;
-            $('#lastAttendanceDate').val(today);
-         }
-         if (pcDate > today) {
-            pcDate = today;
-            $('#lastPettyCashDate').val(today);
-         }
-
+         const attDate = clampSettlementDate('#lastAttendanceDate');
+         const pcDate = clampSettlementDate('#lastPettyCashDate');
          const userId = $('#settle_user_id').val();
          if (!userId) return;
          loadSettlementPreview(userId, attDate, pcDate);
+      });
+
+      $('#finalSettleAmountInput').on('input change', function() {
+         syncSuggestedAdjustmentType();
+      });
+
+      $('#settlementAdjustmentType').on('change', function() {
+         adjustmentManuallyChanged = true;
+      });
+
+      $('#saveSettleWageBtn').on('click', function() {
+         const userId = $('#settle_user_id').val();
+         const wageVal = $('#settleCurrentWageInput').val();
+         $('#settleWageError').text('');
+
+         if (!userId) return;
+         if (wageVal === '' || Number(wageVal) < 0 || Number.isNaN(Number(wageVal))) {
+            $('#settleWageError').text('Please enter a valid wage (0 or greater).');
+            return;
+         }
+
+         const $btn = $(this);
+         $btn.prop('disabled', true).text('...');
+
+         $.ajax({
+            url: "{{ route('um.users.settlement.wage.update') }}",
+            type: 'POST',
+            data: {
+               user_id: userId,
+               current_wage: wageVal,
+               _token: '{{ csrf_token() }}'
+            },
+            success: function(res) {
+               $btn.prop('disabled', false).text('Save');
+               if (typeof showAlert === 'function') showAlert('success', res.message);
+               dataTable.ajax.reload(null, false);
+               loadSettlementPreview(
+                  userId,
+                  clampSettlementDate('#lastAttendanceDate'),
+                  clampSettlementDate('#lastPettyCashDate')
+               );
+            },
+            error: function(xhr) {
+               $btn.prop('disabled', false).text('Save');
+               const msg = xhr.responseJSON?.errors?.current_wage?.[0] || xhr.responseJSON?.message || 'Failed to update wage.';
+               $('#settleWageError').text(msg);
+            }
+         });
+      });
+
+      $('#openConfirmSettlementBtn').on('click', function() {
+         $('#settleFormError').text('');
+         const finalAmount = Number($('#finalSettleAmountInput').val());
+         const adjType = $('#settlementAdjustmentType').val();
+         const attDate = clampSettlementDate('#lastAttendanceDate');
+         const pcDate = clampSettlementDate('#lastPettyCashDate');
+
+         if (Number.isNaN(finalAmount) || finalAmount < 0) {
+            $('#settleFormError').text('Please enter a valid Final Settle Amount (0 or greater).');
+            return;
+         }
+
+         $('#confirmSettleUserName').text(currentSettlementUserName);
+         $('#confirmAttDate').text(attDate);
+         $('#confirmPcDate').text(pcDate);
+         $('#confirmAttSubtotal').text(formatRupee(currentAttendanceSubtotal));
+         $('#confirmFinalAmount').text(formatRupee(finalAmount));
+         $('#confirmAdjustmentType').text(adjType === '2' ? 'Debit (-)' : 'Credit (+)');
+
+         bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSettlementModal')).show();
+      });
+
+      $('#confirmSettlementBtn').on('click', function() {
+         const userId = $('#settle_user_id').val();
+         const attDate = clampSettlementDate('#lastAttendanceDate');
+         const pcDate = clampSettlementDate('#lastPettyCashDate');
+         const finalAmount = Number($('#finalSettleAmountInput').val());
+         const adjType = $('#settlementAdjustmentType').val();
+
+         const $btn = $(this);
+         $btn.prop('disabled', true).text('Settling...');
+
+         $.ajax({
+            url: "{{ route('um.users.settlement.confirm') }}",
+            type: 'POST',
+            data: {
+               user_id: userId,
+               last_attendance_date: attDate,
+               last_petty_cash_date: pcDate,
+               settlement_amount: finalAmount,
+               adjustment_type: adjType,
+               settlement_date: dateOffsetIso(0),
+               _token: '{{ csrf_token() }}'
+            },
+            success: function(res) {
+               $btn.prop('disabled', false).text('Confirm & Settle');
+               bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSettlementModal')).hide();
+               bootstrap.Modal.getOrCreateInstance(document.getElementById('settleUserModal')).hide();
+               if (typeof showAlert === 'function') showAlert('success', res.message);
+               dataTable.ajax.reload(null, false);
+            },
+            error: function(xhr) {
+               $btn.prop('disabled', false).text('Confirm & Settle');
+               const msg = xhr.responseJSON?.message || 'Failed to confirm settlement.';
+               $('#settleFormError').text(msg);
+               bootstrap.Modal.getOrCreateInstance(document.getElementById('confirmSettlementModal')).hide();
+            }
+         });
       });
 
       const userFab = document.getElementById('userFab');
