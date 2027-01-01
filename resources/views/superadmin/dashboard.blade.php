@@ -119,6 +119,20 @@
    [data-theme="dark"] .sa-metric-val {
       color: #f8fafc;
    }
+   /* Dark mode: fix dull gray module tile icon boxes */
+[data-theme="dark"] .erp-launcher-grid .erp-tile-icon,
+[data-theme="dark"] .erp-launcher-grid .module-icon,
+[data-theme="dark"] .erp-launcher-grid .module-icon-box,
+[data-theme="dark"] .erp-launcher-grid .tile-icon {
+   background: rgba(255, 255, 255, 0.06) !important;
+   border: 1px solid rgba(255, 255, 255, 0.12) !important;
+   box-shadow: none !important;
+}
+
+[data-theme="dark"] .erp-launcher-grid i,
+[data-theme="dark"] .erp-launcher-grid svg {
+   filter: brightness(1.35) saturate(1.25);
+}
 </style>
 @endsection
 
