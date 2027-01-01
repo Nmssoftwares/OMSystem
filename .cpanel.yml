@@ -1,0 +1,6 @@
+---
+deployment:
+  tasks:
+    - export DEPLOYPATH=/home/omconstr/OMSystem
+    - /bin/cp -a app bootstrap config database lang resources routes tests artisan composer.json composer.lock package.json phpunit.xml vite.config.js .editorconfig .gitattributes $DEPLOYPATH/
+    - /bin/cp -a public/. $DEPLOYPATH/public/
