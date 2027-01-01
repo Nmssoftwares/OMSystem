@@ -29,6 +29,7 @@ Route::prefix('users')->name('users.')->controller(UserController::class)->group
    Route::post('wage-update', 'updateWage')->name('wage.update');
    Route::get('wage-logs/get', 'getWageLogs')->name('wage.logs.get');
    Route::get('settlement-preview', 'settlementPreview')->name('settlement.preview');
+   Route::post('settlement-wage-update', 'updateSettlementWage')->name('settlement.wage.update');
    Route::get('download-template', 'downloadTemplate')->name('download-template');
    Route::post('import', 'import')->name('import');
 });

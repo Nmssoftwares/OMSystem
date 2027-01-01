@@ -3,13 +3,14 @@
 namespace App\Http\Controllers\Um;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\Module;
 use App\Models\AssignModule;
+use App\Models\Company;
+use App\Models\Module;
+use App\Models\User;
 use App\Models\UserModule;
 use App\Models\UserWageLog;
-use App\Models\Company;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -75,19 +76,13 @@ class UserController extends Controller
          ->addColumn('action', function ($row) {
             $displayName = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')) ?: ($row->name ?? 'User');
             $html = '<div class="d-flex align-items-center justify-content-center gap-1">';
-            // 1. Edit Button
             $html .= '<a href="' . route('um.users.edit', $row->id) . '" class="btn btn-sm btn-outline-primary rounded-circle" title="Edit Account" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-pencil fs-6"></i></a>';
-            // 2. Change Password Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-success rounded-circle changePasswordBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#changePasswordModal" title="Reset Password" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-key fs-6"></i></button>';
-            // 3. Update Wage Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-warning rounded-circle updateWageBtn" data-userid="' . $row->id . '" data-wage="' . (int) ($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#updateWageModal" title="Update Daily Wage" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-currency-rupee fs-6"></i></button>';
-            // 4. View Wage History Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-info rounded-circle viewWageHistoryBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#wageHistoryModal" title="Wage History Logs" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-clock-history fs-6"></i></button>';
-            // 5. Manage Modules Popup Button (Sirf Admin role == 2 ke liye)
             if ((int) $row->role === 2) {
                $html .= '<button type="button" class="btn btn-sm btn-outline-secondary rounded-circle manageModulesBtn" data-userid="' . $row->id . '" data-bs-toggle="modal" data-bs-target="#manageModulesModal" title="Manage Modules" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-gear fs-6"></i></button>';
             }
-            // 6. Settle Button
             $html .= '<button type="button" class="btn btn-sm btn-outline-dark rounded-circle settleUserBtn" data-userid="' . $row->id . '" data-name="' . e($displayName) . '" data-wage="' . (float) ($row->current_wage ?? 0) . '" data-bs-toggle="modal" data-bs-target="#settleUserModal" title="Settle Account" style="width:30px; height:30px; display:flex; align-items:center; justify-content:center;"><i class="bi bi-check2-circle fs-6"></i></button>';
             $html .= '</div>';
             return $html;
@@ -161,7 +156,6 @@ class UserController extends Controller
          ]);
       }
 
-      // Sirf Admin (role == 2) ke liye hi modules assign honge
       if ($role === 2 && $request->has('modules') && is_array($request->modules)) {
          foreach ($request->modules as $moduleId) {
             UserModule::create([
@@ -223,7 +217,6 @@ class UserController extends Controller
          $user->gender = $request->gender;
          $user->save();
 
-         // Agar Admin se User (role == 3) banaya jaye to purane assigned modules hata dein
          if ($newRole === 3) {
             UserModule::where('company_id', $companyId)
                ->where('user_id', $user->id)
@@ -307,7 +300,6 @@ class UserController extends Controller
       $attendanceToDate = $validated['last_attendance_date'] ?: $today;
       $pettyCashToDate  = $validated['last_petty_cash_date'] ?: $today;
 
-      // Last settlement from petty_cash_user_settlements
       $lastSettlement = DB::table('petty_cash_user_settlements')
          ->where('company_id', $companyId)
          ->where('user_id', $user->id)
@@ -327,7 +319,6 @@ class UserController extends Controller
 
       $currentWage = (float) ($user->current_wage ?? 0);
 
-      // Pending attendances (settled = 0) within rangeStartDate .. attendanceToDate
       $attendances = DB::table('at_attendances')
          ->where('company_id', $companyId)
          ->where('user_id', $user->id)
@@ -338,14 +329,14 @@ class UserController extends Controller
          ->get(['attendance_date', 'day_units']);
 
       $monthWiseAttendance = $attendances
-         ->groupBy(fn($row) => \Carbon\Carbon::parse($row->attendance_date)->format('Y-m'))
+         ->groupBy(fn($row) => Carbon::parse($row->attendance_date)->format('Y-m'))
          ->map(function ($rows, $ym) use ($currentWage) {
             $units  = round((float) $rows->sum(fn($r) => (float) ($r->day_units ?? 0)), 2);
             $amount = round($units * $currentWage, 2);
 
             return [
                'month_key'    => $ym,
-               'month_label'  => \Carbon\Carbon::createFromFormat('Y-m', $ym)->format('F Y'),
+               'month_label'  => Carbon::createFromFormat('Y-m', $ym)->format('F Y'),
                'day_units'    => $units,
                'current_wage' => $currentWage,
                'amount'       => $amount,
@@ -366,11 +357,11 @@ class UserController extends Controller
             'current_wage' => $currentWage,
          ],
          'dates' => [
-            'today'                  => $today,
-            'range_start_date'       => $rangeStartDate,
-            'last_attendance_date'   => $attendanceToDate,
-            'last_petty_cash_date'   => $pettyCashToDate,
-            'used_30_day_fallback'   => $lastSettlement === null,
+            'today'                => $today,
+            'range_start_date'     => $rangeStartDate,
+            'last_attendance_date' => $attendanceToDate,
+            'last_petty_cash_date' => $pettyCashToDate,
+            'used_30_day_fallback' => $lastSettlement === null,
          ],
          'last_settlement' => [
             'exists'          => $lastSettlement !== null,

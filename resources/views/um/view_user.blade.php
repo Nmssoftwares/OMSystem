@@ -421,7 +421,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         <th class="py-2 ps-3">Old Wage</th>
                         <th class="py-2">New Wage</th>
                         <th class="py-2">Changed By</th>
-                        <th class="py-2 pe-3">Date & Time</th>
+                        <th class="py-2 pe-3">Date &amp; Time</th>
                      </tr>
                   </thead>
                   <tbody id="wageHistoryTableBody"></tbody>
@@ -541,7 +541,9 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                      </tr>
                   </thead>
                   <tbody id="settleAttendanceBody">
-                     <tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>
+                     <tr>
+                        <td colspan="4" class="text-center text-muted py-3">Loading...</td>
+                     </tr>
                   </tbody>
                </table>
             </div>
@@ -611,6 +613,21 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          .replace(/>/g, '&gt;')
          .replace(/"/g, '&quot;')
          .replace(/'/g, '&#039;');
+   }
+
+   function todayIso() {
+      const now = new Date();
+      const offsetMs = now.getTimezoneOffset() * 60000;
+      return new Date(now.getTime() - offsetMs).toISOString().slice(0, 10);
+   }
+
+   function formatSignedRupee(val) {
+      const num = Number(val || 0);
+      const sign = num < 0 ? '-' : '';
+      return sign + '₹ ' + Math.abs(num).toLocaleString('en-IN', {
+         minimumFractionDigits: 2,
+         maximumFractionDigits: 2
+      });
    }
 
    $(document).ready(function() {
@@ -949,17 +966,17 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          });
       });
 
-      function loadSettlementPreview(userId, attDate, pcDate, isInitial) {
+      function loadSettlementPreview(userId, attDate, pcDate) {
+         const today = todayIso();
          $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading...</td></tr>');
-         $('#settlePettyCashBody').html('<tr><td colspan="4" class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading...</td></tr>');
 
          $.ajax({
             url: "{{ route('um.users.settlement.preview') }}",
             type: 'GET',
             data: {
                user_id: userId,
-               last_attendance_date: isInitial ? '' : (attDate || ''),
-               last_petty_cash_date: isInitial ? '' : (pcDate || '')
+               last_attendance_date: attDate || today,
+               last_petty_cash_date: pcDate || today
             },
             success: function(res) {
                if (res.status !== 'success') return;
@@ -969,55 +986,53 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                   maximumFractionDigits: 2
                }));
 
-               if (isInitial) {
-                  $('#lastAttendanceDate').val(res.dates?.last_attendance_date || '');
-                  $('#lastPettyCashDate').val(res.dates?.last_petty_cash_date || '');
-               }
+               const d = res.dates || {};
+               const tag = d.used_30_day_fallback ? ' (30-day fallback)' : ' (from last settlement)';
+               $('#settleRangeInfo').text(`Range: ${d.range_start_date || '-'} to ${d.last_attendance_date || today}${tag}`);
 
                const s = res.summary || {};
-               $('#settleAttCount').text(`${s.attendance_count ?? 0} entries (${s.total_day_units ?? 0} units)`);
-               $('#settleGrossWage').text('₹ ' + Number(s.gross_wage_amount ?? 0).toFixed(2));
-               $('#settlePcCount').text(`${s.petty_cash_count ?? 0} entries`);
-               $('#settleNetPc').text('₹ ' + Number(s.net_petty_cash ?? 0).toFixed(2));
+               const last = res.last_settlement || {};
+               const adjLabel = last.exists ?
+                  (Number(last.adjustment_type) === 2 ? 'debit' : 'credit') :
+                  'no prior settlement';
 
-               let attRows = '';
-               if (Array.isArray(res.attendances) && res.attendances.length > 0) {
-                  res.attendances.forEach(row => {
-                     attRows += `<tr>
-                        <td class="ps-2">${escapeHtml(String(row.attendance_date).slice(0, 10))}</td>
-                        <td><span class="badge bg-light text-dark border">${escapeHtml(row.attendance_code)}</span></td>
-                        <td class="text-end fw-semibold">${escapeHtml(row.day_units)}</td>
-                        <td class="pe-2 small text-muted">${escapeHtml(row.remarks || '-')}</td>
-                     </tr>`;
-                  });
-               } else {
-                  attRows = '<tr><td colspan="4" class="text-center text-muted py-3">No unsettled attendance records found.</td></tr>';
-               }
-               $('#settleAttendanceBody').html(attRows);
+               $('#settleAttTotal').text(formatSignedRupee(s.total_attendance_amount));
+               $('#settleLastAmount').text(`${formatSignedRupee(s.last_settlement_signed)} (${adjLabel})`);
+               $('#settleGrandTotal').text(formatSignedRupee(s.grand_total));
 
-               let pcRows = '';
-               if (Array.isArray(res.petty_cash_transactions) && res.petty_cash_transactions.length > 0) {
-                  res.petty_cash_transactions.forEach(row => {
-                     pcRows += `<tr>
-                        <td class="ps-2">${escapeHtml(String(row.transaction_date).slice(0, 10))}</td>
-                        <td><span class="badge bg-secondary-subtle text-dark">${escapeHtml(row.transaction_type)}</span></td>
-                        <td class="text-end fw-semibold">₹ ${Number(row.amount || 0).toFixed(2)}</td>
-                        <td class="pe-2 small text-muted">${escapeHtml(row.notes || '-')}</td>
-                     </tr>`;
-                  });
-               } else {
-                  pcRows = '<tr><td colspan="4" class="text-center text-muted py-3">No unsettled petty cash entries found.</td></tr>';
+               const rows = Array.isArray(res.month_wise_attendance) ? res.month_wise_attendance : [];
+               if (rows.length === 0) {
+                  $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center text-muted py-3">No unsettled attendance found in this range.</td></tr>');
+                  return;
                }
-               $('#settlePettyCashBody').html(pcRows);
+
+               let html = '';
+               rows.forEach(row => {
+                  html += `<tr>
+                     <td class="ps-3 fw-semibold">${escapeHtml(row.month_label)}</td>
+                     <td class="text-end">${Number(row.day_units || 0)}</td>
+                     <td class="text-end">₹ ${Number(row.current_wage || 0).toFixed(0)}</td>
+                     <td class="text-end pe-3 fw-semibold text-success">₹ ${Number(row.amount || 0).toFixed(2)}</td>
+                  </tr>`;
+               });
+
+               html += `<tr class="table-light fw-bold">
+                  <td class="ps-3">Attendance Subtotal</td>
+                  <td class="text-end">${Number(s.total_day_units || 0)}</td>
+                  <td class="text-end">-</td>
+                  <td class="text-end pe-3">₹ ${Number(s.total_attendance_amount || 0).toFixed(2)}</td>
+               </tr>`;
+
+               $('#settleAttendanceBody').html(html);
             },
             error: function() {
-               $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load attendance data.</td></tr>');
-               $('#settlePettyCashBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load petty cash data.</td></tr>');
+               $('#settleAttendanceBody').html('<tr><td colspan="4" class="text-center text-danger py-3">Failed to load settlement preview.</td></tr>');
             }
          });
       }
 
       $(document).on('click', '.settleUserBtn', function() {
+         const today = todayIso();
          const userId = $(this).data('userid');
          const name = $(this).data('name') || 'User';
          const wage = Number($(this).data('wage') ?? 0);
@@ -1027,16 +1042,30 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          $('#settleCurrentWage').text('₹ ' + wage.toLocaleString('en-IN', {
             maximumFractionDigits: 2
          }));
-         $('#lastAttendanceDate').val('');
-         $('#lastPettyCashDate').val('');
 
-         loadSettlementPreview(userId, '', '', true);
+         $('#lastAttendanceDate').attr('max', today).val(today);
+         $('#lastPettyCashDate').attr('max', today).val(today);
+
+         loadSettlementPreview(userId, today, today);
       });
 
       $('#lastAttendanceDate, #lastPettyCashDate').on('change', function() {
+         const today = todayIso();
+         let attDate = $('#lastAttendanceDate').val() || today;
+         let pcDate = $('#lastPettyCashDate').val() || today;
+
+         if (attDate > today) {
+            attDate = today;
+            $('#lastAttendanceDate').val(today);
+         }
+         if (pcDate > today) {
+            pcDate = today;
+            $('#lastPettyCashDate').val(today);
+         }
+
          const userId = $('#settle_user_id').val();
          if (!userId) return;
-         loadSettlementPreview(userId, $('#lastAttendanceDate').val(), $('#lastPettyCashDate').val(), false);
+         loadSettlementPreview(userId, attDate, pcDate);
       });
 
       const userFab = document.getElementById('userFab');
