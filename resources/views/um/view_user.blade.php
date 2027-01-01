@@ -304,6 +304,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
                         <th>Company</th>
                         <th>Contact Info</th>
                         <th>Daily Wage</th>
+                        <th class="text-center">Settled Amount</th>
                         <th class="text-center">Status</th>
                         <th class="text-center">Actions</th>
                      </tr>
@@ -716,10 +717,10 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             text: 'Excel',
             className: 'buttons-excel dt-button',
             exportOptions: {
-               columns: [0, 1, 2, 3, 4],
+               columns: [0, 1, 2, 3, 4, 5],
                format: {
                   body: function(data, row, column) {
-                     if (column === 4) {
+                     if (column === 5) {
                         return /checked/i.test(data || '') ? 'Active' : 'Inactive';
                      }
                      return data ? data.replace(/<[^>]*>?/gm, ' ').replace(/\s+/g, ' ').trim() : '';
@@ -729,7 +730,7 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
          }],
          columns: [{
                data: 'user_details',
-               name: 'first_name'
+               name: 'users.first_name'
             },
             {
                data: 'company_name',
@@ -739,15 +740,20 @@ $pageIcon = $isAdminList ? 'bi-person-badge' : 'bi-people';
             },
             {
                data: 'contact_info',
-               name: 'phone'
+               name: 'users.phone'
             },
             {
                data: 'daily_wage',
-               name: 'current_wage'
+               name: 'users.current_wage'
+            },
+            {
+               data: 'settled_amount',
+               name: 'latest_settlement.settlement_amount',
+               className: 'text-center'
             },
             {
                data: 'status_badge',
-               name: 'status',
+               name: 'users.status',
                className: 'text-center'
             },
             {

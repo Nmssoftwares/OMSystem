@@ -40,11 +40,36 @@ class UserController extends Controller
    public function datatable(Request $request)
    {
       $role = (int) $request->get('role', 3);
-      $companyId = Auth::user()->company_id;
+      $companyId = (int) Auth::user()->company_id;
+
+      $latestSettlementIds = DB::table('petty_cash_user_settlements')
+         ->select(DB::raw('MAX(id) as id'))
+         ->where('company_id', $companyId)
+         ->groupBy('user_id');
+
+      $latestSettlements = DB::table('petty_cash_user_settlements as pcus')
+         ->joinSub($latestSettlementIds, 'latest_pcus', function ($join) {
+            $join->on('pcus.id', '=', 'latest_pcus.id');
+         })
+         ->select([
+            'pcus.user_id',
+            'pcus.settlement_amount',
+            'pcus.adjustment_type',
+            'pcus.settlement_date',
+         ]);
 
       $users = User::with('company')
-         ->where('company_id', $companyId)
-         ->where('role', $role);
+         ->leftJoinSub($latestSettlements, 'latest_settlement', function ($join) {
+            $join->on('users.id', '=', 'latest_settlement.user_id');
+         })
+         ->where('users.company_id', $companyId)
+         ->where('users.role', $role)
+         ->select([
+            'users.*',
+            'latest_settlement.settlement_amount as settled_amount',
+            'latest_settlement.adjustment_type as settled_adjustment_type',
+            'latest_settlement.settlement_date as settled_date',
+         ]);
 
       return DataTables::of($users)
          ->addColumn('user_details', function ($row) {
@@ -68,6 +93,22 @@ class UserController extends Controller
          ->addColumn('daily_wage', function ($row) {
             return '<span class="fw-bold text-success">₹ ' . number_format($row->current_wage ?? 0, 0) . '</span>';
          })
+         ->addColumn('settled_amount', function ($row) {
+            if ($row->settled_amount === null) {
+               return '<span class="text-muted small">—</span>';
+            }
+
+            $amount = (float) $row->settled_amount;
+            $type = (int) ($row->settled_adjustment_type ?? PettyCashUserSettlement::TYPE_CREDIT);
+            $isDebit = $type === PettyCashUserSettlement::TYPE_DEBIT;
+            $badgeClass = $isDebit ? 'bg-danger-subtle text-danger' : 'bg-primary-subtle text-primary';
+            $sign = $isDebit ? 'Debit (-)' : 'Credit (+)';
+
+            return '<div class="d-flex flex-column align-items-center">
+               <span class="fw-bold text-dark">₹ ' . number_format($amount, 2) . '</span>
+               <span class="badge ' . $badgeClass . '" style="font-size:10px;">' . $sign . '</span>
+            </div>';
+         })
          ->addColumn('status_badge', function ($row) {
             $checked = (int) $row->status === 1 ? 'checked' : '';
             return '<div class="form-check form-switch d-flex justify-content-center align-items-center mb-0">
@@ -88,7 +129,7 @@ class UserController extends Controller
             $html .= '</div>';
             return $html;
          })
-         ->rawColumns(['user_details', 'company_name', 'contact_info', 'daily_wage', 'status_badge', 'action'])
+         ->rawColumns(['user_details', 'company_name', 'contact_info', 'daily_wage', 'settled_amount', 'status_badge', 'action'])
          ->make(true);
    }
 
@@ -623,11 +664,34 @@ class UserController extends Controller
    public function exportPdf(Request $request)
    {
       $role = (int) $request->get('role', 3);
-      $companyId = Auth::user()->company_id;
+      $companyId = (int) Auth::user()->company_id;
+
+      $latestSettlementIds = DB::table('petty_cash_user_settlements')
+         ->select(DB::raw('MAX(id) as id'))
+         ->where('company_id', $companyId)
+         ->groupBy('user_id');
+
+      $latestSettlements = DB::table('petty_cash_user_settlements as pcus')
+         ->joinSub($latestSettlementIds, 'latest_pcus', function ($join) {
+            $join->on('pcus.id', '=', 'latest_pcus.id');
+         })
+         ->select([
+            'pcus.user_id',
+            'pcus.settlement_amount',
+            'pcus.adjustment_type',
+         ]);
 
       $users = User::with('company')
-         ->where('company_id', $companyId)
-         ->where('role', $role)
+         ->leftJoinSub($latestSettlements, 'latest_settlement', function ($join) {
+            $join->on('users.id', '=', 'latest_settlement.user_id');
+         })
+         ->where('users.company_id', $companyId)
+         ->where('users.role', $role)
+         ->select([
+            'users.*',
+            'latest_settlement.settlement_amount as settled_amount',
+            'latest_settlement.adjustment_type as settled_adjustment_type',
+         ])
          ->get();
 
       $company = Company::find($companyId);

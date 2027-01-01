@@ -43,6 +43,14 @@
       border-left-color: #dc2626;
    }
 
+   .pc-metric-card[data-accent="amber"] {
+      border-left-color: #d97706;
+   }
+
+   .pc-metric-card[data-accent="teal"] {
+      border-left-color: #0d9488;
+   }
+
    .pc-metric-icon {
       width: 44px;
       height: 44px;
@@ -164,6 +172,12 @@
 @php
 $totalDisbursed = (float) ($totalAmount ?? $totalDisbursed ?? 0);
 $cashInHandBalance = (float) ($cashInHandBalance ?? 0);
+$pendingDisbursedAmount = (float) ($pendingDisbursedAmount ?? 0);
+$settledDisbursedAmount = (float) ($settledDisbursedAmount ?? 0);
+$pendingCashAmount = (float) ($pendingCashAmount ?? 0);
+$pendingBankAmount = (float) ($pendingBankAmount ?? 0);
+$settledCashAmount = (float) ($settledCashAmount ?? 0);
+$settledBankAmount = (float) ($settledBankAmount ?? 0);
 $deductibleAmount = (float) ($deductibleAmount ?? 0);
 $nonDeductibleAmount = (float) ($nonDeductibleAmount ?? max(0, $totalDisbursed - $deductibleAmount));
 $cashDisbursedAmount = (float) ($cashDisbursedAmount ?? 0);
@@ -171,7 +185,7 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
 @endphp
 
 <section class="section">
-   <!-- Top Metric Cards (4-Column Balanced Grid) -->
+   <!-- Top Metric Cards -->
    <div class="pc-metrics-grid mb-3">
       <div class="pc-metric-card" data-accent="navy">
          <div>
@@ -180,6 +194,26 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
          </div>
          <div class="pc-metric-icon" style="background: #e0e7ff; color: #1d3557;">
             <i class="bi bi-wallet2" aria-hidden="true"></i>
+         </div>
+      </div>
+
+      <div class="pc-metric-card" data-accent="amber">
+         <div>
+            <div class="pc-metric-lbl">Pending (Unsettled)</div>
+            <div class="pc-metric-val text-warning">₹ {{ number_format($pendingDisbursedAmount, 2) }}</div>
+         </div>
+         <div class="pc-metric-icon" style="background: #fef3c7; color: #d97706;">
+            <i class="bi bi-hourglass-split" aria-hidden="true"></i>
+         </div>
+      </div>
+
+      <div class="pc-metric-card" data-accent="teal">
+         <div>
+            <div class="pc-metric-lbl">Settled (Completed)</div>
+            <div class="pc-metric-val" style="color: #0d9488;">₹ {{ number_format($settledDisbursedAmount, 2) }}</div>
+         </div>
+         <div class="pc-metric-icon" style="background: #ccfbf1; color: #0d9488;">
+            <i class="bi bi-check2-circle" aria-hidden="true"></i>
          </div>
       </div>
 
@@ -220,7 +254,7 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
          <div class="pc-chart-card">
             <div class="pc-panel-header">
                <h2 class="pc-panel-title">
-                  <i class="bi bi-pie-chart-fill text-primary" aria-hidden="true"></i>Deduction Split
+                  <i class="bi bi-pie-chart-fill text-primary" aria-hidden="true"></i>Settlement Split
                </h2>
                <span class="badge bg-light text-secondary border rounded-pill" style="font-size: 0.72rem;">
                   Total: ₹ {{ number_format($totalDisbursed, 2) }}
@@ -228,16 +262,16 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
             </div>
             <div class="pc-chart-body">
                <div class="pc-chart-wrap">
-                  <canvas id="pcDeductionDonutChart"></canvas>
+                  <canvas id="pcSettlementDonutChart"></canvas>
                </div>
                <div class="pc-summary-strip">
                   <div class="pc-mini-stat">
-                     <span class="small text-secondary fw-semibold">Deductible</span>
-                     <span class="fw-bold text-danger">₹ {{ number_format($deductibleAmount, 2) }}</span>
+                     <span class="small text-secondary fw-semibold">Pending (0)</span>
+                     <span class="fw-bold text-warning">₹ {{ number_format($pendingDisbursedAmount, 2) }}</span>
                   </div>
                   <div class="pc-mini-stat">
-                     <span class="small text-secondary fw-semibold">Non-Deductible</span>
-                     <span class="fw-bold">₹ {{ number_format($nonDeductibleAmount, 2) }}</span>
+                     <span class="small text-secondary fw-semibold">Settled (1)</span>
+                     <span class="fw-bold" style="color: #0d9488;">₹ {{ number_format($settledDisbursedAmount, 2) }}</span>
                   </div>
                </div>
             </div>
@@ -248,22 +282,22 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
          <div class="pc-chart-card">
             <div class="pc-panel-header">
                <h2 class="pc-panel-title">
-                  <i class="bi bi-bar-chart-fill text-primary" aria-hidden="true"></i>Disbursement Overview
+                  <i class="bi bi-bar-chart-fill text-primary" aria-hidden="true"></i>Pending vs Settled Overview
                </h2>
                <a href="{{ route('pc.transactions.index') }}" class="small fw-semibold text-primary text-decoration-none">Transactions &rsaquo;</a>
             </div>
             <div class="pc-chart-body">
                <div class="pc-chart-wrap">
-                  <canvas id="pcDisbursementBarChart"></canvas>
+                  <canvas id="pcSettlementBarChart"></canvas>
                </div>
                <div class="pc-summary-strip">
                   <div class="pc-mini-stat">
-                     <span class="small text-secondary fw-semibold">Cash Paid</span>
-                     <span class="fw-bold text-success">₹ {{ number_format($cashDisbursedAmount, 2) }}</span>
+                     <span class="small text-secondary fw-semibold">Pending Cash / Bank</span>
+                     <span class="fw-bold text-warning">₹ {{ number_format($pendingCashAmount, 0) }} / ₹ {{ number_format($pendingBankAmount, 0) }}</span>
                   </div>
                   <div class="pc-mini-stat">
-                     <span class="small text-secondary fw-semibold">Bank Paid</span>
-                     <span class="fw-bold text-primary">₹ {{ number_format($bankDisbursedAmount, 2) }}</span>
+                     <span class="small text-secondary fw-semibold">Settled Cash / Bank</span>
+                     <span class="fw-bold" style="color: #0d9488;">₹ {{ number_format($settledCashAmount, 0) }} / ₹ {{ number_format($settledBankAmount, 0) }}</span>
                   </div>
                   <div class="pc-mini-stat">
                      <span class="small text-secondary fw-semibold">Cash on Hand</span>
@@ -282,10 +316,12 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
 <script>
    (function() {
       const initPcCharts = function() {
-         const deductibleAmount = Number(@json($deductibleAmount));
-         const nonDeductibleAmount = Number(@json($nonDeductibleAmount));
-         const cashDisbursedAmount = Number(@json($cashDisbursedAmount));
-         const bankDisbursedAmount = Number(@json($bankDisbursedAmount));
+         const pendingAmount = Number(@json($pendingDisbursedAmount));
+         const settledAmount = Number(@json($settledDisbursedAmount));
+         const pendingCash = Number(@json($pendingCashAmount));
+         const pendingBank = Number(@json($pendingBankAmount));
+         const settledCash = Number(@json($settledCashAmount));
+         const settledBank = Number(@json($settledBankAmount));
 
          const getThemePalette = function() {
             const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
@@ -300,16 +336,16 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
          let donutChart = null;
          let barChart = null;
 
-         const donutCtx = document.getElementById('pcDeductionDonutChart');
+         const donutCtx = document.getElementById('pcSettlementDonutChart');
          if (donutCtx && typeof Chart !== 'undefined') {
-            const hasSplitData = (deductibleAmount + nonDeductibleAmount) > 0;
+            const hasSplitData = (pendingAmount + settledAmount) > 0;
             donutChart = new Chart(donutCtx.getContext('2d'), {
                type: 'doughnut',
                data: {
-                  labels: hasSplitData ? ['Salary Deductible', 'Non-Deductible'] : ['No Entries Yet'],
+                  labels: hasSplitData ? ['Pending (Settled = 0)', 'Settled (Settled = 1)'] : ['No Entries Yet'],
                   datasets: [{
-                     data: hasSplitData ? [deductibleAmount, nonDeductibleAmount] : [1],
-                     backgroundColor: hasSplitData ? ['#dc2626', '#0284c7'] : ['#e2e8f0'],
+                     data: hasSplitData ? [pendingAmount, settledAmount] : [1],
+                     backgroundColor: hasSplitData ? ['#d97706', '#0d9488'] : ['#e2e8f0'],
                      hoverOffset: hasSplitData ? 6 : 0,
                      borderWidth: 3,
                      borderColor: palette.borderColor
@@ -339,18 +375,18 @@ $bankDisbursedAmount = (float) ($bankDisbursedAmount ?? 0);
             });
          }
 
-         const barCtx = document.getElementById('pcDisbursementBarChart');
+         const barCtx = document.getElementById('pcSettlementBarChart');
          if (barCtx && typeof Chart !== 'undefined') {
             barChart = new Chart(barCtx.getContext('2d'), {
                type: 'bar',
                data: {
-                  labels: ['Cash Paid', 'Bank Paid', 'Cash on Hand'],
+                  labels: ['Pending Cash', 'Pending Bank', 'Settled Cash', 'Settled Bank'],
                   datasets: [{
                      label: 'Amount (₹)',
-                     data: [cashDisbursedAmount, bankDisbursedAmount, Number(@json($cashInHandBalance))],
-                     backgroundColor: ['#16a34a', '#0284c7', '#1d3557'],
+                     data: [pendingCash, pendingBank, settledCash, settledBank],
+                     backgroundColor: ['#f59e0b', '#0284c7', '#0d9488', '#1d3557'],
                      borderRadius: 8,
-                     maxBarThickness: 56
+                     maxBarThickness: 52
                   }]
                },
                options: {

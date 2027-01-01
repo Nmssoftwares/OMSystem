@@ -33,7 +33,19 @@
             'label' => 'Petty Cash',
             'icon' => 'bi-wallet2',
             'route' => route('pc.transactions.index'),
-            'active' => request()->routeIs('pc.transactions.*'),
+            'active' => request()->routeIs(
+                'pc.transactions.index',
+                'pc.transactions.create',
+                'pc.transactions.edit',
+                'pc.transactions.destroy',
+                'pc.transactions.export.pdf'
+            ),
+        ],
+        [
+            'label' => 'Settled History',
+            'icon' => 'bi-clock-history',
+            'route' => route('pc.transactions.history'),
+            'active' => request()->routeIs('pc.transactions.history*'),
         ],
     ];
 @endphp

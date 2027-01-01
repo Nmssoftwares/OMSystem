@@ -112,7 +112,7 @@
             <header class="view-page-header shadow-sm mb-3">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <h1 class="view-page-title mb-0">
-                        <i class="bi bi-wallet2 text-primary me-1" aria-hidden="true"></i>Petty Cash Entries
+                        <i class="bi bi-wallet2 text-primary me-1" aria-hidden="true"></i>Pending Petty Cash Entries
                     </h1>
                     <div class="d-flex flex-wrap align-items-center gap-2">
                         <div class="view-page-tools d-flex flex-nowrap align-items-center gap-2">

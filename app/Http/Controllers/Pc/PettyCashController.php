@@ -102,9 +102,10 @@ class PettyCashController extends Controller
 
     public function datatable(Request $request): JsonResponse
     {
-        $companyId = auth()->user()->company_id;
+        $companyId = (int) auth()->user()->company_id;
         $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
-            ->where('company_id', $companyId);
+            ->where('company_id', $companyId)
+            ->where('settled', 0);
 
         return DataTables::of($transactions)
             ->addColumn('worker_name', function ($row) {
@@ -148,6 +149,80 @@ class PettyCashController extends Controller
             })
             ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'paid_from', 'formatted_date', 'given_by_admin', 'notes', 'action'])
             ->make(true);
+    }
+
+    public function history()
+    {
+        $companyId = (int) auth()->user()->company_id;
+        $data['title'] = 'Petty Cash - Settled History';
+        $data['cashInHandBalance'] = self::getCashInHandBalance($companyId);
+
+        return view('pc.history_transaction', $data);
+    }
+
+    public function historyDatatable(Request $request): JsonResponse
+    {
+        $companyId = (int) auth()->user()->company_id;
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
+            ->where('company_id', $companyId)
+            ->where('settled', 1);
+
+        return DataTables::of($transactions)
+            ->addColumn('worker_name', function ($row) {
+                $name = $row->user ? trim($row->user->first_name . ' ' . ($row->user->last_name ?? '')) : 'General Expense';
+                return '<div class="fw-bold text-dark">' . e($name) . '</div>';
+            })
+            ->addColumn('formatted_amount', function ($row) {
+                return '<span class="fw-bold text-success">₹ ' . number_format($row->amount ?? 0, 0) . '</span>';
+            })
+            ->addColumn('type_badge', function ($row) {
+                if ($row->transactionType) {
+                    $badgeClass = $row->transactionType->is_deduct_from_salary ? 'bg-danger' : 'bg-primary';
+                    return '<span class="badge ' . $badgeClass . '">' . e($row->transactionType->type_name) . '</span>';
+                }
+                return '<span class="badge bg-secondary">Other</span>';
+            })
+            ->addColumn('paid_from', function ($row) {
+                if ($row->payment_mode === 'bank' && $row->bankAccount) {
+                    return '<div class="fw-semibold text-dark">' . e($row->bankAccount->bank_name) . '</div>'
+                        . '<div class="small text-muted">A/C: ' . e($row->bankAccount->account_number) . '</div>';
+                }
+                return '<span class="badge bg-light text-dark border">Cash</span>';
+            })
+            ->addColumn('formatted_date', function ($row) {
+                return $row->transaction_date ? date('d-M-Y', strtotime($row->transaction_date)) : '-';
+            })
+            ->addColumn('given_by_admin', function ($row) {
+                return $row->admin ? e($row->admin->first_name) : 'System';
+            })
+            ->addColumn('notes', function ($row) {
+                return $row->notes
+                    ? '<span class="small text-dark">' . e($row->notes) . '</span>'
+                    : '<span class="text-muted small">-</span>';
+            })
+            ->rawColumns(['worker_name', 'formatted_amount', 'type_badge', 'paid_from', 'formatted_date', 'given_by_admin', 'notes'])
+            ->make(true);
+    }
+
+    public function exportHistoryPdf(Request $request)
+    {
+        $companyId = (int) auth()->user()->company_id;
+        $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
+            ->where('company_id', $companyId)
+            ->where('settled', 1)
+            ->latest()
+            ->get();
+
+        $company = Company::find($companyId);
+
+        $data = [
+            'transactions' => $transactions,
+            'company_name' => $company ? $company->company_name : 'OMSystem Portal',
+            'company_logo' => $company ? $company->company_logo : 'assets/img/main-logo.png'
+        ];
+
+        $pdf = Pdf::loadView('pc.pdf.transactions_list', $data);
+        return $pdf->download('Petty_Cash_History_' . date('Ymd_His') . '.pdf');
     }
 
     public function create()
@@ -247,6 +322,7 @@ class PettyCashController extends Controller
                     'notes'            => $entry['notes'] ?? null,
                     'given_by'         => auth()->id(),
                     'transaction_date' => $commonDate,
+                    'settled'          => 0,
                 ]);
 
                 if ($isBank) {
@@ -535,6 +611,7 @@ class PettyCashController extends Controller
         $companyId = (int) auth()->user()->company_id;
         $transactions = PettyCashTransaction::with(['user', 'admin', 'transactionType', 'bankAccount'])
             ->where('company_id', $companyId)
+            ->where('settled', 0)
             ->latest()
             ->get();
 
@@ -547,6 +624,6 @@ class PettyCashController extends Controller
         ];
 
         $pdf = Pdf::loadView('pc.pdf.transactions_list', $data);
-        return $pdf->download('Petty_Cash_' . date('Ymd_His') . '.pdf');
+        return $pdf->download('Petty_Cash_Pending_' . date('Ymd_His') . '.pdf');
     }
 }
