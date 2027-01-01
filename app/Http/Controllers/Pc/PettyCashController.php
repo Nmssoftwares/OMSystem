@@ -75,6 +75,7 @@ class PettyCashController extends Controller
 
         $cashInFromBank = (float) BaTransaction::forCompany($companyId)
             ->where('type', BaTransaction::TYPE_DEBIT)
+            ->where('source_module', '!=', 'petty_cash') // <-- sirf ye 1 line add ki hai
             ->where(function ($q) use ($cashModeIds) {
                 if (!empty($cashModeIds)) {
                     $q->whereIn('payment_mode', $cashModeIds)
@@ -89,7 +90,10 @@ class PettyCashController extends Controller
             ->where('payment_mode', 'cash')
             ->sum('amount');
 
-        return round($cashInFromBank - $cashOutFromPc, 2);
+        return round((float) BaCompanyAccount::forCompany($companyId)
+        ->active()
+        ->where('bank_name', 'like', '%cash%')
+        ->sum('current_balance'), 2);
     }
 
     public function index(Request $request)
