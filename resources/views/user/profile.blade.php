@@ -339,12 +339,12 @@
                      </div>
 
                      <div class="col-md-6">
-                        <div class="input-floating-wrap">
-                           <input name="phone" type="tel" class="form-control" id="phone" value="{{ $worker->phone }}" placeholder=" " maxlength="12" required>
-                           <label for="phone" class="form-label-joint">Phone Number*</label>
-                        </div>
-                        <small class="text-danger error d-block mt-1" id="phone_error"></small>
-                     </div>
+   <div class="input-floating-wrap">
+      <input name="phone" type="tel" class="form-control bg-light text-muted" id="phone" value="{{ $worker->phone }}" placeholder=" " maxlength="12" readonly style="cursor: not-allowed;">
+      <label for="phone" class="form-label-joint">Phone Number (Non-editable)</label>
+   </div>
+   <small class="text-danger error d-block mt-1" id="phone_error"></small>
+</div>
 
                      <div class="col-md-6">
                         <div class="input-floating-wrap">

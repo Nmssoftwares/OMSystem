@@ -9,6 +9,7 @@ class DashboardController extends MobileController
     public function __invoke()
     {
         $d = $this->monthly();
+        $flags = $this->moduleFlags(request()->user());
 
         return [
             'month' => $d['month']->format('Y-m'),
@@ -21,6 +22,6 @@ class DashboardController extends MobileController
                 'total_days' => $d['units'],
             ],
             'has_records' => $d['days']->isNotEmpty() || $d['cash']->isNotEmpty(),
-        ];
+        ] + $flags;
     }
 }

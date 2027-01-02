@@ -46,10 +46,18 @@ class UserController extends Controller
       return DataTables::of($users)
          ->addColumn('user_details', function ($row) {
             $name = trim(($row->first_name ?? '') . ' ' . ($row->last_name ?? '')) ?: ($row->name ?? 'N/A');
-            return '<div class="d-flex align-items-center gap-3">
-               <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold" style="width:38px; height:38px; font-size:15px; flex-shrink:0;">
+            $hasProfileImage = $row->profile_image && is_file(public_path($row->profile_image));
+
+            if ($hasProfileImage) {
+               $avatarHtml = '<img src="' . asset($row->profile_image) . '" alt="' . e($name) . '" class="rounded-circle" style="width:38px; height:38px; object-fit:cover; flex-shrink:0;">';
+            } else {
+               $avatarHtml = '<div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center fw-bold" style="width:38px; height:38px; font-size:15px; flex-shrink:0;">
                   ' . strtoupper(substr($name, 0, 1)) . '
-               </div>
+               </div>';
+            }
+
+            return '<div class="d-flex align-items-center gap-3">
+               ' . $avatarHtml . '
                <div>
                   <div class="fw-bold text-dark">' . e($name) . '</div>
                   <small class="text-muted">' . e($row->email) . '</small>
