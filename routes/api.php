@@ -6,6 +6,8 @@ use App\Http\Controllers\API\User\Ba\BankAccountController;
 use App\Http\Controllers\API\User\Dashboard\DashboardController;
 use App\Http\Controllers\API\User\Pc\PettyCashController;
 use App\Http\Controllers\API\User\Pr\ProfileController;
+use App\Http\Controllers\API\User\Am\AssetController;
+use App\Http\Controllers\API\User\Vh\VehicleController;
 use App\Http\Middleware\MobileUser;
 use Illuminate\Support\Facades\Route;
 
@@ -31,5 +33,7 @@ Route::prefix('user')->group(function () {
         Route::put('profile', [ProfileController::class, 'update']);
         Route::put('profile/password', [ProfileController::class, 'password'])->middleware('throttle:10,1');
         Route::post('profile/image', [ProfileController::class, 'image'])->middleware('throttle:10,1');
+        Route::get('/assets', AssetController::class);
+Route::get('/vehicles', VehicleController::class);
     });
 });

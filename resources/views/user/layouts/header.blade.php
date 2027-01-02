@@ -2,6 +2,9 @@
     $fullName = trim($worker->first_name.' '.$worker->last_name) ?: (trim($worker->name ?? '') ?: $worker->email);
     $parts = preg_split('/\s+/u', $fullName);
     $initials = mb_strtoupper(mb_substr($parts[0], 0, 1).(count($parts) > 1 ? mb_substr(end($parts), 0, 1) : ''));
+
+    $hasProfileImage = $worker->profile_image && is_file(public_path($worker->profile_image));
+
     $pageIcon = match (request()->route()->getName()) {
         'user.attendance' => 'calendar-check',
         'user.pettycash' => 'wallet2',
@@ -27,7 +30,16 @@
     <nav class="header-nav ms-auto dropdown" aria-label="Account">
         <button type="button" class="nav-link nav-profile d-flex align-items-center gap-2 text-white text-decoration-none"
                 data-bs-toggle="dropdown" aria-expanded="false" aria-label="Account menu for {{ $fullName }}">
-            <span class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold">{{ $initials }}</span>
+            @if($hasProfileImage)
+                <span class="profile-initial rounded-circle overflow-hidden d-inline-flex align-items-center justify-content-center p-0">
+                    <img src="{{ asset($worker->profile_image) }}"
+                         alt="{{ $fullName }}"
+                         class="w-100 h-100"
+                         style="object-fit: cover;">
+                </span>
+            @else
+                <span class="profile-initial rounded-circle bg-primary text-white d-inline-flex align-items-center justify-content-center fw-bold">{{ $initials }}</span>
+            @endif
             <span class="d-none d-md-block header-user-name fw-semibold text-truncate">{{ $fullName }}</span>
             <i class="bi bi-chevron-down small"></i>
         </button>

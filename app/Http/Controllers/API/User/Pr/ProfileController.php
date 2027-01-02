@@ -142,6 +142,6 @@ class ProfileController extends MobileController
             }
         }
 
-        return ['profile_image_url' => asset('storage/'.$path)];
+        return ['profile_image_url' => request()->getSchemeAndHttpHost().'/storage/'.$path];
     }
 }

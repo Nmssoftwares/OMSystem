@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\API\User;
 
 use App\Http\Controllers\User\PortalController;
+use App\Models\AmAssetAssignment;
+use App\Models\BaUserAccount;
 use App\Models\User;
+use App\Models\VhAssignment;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 
@@ -27,13 +30,38 @@ abstract class MobileController extends PortalController
         return $data;
     }
 
+    protected function moduleFlags(User $user): array
+    {
+        $assetsCount = AmAssetAssignment::where('company_id', $user->company_id)
+            ->where('user_id', $user->id)
+            ->count();
+
+        $vehiclesCount = VhAssignment::where('company_id', $user->company_id)
+            ->where('driver_id', $user->id)
+            ->count();
+
+        $hasBankAccount = BaUserAccount::where('company_id', $user->company_id)
+            ->where('user_id', $user->id)
+            ->exists();
+
+        return [
+            'has_bank_account' => $hasBankAccount,
+            'has_assets' => $assetsCount > 0,
+            'has_vehicles' => $vehiclesCount > 0,
+            'assets_count' => $assetsCount,
+            'vehicles_count' => $vehiclesCount,
+        ];
+    }
+
     protected function fileUrl(?string $path, string $folder): ?string
     {
         if (! $path || dirname($path) !== $folder || ! preg_match('~^[a-zA-Z0-9_-]+\.(?:png|webp|jpe?g|pdf)$~iD', basename($path))) {
             return null;
         }
 
-        return Storage::disk('public')->exists($path) ? asset('storage/'.$path) : null;
+        return Storage::disk('public')->exists($path)
+            ? request()->getSchemeAndHttpHost().'/storage/'.$path
+            : null;
     }
 
     protected function info(User $user): array
@@ -58,6 +86,7 @@ abstract class MobileController extends PortalController
             'company' => $user->company->company_name,
             'email' => $user->email,
             'phone' => $user->phone,
-            'profile_image_url' => $this->fileUrl(preg_replace('~^storage/~', '', $path ?? ''), 'profile_images')];
+            'profile_image_url' => $this->fileUrl(preg_replace('~^storage/~', '', $path ?? ''), 'profile_images'),
+        ] + $this->moduleFlags($user);
     }
 }
